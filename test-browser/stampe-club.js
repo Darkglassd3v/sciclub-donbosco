@@ -68,6 +68,30 @@
       test("diPartenza", select?.value === "donbosco" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=1 | Jolly=1",
         `scelta ${select?.value}, anteprima ${blocks("SABATO")}`);
       test("esclusi", /1 socio/.test(text(el("notaClub"))), `nota «${text(el("notaClub"))}»`);
+      test("notaAnnunciata", el("notaClub")?.getAttribute("aria-live") === "polite"
+        && (el("clubFogli")?.getAttribute("aria-describedby") || "").split(" ").includes("notaClub"),
+        `aria-live ${el("notaClub")?.getAttribute("aria-live")}, aria-describedby ${el("clubFogli")?.getAttribute("aria-describedby")}`);
+      // Il file di partenza è quello dell'anteprima: solo Don Bosco.
+      document.querySelector('.giorni-stampa [data-giorno="SABATO"]').click();
+      await wait(800);
+      const firstFile = (SHEETS.find(([n]) => n === "Tutti")?.[1] || []).slice(2).map((row) => row[1]).join(",");
+      test("fileDonBosco", firstFile === "BIANCHI", `nel file ${firstFile}`);
+      SHEETS.length = 0;
+      // Mentre la scelta si salva, scelta e pulsanti sono fermi: un file non può uscire con la scelta di prima.
+      FAKE.ritardo = (t) => (t === "rpc:set_print_clubs" ? 400 : 20);
+      el("clubFogli").value = "tutti";
+      el("clubFogli").dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(50);
+      const busy = el("clubFogli").disabled && [...document.querySelectorAll(".giorni-stampa [data-giorno]")].every((b) => b.disabled);
+      await wait(600);
+      const free = !el("clubFogli").disabled && [...document.querySelectorAll(".giorni-stampa [data-giorno]")].every((b) => !b.disabled);
+      test("fermiDuranteIlSalvataggio", busy && free, `durante ${busy}, dopo ${free}`);
+      FAKE.ritardo = () => 20;
+      saved.length = 0;
+      el("clubFogli").value = "donbosco";
+      el("clubFogli").dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(300);
+      saved.length = 0;
 
       await choose("tutti");
       test("tutti", saved.join() === "tutti" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=2 | Jolly=1"

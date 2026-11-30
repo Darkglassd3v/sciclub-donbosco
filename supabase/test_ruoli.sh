@@ -3049,14 +3049,44 @@ begin
   exception when others then
     if sqlerrm like 'ASSERZIONE%' then raise; end if;
   end;
+  foreach club in array array['999999', '', null] loop
+    begin
+      perform public.set_print_clubs(club);
+      raise exception 'ASSERZIONE: accettata la scelta «%»', coalesce(club, 'null');
+    exception when others then
+      if sqlerrm like 'ASSERZIONE%' then raise; end if;
+    end;
+  end loop;
   perform public.set_print_clubs('donbosco');
 end $$;
 reset role;
+-- Uno sci club scelto e poi tolto: la scelta torna Don Bosco invece di svuotare i fogli. Il vincolo della tabella
+-- rifiuta un valore che non è una scelta.
+update public.settings set value = '999999' where key = 'print_clubs';
+set role authenticated;
+do $$ begin
+  perform set_config('test.uid', '11111111-1111-1111-1111-111111111111', true);   -- gite
+  assert public.print_clubs() = 'donbosco', format('fogli: con uno sci club che non c''è più la scelta è %s', public.print_clubs());
+end $$;
+reset role;
+update public.settings set value = 'donbosco' where key = 'print_clubs';
+do $$ begin
+  begin
+    update public.settings set value = 'moncalvo' where key = 'print_clubs';
+    raise exception 'ASSERZIONE: la tabella accetta una scelta che non esiste';
+  exception when check_violation then null;
+  end;
+end $$;
 set role anon;
 do $$ begin
   begin
     perform public.print_clubs();
     raise exception 'ASSERZIONE: anon legge la scelta dei fogli';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.set_print_clubs('tutti');
+    raise exception 'ASSERZIONE: anon cambia la scelta dei fogli';
   exception when insufficient_privilege then null;
   end;
 end $$;

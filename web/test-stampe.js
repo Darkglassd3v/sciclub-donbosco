@@ -175,7 +175,8 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
 }
 
 // Quali sci club nei fogli (dalla 3.18): «donbosco» tiene chi non ha uno sci club affiliato, un id tiene solo i soci
-// di quello sci club, «tutti» tutti; una scelta sconosciuta vale come «donbosco», che è la scelta di partenza.
+// di quello sci club, «tutti» tutti; senza scelta vale «donbosco», che è la scelta di partenza (uno sci club che non
+// esiste più lo riporta a «donbosco» il database, print_clubs(), e la pagina).
 {
   assert.ok(clubMembers, "manca clubMembers() in stampe.js");
   // club_id arriva dal database come numero, la scelta è testo (print_clubs()).
