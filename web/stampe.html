@@ -96,22 +96,28 @@
     <h2>Download dei fogli</h2>
     <p class="occhiello">
       Fino a tre file per giorno, solo se contengono almeno un socio: corsisti (sabato e domenica),
-      abbonamenti del giorno e jolly. Ogni file comincia con il foglio «Tutti», con tutti i soci e la loro
-      partenza, anche chi non l'ha indicata; seguono i fogli per partenza, uno per pullman, in ordine alfabetico.
+      abbonamenti del giorno e jolly, con i soci degli sci club scelti qui sotto. Ogni file comincia con il foglio
+      «Tutti», con tutti quei soci e la loro partenza, anche chi non l'ha indicata; seguono i fogli per partenza, uno per pullman, in ordine alfabetico.
       Sotto ogni pulsante, quanti soci ci saranno in ogni file.
       Al primo download il browser può chiedere l'autorizzazione a scaricare più file: confermare.
     </p>
+    <!-- Quali sci club nei fogli (dalla 3.18): la scelta sta nel database e vale per tutti i computer. -->
+    <div class="field club-fogli">
+      <label class="label" for="clubFogli">Sci club nei fogli</label>
+      <select class="input" id="clubFogli" aria-describedby="notaClub" disabled><option value="donbosco">Don Bosco</option></select>
+      <p class="occhiello" id="notaClub" aria-live="polite"></p>
+    </div>
     <div class="giorni-stampa">
       <div class="giorno-stampa">
-        <button type="button" class="giorno-azione" data-giorno="SABATO" aria-label="Scarica fogli sabato"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">sabato</span></button>
+        <button type="button" class="giorno-azione" disabled data-giorno="SABATO" aria-label="Scarica fogli sabato"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">sabato</span></button>
         <div class="anteprima-giorno" data-anteprima="SABATO">Caricamento…</div>
       </div>
       <div class="giorno-stampa">
-        <button type="button" class="giorno-azione" data-giorno="DOMENICA" aria-label="Scarica fogli domenica"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">domenica</span></button>
+        <button type="button" class="giorno-azione" disabled data-giorno="DOMENICA" aria-label="Scarica fogli domenica"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">domenica</span></button>
         <div class="anteprima-giorno" data-anteprima="DOMENICA">Caricamento…</div>
       </div>
       <div class="giorno-stampa">
-        <button type="button" class="giorno-azione" data-giorno="MARTEDI" aria-label="Scarica fogli martedì"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">martedì</span></button>
+        <button type="button" class="giorno-azione" disabled data-giorno="MARTEDI" aria-label="Scarica fogli martedì"><span class="azione-piccola">Scarica fogli</span><span class="azione-giorno">martedì</span></button>
         <div class="anteprima-giorno" data-anteprima="MARTEDI">Caricamento…</div>
       </div>
     </div>
@@ -123,7 +129,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
 <script src="shared.js?v=20261119velo"></script>
-<script src="stampe.js?v=20261119tutti"></script>
+<script src="stampe.js?v=20261130club"></script>
 <script>
   // Chi ha il permesso gite (ruolo gite, admin, superadmin) legge soci e
   // abbonamenti della stagione: è quello che serve sul pullman.
@@ -134,13 +140,26 @@
     if (!(await requirePermission("stampe"))) return;
     document.querySelectorAll(".giorni-stampa [data-giorno]").forEach((b) =>
       b.addEventListener("click", () => download(b.dataset.giorno, b)));
+    el("clubFogli").addEventListener("change", changeClubs);
+    // Senza la scelta degli sci club i fogli uscirebbero con una scelta che non è quella salvata: pulsanti spenti.
+    try {
+      await loadClubs();
+    } catch (error) {
+      el("notaClub").textContent = "Scelta degli sci club non disponibile: ricaricare la pagina per scaricare i fogli.";
+      previewsUnavailable();
+      return;
+    }
+    dayButtons(true);
     try {
       drawPreviews(await readData());
     } catch (error) {
       // Senza conteggi i pulsanti funzionano lo stesso: lo scarico rilegge i dati.
-      document.querySelectorAll("[data-anteprima]").forEach((p) => { p.textContent = "Conteggio non disponibile."; });
+      previewsUnavailable();
     }
   })();
+
+  const dayButtons = (on) => document.querySelectorAll(".giorni-stampa [data-giorno]").forEach((b) => { b.disabled = !on; });
+  const previewsUnavailable = () => document.querySelectorAll("[data-anteprima]").forEach((p) => { p.textContent = "Conteggio non disponibile."; });
 
   /** Sotto ogni pulsante quanti soci ci saranno in ogni file, con i dati appena letti: un blocco per file. */
   function drawPreviews({ soci: members, abbonamenti: passList }) {
@@ -157,17 +176,63 @@
     });
   }
 
-  /** Soci della stagione e abbonamenti letti al momento: si stampa quello che c'è ora. */
+  let clubChoice = "donbosco";   // print_clubs() nel database
+  let clubNames = new Map();     // id dello sci club affiliato → nome
+
+  /** La scelta degli sci club e i loro nomi, per il menu «Sci club nei fogli». */
+  async function loadClubs() {
+    const [choice, clubs] = await Promise.all([sb.rpc("print_clubs"), sb.from("affiliated_clubs").select("id, name").order("name")]);
+    if (choice.error) throw choice.error;
+    if (clubs.error) throw clubs.error;
+    clubNames = new Map((clubs.data || []).map((c) => [String(c.id), c.name]));   // id numerico, scelta testo
+    // Una scelta che non è fra quelle possibili (uno sci club tolto) vale Don Bosco, come nel database.
+    const valid = (v) => v === "donbosco" || v === "tutti" || clubNames.has(v);
+    clubChoice = typeof choice.data === "string" && valid(choice.data) ? choice.data : "donbosco";
+    el("clubFogli").innerHTML = [["donbosco", "Don Bosco"], ["tutti", "Tutti"], ...clubNames]
+      .map(([value, name]) => `<option value="${esc(value)}">${esc(name)}</option>`).join("");
+    el("clubFogli").value = clubChoice;
+    el("clubFogli").disabled = false;
+  }
+
+  /** La scelta cambiata si salva nel database; se non riesce torna quella di prima. Poi conteggi nuovi. */
+  async function changeClubs() {
+    const before = clubChoice, choice = el("clubFogli").value;
+    // Fermi finché la scelta non è salvata: un file uscirebbe con quella di prima, e più salvataggi insieme
+    // potrebbero arrivare in disordine.
+    el("clubFogli").disabled = true;
+    dayButtons(false);
+    setLoading(true);
+    try {
+      const { error } = await sb.rpc("set_print_clubs", { choice });
+      if (error) throw error;
+      clubChoice = choice;
+    } catch (error) {
+      el("clubFogli").value = before;
+      showToast("Scelta non salvata: " + errorMessage(error), "is-danger");
+    } finally {
+      setLoading(false);
+      el("clubFogli").disabled = false;
+      dayButtons(true);
+    }
+    try { drawPreviews(await readData()); } catch (e) { previewsUnavailable(); }
+  }
+
+  /** Soci della stagione (solo degli sci club scelti) e abbonamenti letti al momento: si stampa quello che c'è ora. */
   async function readData() {
     const [members, passList] = await Promise.all([
       allRows(() => sb.from("members")
         .select("id, card_number, last_name, first_name, birth_place, birth_date, phone, "
-          + "saturday_departure, sunday_departure, course_type, course_day")
+          + "saturday_departure, sunday_departure, course_type, course_day, club_id")
         .not("enrolled_at", "is", null)
         .order("id")),
       allRows(() => sb.from("pass_status").select("member_id, day, trips_used, trips_total").order("pass_id")),
     ]);
-    return { soci: members, abbonamenti: passList };
+    const kept = clubMembers(members, clubChoice);
+    const out = members.length - kept.length;
+    el("notaClub").textContent = !out ? ""
+      : clubChoice === "donbosco" ? `Esclusi dai fogli: ${out} ${out === 1 ? "socio" : "soci"} di altri sci club.`
+      : `Solo i soci di ${clubNames.get(clubChoice) || "questo sci club"}: ${out} ${out === 1 ? "socio escluso" : "soci esclusi"}.`;
+    return { soci: kept, abbonamenti: passList };
   }
 
   async function download(keyName, button) {

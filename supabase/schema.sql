@@ -4718,6 +4718,74 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Quali sci club entrano nei fogli dei soci (dalla 3.18, 30/11/2026): «donbosco» (di partenza) solo i soci senza
+-- sci club affiliato, «tutti» tutti, oppure l'id (numero) di uno sci club affiliato. Lo Sci Club Moncalvo organizza i suoi
+-- pullman da solo. La scelta vale per tutti i computer: la leggono e la cambiano solo i ruoli con «stampe», che
+-- la tabella settings non lascia leggere, quindi passano da queste due funzioni.
+-- ---------------------------------------------------------------------------
+alter table public.settings drop constraint if exists settings_print_clubs_valid;
+alter table public.settings add constraint settings_print_clubs_valid
+  check (key <> 'print_clubs' or value in ('tutti', 'donbosco')
+         or value ~ '^[1-9][0-9]{0,9}$');   -- l'id (numero) di uno sci club affiliato
+insert into public.settings (key, value) values ('print_clubs', 'donbosco') on conflict (key) do nothing;
+
+create or replace function public.print_clubs()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  scelta text := (select s.value from public.settings s where s.key = 'print_clubs');
+begin
+  if not public.can('stampe') then
+    raise exception 'Non hai il permesso di vedere i fogli dei soci.';
+  end if;
+  -- Uno sci club scelto e poi tolto dalle Impostazioni: Don Bosco, invece di fogli vuoti per tutti.
+  if scelta is null or (scelta not in ('tutti', 'donbosco')
+                        and not exists (select 1 from public.affiliated_clubs c where c.id::text = scelta)) then
+    return 'donbosco';
+  end if;
+  return scelta;
+end;
+$$;
+
+comment on function public.print_clubs is 'Quali sci club entrano nei fogli dei soci: tutti, donbosco o l''id di uno sci club affiliato.';
+
+create or replace function public.set_print_clubs(choice text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.can('stampe') then
+    raise exception 'Non hai il permesso di cambiare i fogli dei soci.';
+  end if;
+  if coalesce(choice, '') not in ('tutti', 'donbosco')
+     and not exists (select 1 from public.affiliated_clubs c where c.id::text = set_print_clubs.choice) then
+    raise exception 'Scelta degli sci club non valida: %', choice;
+  end if;
+  insert into public.settings (key, value) values ('print_clubs', choice)
+  on conflict (key) do update set value = excluded.value;
+  return choice;
+end;
+$$;
+
+comment on function public.set_print_clubs is 'Cambia quali sci club entrano nei fogli dei soci (solo chi ha il permesso stampe).';
+
+revoke all on function public.print_clubs(), public.set_print_clubs(text) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function public.print_clubs(), public.set_print_clubs(text) from anon;
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    grant execute on function public.print_clubs(), public.set_print_clubs(text) to authenticated;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Bot Telegram (dalla 3.15, 26/11/2026): i volontari chiedono al bot i primi numeri di tessera liberi e il
 -- telefono di un socio. Lo interroga solo la Edge Function bot-telegram, con la service_role, dopo aver
 -- controllato che la chat sia abilitata (telegram_users). Ogni domanda resta in telegram_queries.

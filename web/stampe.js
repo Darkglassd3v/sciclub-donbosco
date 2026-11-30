@@ -69,6 +69,17 @@ function tripsDone(passList, memberId, dayList) {
     .map((a) => `${a.trips_used}/${a.trips_total}`).join(", ");
 }
 
+/**
+ * I soci degli sci club scelti per i fogli (dalla 3.18, print_clubs() nel database): «donbosco» chi non ha uno sci
+ * club affiliato, «tutti» tutti, altrimenti l'id di uno sci club. Senza scelta vale «donbosco».
+ */
+function clubMembers(members, choice) {
+  if (choice === "tutti") return members;
+  // club_id arriva come numero, la scelta come testo.
+  if (choice && choice !== "donbosco") return members.filter((s) => s.club_id != null && String(s.club_id) === String(choice));
+  return members.filter((s) => !s.club_id);
+}
+
 const perNome = (a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "it");
 
 /**
