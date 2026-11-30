@@ -168,6 +168,10 @@ Pagina **Pagamenti**: cerca la famiglia, controlla la cifra, premi
 **Incassa** e conferma. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
 
+Le famiglie sono in ordine di **numero di tessera**, dal più basso: in cima chi è iscritto da più tempo, con il
+numero più basso della famiglia. Chi non ha ancora un numero è in fondo. Con **Ordina per** si sceglie un altro
+ordine (tessera dal più alto, cognome, da pagare dal più alto); la scelta resta su quel computer.
+
 ## Se il codice fiscale è sbagliato
 
 Il modulo lo dice e propone quello giusto: controlla con il socio e premi
