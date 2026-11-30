@@ -489,13 +489,16 @@
     // Anche chi è in pari ma ha avuto un rimborso in questa stagione: altrimenti il suo «Annulla» sparirebbe.
     const seasonStart = String(seasonValue).slice(0, 10);
     const refundedNow = (id) => lastRefunds.has(id) && lastRefunds.get(id).refund_date >= seasonStart;
+    // Il credito che avanza da un rimborso si scala dalle spese ancora da rimborsare (dalla 3.17.2): si deve solo la
+    // differenza, mai meno di zero. I numeri del database restano quelli; la differenza la fa la pagina.
+    const net = (b) => Math.max(num(b.owed) - num(b.credit), 0);
     const shown = balances.filter((b) => num(b.owed) > 0 || num(b.credit) > 0 || refundedNow(b.person_id))
-      .sort((a, b) => num(b.owed) - num(a.owed) || a.person.localeCompare(b.person, "it"));
-    const owed = shown.reduce((s, b) => s + num(b.owed), 0);
+      .sort((a, b) => net(b) - net(a) || a.person.localeCompare(b.person, "it"));
+    const owed = shown.reduce((s, b) => s + net(b), 0);
     el("kpiDaRimborsare").hidden = !shown.length;
     el("kDaRimborsare").textContent = fmt(owed);
-    el("kDaRimborsarePersone").innerHTML = shown.map((b) => `<li><span>${esc(b.person)}</span><span>${fmt(b.owed)}</span>`
-      + (num(b.credit) > 0 ? `<span class="credito">credito ${fmt(b.credit)}</span>` : "")
+    el("kDaRimborsarePersone").innerHTML = shown.map((b) => `<li><span>${esc(b.person)}</span><span>${fmt(net(b))}</span>`
+      + (num(b.credit) > 0 ? `<span class="credito">${num(b.owed) > 0 ? `spese ${fmt(b.owed)} − ` : ""}credito ${fmt(b.credit)}</span>` : "")
       + (lastRefunds.has(b.person_id) ? lastRefundNote(lastRefunds.get(b.person_id)) : "")
       + `<button type="button" class="button is-small is-light" data-rimborso="${esc(b.person_id)}" data-nome="${esc(b.person)}">`
       + "Registra un rimborso</button></li>").join("");
