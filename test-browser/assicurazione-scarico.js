@@ -1,10 +1,20 @@
 // Assicurazione (assicurazione.html): dopo «Scarica le liste».
 // - Più liste in un click: il browser può bloccare i file dopo il primo. Sotto
 //   compare un pulsante per lista, per riscaricarla da sola.
-// - Un codice fiscale corretto dopo lo scarico: il file ha quello vecchio. Lo
+// - Un codice fiscale corretto dopo lo scarico, prima che l'invio riesca: il file ha quello vecchio. Lo
 //   scarico si annulla («Segna come assicurati» si spegne) e lo si dice.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
+  // Dalla 3.17.3 «Scarica i file Excel» chiede conferma e poi segna i soci: qui si guardano solo i file, quindi si
+  // conferma la finestra tenendo da parte l'invio (send), che le prove chiamano a parte quando serve.
+  const downloadOnly = async () => {
+    const realSend = send;
+    send = async () => {};
+    await downloadAll();
+    document.querySelector("dialog#finestraDomanda[open] [data-si]")?.click();
+    await new Promise((ok) => setTimeout(ok, 300));
+    send = realSend;
+  };
   const member = (id, typeName) => ({ id, last_name: id, first_name: "PROVA", birth_date: "1980-01-01", tax_code: "RSSMRA80A01F205X", insurance: typeName });
   FAKE.rpc.insurance_members = [member("B1", "BASE"), member("B2", "BASE"), member("S1", "SPORT")];
   FAKE.rpc.insurance_sent_lists = [];
@@ -19,7 +29,7 @@
     const downloaded = [];
     excelList = async (t, n) => { downloaded.push(`${t.kind}:${n}`); };
     el("decorrenza").value = "2026-11-15";
-    await downloadAll();
+    await downloadOnly();
     const theButtons = [...document.querySelectorAll("#passo [data-riscarica]")];
     test("unoPerLista", theButtons.length === 2, `${theButtons.length} pulsanti per riscaricare`);
     theButtons.find((b) => b.dataset.riscarica === "SPORT")?.click();

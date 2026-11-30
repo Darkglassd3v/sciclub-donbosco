@@ -12,6 +12,16 @@
 // - «Segna come assicurati» manda solo i soci selezionati del file.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
+  // Dalla 3.17.3 «Scarica i file Excel» chiede conferma e poi segna i soci: qui si guardano solo i file, quindi si
+  // conferma la finestra tenendo da parte l'invio (send), che le prove chiamano a parte quando serve.
+  const downloadOnly = async () => {
+    const realSend = send;
+    send = async () => {};
+    await downloadAll();
+    document.querySelector("dialog#finestraDomanda[open] [data-si]")?.click();
+    await new Promise((ok) => setTimeout(ok, 300));
+    send = realSend;
+  };
   const member = (id, typeName, debt) => ({ id, last_name: id, first_name: "PROVA", birth_date: "1980-01-01",
     tax_code: "RSSMRA80A01F205X", insurance: typeName, debt, household_id: id,
     household_paid: debt ? 20 : 35, household_total: debt ? 20 + debt : 35 });
@@ -51,7 +61,7 @@
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     const downloaded = [];
     excelList = async (t, n, d, members) => { downloaded.push(`${t.kind}:${members.map((s) => s.id).join("+")}`); };
-    const download = async () => { downloaded.length = 0; await downloadAll(); return downloaded.join(","); };
+    const download = async () => { downloaded.length = 0; await downloadOnly(); return downloaded.join(","); };
     el("decorrenza").value = "2026-11-15";
 
     const ids = ["DEBITO", "PARI", "ALTRO"];

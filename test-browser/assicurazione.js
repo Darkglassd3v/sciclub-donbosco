@@ -10,6 +10,16 @@
 // - Cambiata pagina il fuoco resta sul pulsante della pagina (tastiera), anche all'ultima.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
+  // Dalla 3.17.3 «Scarica i file Excel» chiede conferma e poi segna i soci: qui si guardano solo i file, quindi si
+  // conferma la finestra tenendo da parte l'invio (send), che le prove chiamano a parte quando serve.
+  const downloadOnly = async () => {
+    const realSend = send;
+    send = async () => {};
+    await downloadAll();
+    document.querySelector("dialog#finestraDomanda[open] [data-si]")?.click();
+    await new Promise((ok) => setTimeout(ok, 300));
+    send = realSend;
+  };
   const number = (i) => String(i).padStart(3, "0");
   // 60 Base (senza codice fiscale il 17, il 34 e il 51) e 3 Sport.
   const member = (letter, i, typeName) => ({ id: letter + number(i), last_name: letter + number(i), first_name: "PROVA",
@@ -71,7 +81,7 @@
 
     const downloaded = [];
     excelList = async (t, n, d, members) => { downloaded.push(`${t.kind}:${members.length}`); };
-    await downloadAll();
+    await downloadOnly();
     test("excelTutti", downloaded.join(",") === "BASE:57,SPORT:3", `scaricati ${downloaded.join(",")}`);
 
     FAKE.rpc.insurance_members = [...base(30), ...SPORT];
