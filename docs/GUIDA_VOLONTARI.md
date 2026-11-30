@@ -118,13 +118,17 @@ partenza, uno per pullman (le linguette in basso nell'Excel).
 Chi ha la pagina **Assicurazione** trova in alto quattro numeri: i **soci tesserati** della stagione, quanti sono
 già **assicurati** (mandati all'assicurazione con una lista), quanti sono **da assicurare** (in rosso, con quanti
 non hanno ancora il codice fiscale) e quanti hanno una tessera **senza assicurazione**. I conti tornano sempre:
-tesserati = assicurati + da assicurare + senza assicurazione. Dopo «Segna come assicurati» i numeri si
-aggiornano da soli.
+tesserati = assicurati + da assicurare + senza assicurazione.
+
+**Scarica i file Excel** non scarica subito: apre una finestra con le liste, quanti soci ha ognuna e la data di
+decorrenza. Solo premendo **Scarica e segna come assicurati** si scaricano i file e i soci risultano assicurati;
+con **Annulla** non si scarica niente. Dopo, i numeri in alto si aggiornano da soli, e sotto restano i pulsanti
+**Riscarica …** per scaricare di nuovo una lista da sola, se il browser ha bloccato i file dopo il primo.
 
 Nell'elenco dei soci da assicurare si vede **una lista alla volta**: i pulsanti grandi in alto (**REALE MUTUA
 NEVE**, **REALE TOTAL SPORT**) scelgono quale, e dicono quanti soci ha ognuna. Sopra e sotto la tabella c'è la
 pagina in cui sei, per esempio «Pagina 2 di 3 · soci 26–50 di 60», con **Pagina precedente** e **Pagina
-successiva**. Gli Excel e «Segna come assicurati» prendono comunque tutte le liste.
+successiva**. Lo scarico degli Excel prende comunque tutte le liste.
 
 Il colore della riga dice quanto ha pagato il nucleo familiare:
 

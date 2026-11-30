@@ -169,10 +169,9 @@
 <div class="container-main" role="main">
   <h1 class="title is-4">Assicurazione</h1>
   <p class="occhiello">
-    Per ciascun tipo di assicurazione viene preparata una lista. Dopo lo scarico dei file Excel la
-    pagina chiede subito se segnare i soci come assicurati; con Annulla lo si può fare più tardi con
-    <b>Segna come assicurati</b>. Solo da quel momento i soci risultano assicurati e non compaiono
-    nelle liste successive. Numero e decorrenza (il giorno dopo) sono proposti automaticamente e
+    Per ciascun tipo di assicurazione viene preparata una lista. <b>Scarica i file Excel</b> chiede prima
+    conferma: con <b>Scarica e segna come assicurati</b> si scaricano i file e i soci risultano assicurati,
+    quindi non compaiono nelle liste successive; con Annulla non si scarica niente. Numero e decorrenza (il giorno dopo) sono proposti automaticamente e
     possono essere modificati.
   </p>
 
@@ -443,6 +442,17 @@
       }
       lists.push({ t, numero: number, soci: ready(t) });
     }
+    // Prima la conferma, poi i file (dalla 3.17.3): finché non si preme «Scarica e segna come assicurati» non
+    // si scarica niente, così un file scaricato corrisponde sempre a soci segnati come assicurati.
+    ask(el("azioniInvio"), "Scaricare i file Excel e segnare come assicurati i soci delle liste?", "Scarica e segna come assicurati",
+      () => downloadAndSend(lists, startDate), { pericolo: false, elenco: [
+        ...lists.map((l) => `${l.t.nome} n. ${l.numero}: ${howManyOnes(l.soci.length, "socio", "soci")}`),
+        `Decorrenza: ${dataIt(startDate)}`,
+      ] });
+  }
+
+  /** Dopo la conferma: i file, poi l'invio. Uno scarico non riuscito non segna nessuno. */
+  async function downloadAndSend(lists, startDate) {
     setLoading(true);
     let downloaded = false;
     try {
@@ -450,7 +460,7 @@
       downloadedOne = { decorrenza: startDate, liste: lists };
       el("btnSegna").disabled = false;
       el("passo").textContent = `Liste scaricate: ${describeLists(lists)}, decorrenza ${dataIt(startDate)}. `
-        + "Inviarle alla compagnia assicurativa, quindi confermare con «Segna come assicurati».";
+        + "Inviarle alla compagnia assicurativa.";
       // Più file in un click: il browser può bloccare quelli dopo il primo (chiede di
       // consentire i download multipli). Uno per lista, da riscaricare da solo.
       if (lists.length > 1) {
@@ -475,9 +485,7 @@
     } finally {
       setLoading(false);
     }
-    // Subito la conferma (12/11/2026): ricordarsi di premere «Segna come assicurati» dopo lo
-    // scarico era scomodo. Con Annulla il pulsante resta acceso per farlo più tardi.
-    if (downloaded) askSend();
+    if (downloaded) await send();
   }
 
   const describeLists = (lists) =>
@@ -505,7 +513,9 @@
         starts_on: file.decorrenza,
       });
       if (error) throw error;
-      cancelDownload();
+      // I pulsanti «Riscarica …» restano: servono se il browser ha bloccato i file dopo il primo.
+      downloadedOne = null;
+      el("btnSegna").disabled = true;
       showToast(`Invio registrato: ${data === 1 ? "1 socio assicurato" : `${data} soci assicurati`}.`);
       await load();
     } catch (error) {

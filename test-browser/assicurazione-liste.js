@@ -7,6 +7,16 @@
 // - Gli Excel prendono sempre tutte le liste; se la lista aperta si svuota, si apre l'altra.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
+  // Dalla 3.17.3 «Scarica i file Excel» chiede conferma e poi segna i soci: qui si guardano solo i file, quindi si
+  // conferma la finestra tenendo da parte l'invio (send), che le prove chiamano a parte quando serve.
+  const downloadOnly = async () => {
+    const realSend = send;
+    send = async () => {};
+    await downloadAll();
+    document.querySelector("dialog#finestraDomanda[open] [data-si]")?.click();
+    await new Promise((ok) => setTimeout(ok, 300));
+    send = realSend;
+  };
   const number = (i) => String(i).padStart(3, "0");
   const member = (letter, i, typeName) => ({ id: letter + number(i), last_name: letter + number(i), first_name: "PROVA",
     birth_date: "1980-01-01", tax_code: "RSSMRA80A01F205X", insurance: typeName });
@@ -70,7 +80,7 @@
 
     const downloaded = [];
     excelList = async (t, n, d, members) => { downloaded.push(`${t.kind}:${members.length}`); };
-    await downloadAll();
+    await downloadOnly();
     test("excelTutte", downloaded.join(",") === "BASE:60,SPORT:3", `scaricati ${downloaded.join(",")}`);
 
     FAKE.rpc.insurance_members = list("B", 4, "BASE");

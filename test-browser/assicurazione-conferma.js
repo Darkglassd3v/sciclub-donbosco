@@ -73,6 +73,9 @@
     test("scaricaESegna", downloaded.join(",") === "BASE:1,SPORT:5" && sent.length === 1 && p.kinds?.join() === "BASE,SPORT"
       && p.list_numbers?.join() === "1,5" && p.member_ids?.join() === "B1,B2,S1" && p.starts_on === tomorrow(),
       `scaricati ${downloaded.join(",")}, invio ${JSON.stringify(p).slice(0, 160)}`);
+    // Dopo l'invio restano i pulsanti per riscaricare una lista da sola: il browser può aver bloccato i file dopo il primo.
+    const again = [...document.querySelectorAll("#passo [data-riscarica]")].map((b) => b.dataset.riscarica);
+    test("riscaricaDopoInvio", !el("passo").hidden && again.join() === "BASE,SPORT", `passo nascosto ${el("passo").hidden}, pulsanti ${again.join()}`);
 
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
