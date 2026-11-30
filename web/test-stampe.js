@@ -9,8 +9,9 @@ const fs = require("fs");
 const path = require("path");
 
 const source = fs.readFileSync(path.join(__dirname, "stampe.js"), "utf8");
-const { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople } =
-  (0, eval)(`(() => { ${source}; return { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople }; })()`);
+const { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople, clubMembers } =
+  (0, eval)(`(() => { ${source}; return { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople,
+    clubMembers: typeof clubMembers === "function" ? clubMembers : null }; })()`);
 
 const member = (id, last_name, extra = {}) => ({ id, last_name, first_name: "A", ...extra });
 const members = [
@@ -171,6 +172,18 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
   assert.strictEqual(new Set(names.map((n) => n.toLowerCase())).size, names.length, `nomi uguali: ${names.join(" | ")}`);
   assert.ok(names.every((n) => n.length <= 31), "un nome oltre 31 caratteri");
   assert.strictEqual(names[0], "ASTI CENTRO");
+}
+
+// Quali sci club nei fogli (dalla 3.18): «donbosco» tiene chi non ha uno sci club affiliato, un id tiene solo i soci
+// di quello sci club, «tutti» tutti; una scelta sconosciuta vale come «donbosco», che è la scelta di partenza.
+{
+  assert.ok(clubMembers, "manca clubMembers() in stampe.js");
+  const people = [{ id: "d1", club_id: null }, { id: "m1", club_id: "MON" }, { id: "d2" }, { id: "x1", club_id: "ALTRO" }];
+  const ids = (choice) => clubMembers(people, choice).map((s) => s.id).join(",");
+  assert.strictEqual(ids("donbosco"), "d1,d2", "Don Bosco: entrano i soci di altri sci club");
+  assert.strictEqual(ids("tutti"), "d1,m1,d2,x1", "Tutti: manca qualcuno");
+  assert.strictEqual(ids("MON"), "m1", "Moncalvo: entrano altri soci");
+  assert.strictEqual(ids(undefined), "d1,d2", "senza scelta non vale Don Bosco");
 }
 
 console.log("test stampe: tutto a posto");

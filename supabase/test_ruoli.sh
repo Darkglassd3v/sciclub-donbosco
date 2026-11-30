@@ -318,6 +318,9 @@ begin
     ('scrivi', 'select public.reset_password(''33333333-3333-3333-3333-333333333333'', ''donbosco26!'')', 'Sxxxxxx'),
     -- La pagina «Bot Telegram» (dalla 3.16): numeri e chat abilitati li vede e li cambia solo il superadmin; il
     -- registro delle domande lo legge soltanto, perché lo scrive il bot.
+    -- Quali sci club nei fogli dei soci (dalla 3.18): la scelta la leggono e la cambiano solo i ruoli con «stampe».
+    ('leggi',  'select public.print_clubs()',                                    'SSxxSxx'),
+    ('scrivi', 'select public.set_print_clubs(''tutti'')',                        'SSxxSxx'),
     ('leggi',  'select 1 from public.telegram_phones',                           'Sxxxxxx'),
     ('scrivi', 'insert into public.telegram_phones (phone, name) values (''3330009002'', ''PROVA'')', 'Sxxxxxx'),
     ('scrivi', 'update public.telegram_phones set name = ''PROVA NUOVO'' where phone = ''3330009001''', 'Sxxxxxx'),
@@ -3019,5 +3022,42 @@ SQL
 psql_ -c "insert into public.ledger_entries (kind, category, quantity, unit_price) values ('USCITA', 'Pubblicità Meta', 1, 1)"
 psql_ < "$QUI/schema.sql" >/dev/null
 psql_ -c "do \$\$ begin assert not exists (select 1 from public.ledger_entries where category = 'Pubblicità Meta'), 'schema: resta la voce Pubblicità Meta'; end \$\$; delete from public.ledger_entries where category = 'Pubblicità' and unit_price = 1;"
+
+# Fogli dei soci (dalla 3.18): di partenza solo i soci del Don Bosco; la scelta accetta «tutti», «donbosco» o un
+# sci club affiliato che esiste, e resta nel database per tutti i computer.
+psql_ <<'FINE'
+set role authenticated;
+do $$
+declare club text := (select id::text from public.affiliated_clubs order by name limit 1);
+begin
+  perform set_config('test.uid', '11111111-1111-1111-1111-111111111111', true);   -- gite
+  assert public.print_clubs() = 'donbosco', format('fogli: la scelta di partenza è %s', public.print_clubs());
+  perform public.set_print_clubs(club);
+  assert public.print_clubs() = club, 'fogli: la scelta di uno sci club non resta';
+  begin
+    perform public.set_print_clubs('moncalvo');
+    raise exception 'ASSERZIONE: accettata una scelta che non è uno sci club';
+  exception when others then
+    if sqlerrm like 'ASSERZIONE%' then raise; end if;
+  end;
+  begin
+    perform public.set_print_clubs(gen_random_uuid()::text);
+    raise exception 'ASSERZIONE: accettato uno sci club che non esiste';
+  exception when others then
+    if sqlerrm like 'ASSERZIONE%' then raise; end if;
+  end;
+  perform public.set_print_clubs('donbosco');
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform public.print_clubs();
+    raise exception 'ASSERZIONE: anon legge la scelta dei fogli';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+FINE
 
 echo "test ruoli: tutto a posto"
