@@ -48,6 +48,12 @@ preparare una campagna si leggono queste note; ciò che si scopre di nuovo si ag
   post (nel selettore resta spuntato quello vecchio, va tolto) e i «Miglioramenti delle creatività» (la copia ne
   riaccende uno o due). Con l'obiettivo copertura e un post Instagram il pulsante è «Vedi dettagli» e non si cambia.
 
+- Accendere l'interruttore «No/Sì» di un gruppo di inserzioni che ha modifiche in bozza (budget, date) apre la
+  finestra «Verranno pubblicati più aggiornamenti»: «Pubblica» manda in onda il gruppo **e** tutte le sue bozze, e
+  la spesa parte subito. Prima si controllano le bozze, poi si accende (30/11/2026, gita del 6/12).
+- Dopo una modifica della creatività (per esempio i «Miglioramenti delle creatività» spenti) l'inserzione passa da
+  «In fase di elaborazione»: Meta la ricontrolla prima di mostrarla.
+
 ## Posizionamenti
 
 - **Audience Network va sempre escluso.** Gli inserzionisti riportano percentuali di clic del
