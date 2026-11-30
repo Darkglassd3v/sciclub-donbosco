@@ -4736,11 +4736,18 @@ stable
 security definer
 set search_path = ''
 as $$
+declare
+  scelta text := (select s.value from public.settings s where s.key = 'print_clubs');
 begin
   if not public.can('stampe') then
     raise exception 'Non hai il permesso di vedere i fogli dei soci.';
   end if;
-  return coalesce((select s.value from public.settings s where s.key = 'print_clubs'), 'donbosco');
+  -- Uno sci club scelto e poi tolto dalle Impostazioni: Don Bosco, invece di fogli vuoti per tutti.
+  if scelta is null or (scelta not in ('tutti', 'donbosco')
+                        and not exists (select 1 from public.affiliated_clubs c where c.id::text = scelta)) then
+    return 'donbosco';
+  end if;
+  return scelta;
 end;
 $$;
 

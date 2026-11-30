@@ -113,6 +113,10 @@ saranno in ogni file: corsisti, abbonamenti e jolly. Ogni file comincia con il f
 e la loro partenza; chi non l'ha indicata c'è lo stesso, con la partenza vuota. Dopo ci sono i fogli per
 partenza, uno per pullman (le linguette in basso nell'Excel).
 
+Sopra i pulsanti, **Sci club nei fogli** sceglie chi entra: **Don Bosco** (di partenza, perché lo Sci Club Moncalvo
+organizza i suoi pullman), **Tutti**, oppure un solo sci club affiliato. La scelta resta salvata per tutti i
+computer, e sotto c'è scritto quanti soci restano fuori.
+
 ## Quanti soci sono assicurati
 
 Chi ha la pagina **Assicurazione** trova in alto quattro numeri: i **soci tesserati** della stagione, quanti sono
