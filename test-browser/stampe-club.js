@@ -34,13 +34,13 @@
     return null;
   };
   FAKE.risposta = (t) => {
-    if (t === "members") return [member("m1", "BIANCHI", null), member("m2", "MORRA", "MON"), member("m3", "CARLI", null)];
+    if (t === "members") return [member("m1", "BIANCHI", null), member("m2", "MORRA", 9), member("m3", "CARLI", null)];
     if (t === "pass_status") return [
       { member_id: "m1", day: "SABATO", trips_used: 1, trips_total: 5 },
       { member_id: "m2", day: "SABATO", trips_used: 0, trips_total: 5 },
       { member_id: "m3", day: "JOLLY", trips_used: 0, trips_total: 5 },
     ];
-    if (t === "affiliated_clubs") return [{ id: "MON", name: "SCI CLUB MONCALVO" }];
+    if (t === "affiliated_clubs") return [{ id: 9, name: "SCI CLUB MONCALVO" }]   // come il database: numeri;
     return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -63,7 +63,7 @@
       const select = el("clubFogli");
       const options = [...(select?.options || [])].map((o) => `${o.value}:${o.textContent.trim()}`).join("|");
       const label = document.querySelector('label[for="clubFogli"]');
-      test("scelta", options === "donbosco:Don Bosco|tutti:Tutti|MON:SCI CLUB MONCALVO" && /Sci club nei fogli/.test(text(label)),
+      test("scelta", options === "donbosco:Don Bosco|tutti:Tutti|9:SCI CLUB MONCALVO" && /Sci club nei fogli/.test(text(label)),
         `opzioni «${options}», etichetta «${text(label)}»`);
       test("diPartenza", select?.value === "donbosco" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=1 | Jolly=1",
         `scelta ${select?.value}, anteprima ${blocks("SABATO")}`);
@@ -73,9 +73,10 @@
       test("tutti", saved.join() === "tutti" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=2 | Jolly=1"
         && !/socio/.test(text(el("notaClub"))), `salvate ${saved.join()}, anteprima ${blocks("SABATO")}, nota «${text(el("notaClub"))}»`);
 
-      await choose("MON");
-      test("moncalvo", saved.join() === "tutti,MON" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=1 | Jolly=0",
+      await choose("9");
+      test("moncalvo", saved.join() === "tutti,9" && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=1 | Jolly=0",
         `salvate ${saved.join()}, anteprima ${blocks("SABATO")}`);
+      test("notaConNome", /SCI CLUB MONCALVO/.test(text(el("notaClub"))), `nota «${text(el("notaClub"))}»`);
       document.querySelector('.giorni-stampa [data-giorno="SABATO"]').click();
       await wait(800);
       const [, rows = []] = SHEETS.find(([n]) => n === "Tutti") || [];
@@ -85,7 +86,7 @@
       failSave = true;
       await choose("donbosco");
       const toast = text(document.getElementById("statusToast"));
-      test("erroreTorna", el("clubFogli").value === "MON" && /rete assente/.test(toast)
+      test("erroreTorna", el("clubFogli").value === "9" && /rete assente/.test(toast)
         && blocks("SABATO") === "Corsisti=0 | Abbonamenti 5 gite=1 | Jolly=0", `scelta ${el("clubFogli").value}, avviso «${toast}»`);
       failSave = false;
 

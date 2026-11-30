@@ -319,7 +319,8 @@ begin
     -- La pagina «Bot Telegram» (dalla 3.16): numeri e chat abilitati li vede e li cambia solo il superadmin; il
     -- registro delle domande lo legge soltanto, perché lo scrive il bot.
     -- Quali sci club nei fogli dei soci (dalla 3.18): la scelta la leggono e la cambiano solo i ruoli con «stampe».
-    ('leggi',  'select public.print_clubs()',                                    'SSxxSxx'),
+    -- Nel where: con count(*) Postgres non chiamerebbe nemmeno la funzione, e il permesso non si proverebbe.
+    ('leggi',  'select 1 where public.print_clubs() is not null',               'SSxxSxx'),
     ('scrivi', 'select public.set_print_clubs(''tutti'')',                        'SSxxSxx'),
     ('leggi',  'select 1 from public.telegram_phones',                           'Sxxxxxx'),
     ('scrivi', 'insert into public.telegram_phones (phone, name) values (''3330009002'', ''PROVA'')', 'Sxxxxxx'),
@@ -3028,9 +3029,11 @@ psql_ -c "do \$\$ begin assert not exists (select 1 from public.ledger_entries w
 psql_ <<'FINE'
 set role authenticated;
 do $$
-declare club text := (select id::text from public.affiliated_clubs order by name limit 1);
+declare club text;
 begin
   perform set_config('test.uid', '11111111-1111-1111-1111-111111111111', true);   -- gite
+  club := (select id::text from public.affiliated_clubs order by name limit 1);
+  assert club is not null, 'fogli: nessuno sci club affiliato da scegliere';
   assert public.print_clubs() = 'donbosco', format('fogli: la scelta di partenza è %s', public.print_clubs());
   perform public.set_print_clubs(club);
   assert public.print_clubs() = club, 'fogli: la scelta di uno sci club non resta';
