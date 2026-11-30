@@ -1,12 +1,11 @@
-// Assicurazione (assicurazione.html): la conferma arriva da sola dopo lo scarico (12/11/2026).
+// Assicurazione (assicurazione.html): la conferma prima dello scarico (dalla 3.17.3, prima dal 12/11/2026 dopo).
 // - La decorrenza proposta è domani: la copertura parte sempre dal giorno dopo l'invio.
-// - «Scarica i file Excel» apre subito la stessa finestra di «Segna come assicurati»: non
-//   bisogna ricordarsi di premere il secondo pulsante.
+// - «Scarica i file Excel» non scarica niente: apre la conferma, il cui pulsante dice «Scarica e segna come
+//   assicurati». Solo premendolo si scaricano i file e, se lo scarico riesce, si segnano i soci.
 // - La finestra elenca, uno per punto, quanti soci di ciascun tipo verranno assicurati, con il
 //   numero della lista, e la data di decorrenza.
-// - Il «Sì» registra l'invio con le liste, i soci e la decorrenza dei file scaricati.
-// - Annulla chiude la finestra senza registrare niente: «Segna come assicurati» resta acceso e
-//   riapre la stessa finestra.
+// - Il «Sì» scarica i file e registra l'invio con le liste, i soci e la decorrenza.
+// - Annulla chiude la finestra senza scaricare né registrare niente; uno scarico fallito non segna nessuno.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
   const member = (id, typeName) => ({ id, last_name: id, first_name: "PROVA", birth_date: "1980-01-01",
@@ -35,27 +34,45 @@
 
     test("decorrenzaDomani", el("decorrenza").value === tomorrow(), `decorrenza «${el("decorrenza").value}», attesa ${tomorrow()}`);
 
+    // Dalla 3.17.3: «Scarica» non scarica niente, apre la conferma; il pulsante dice cosa succede.
+    const downloaded = [];
+    let failDownload = false;
+    excelList = async (t, n) => { if (failDownload) throw new Error("disco pieno"); downloaded.push(`${t.kind}:${n}`); };
     el("btnScarica").click();
     await wait(300);
-    test("finestraDopoScarico", !!dialog(), "nessuna finestra di conferma dopo lo scarico");
+    test("primaLaConferma", !!dialog() && !downloaded.length, `finestra ${!!dialog()}, scaricati ${downloaded.join(",")}`);
+    test("pulsanteChiaro", clean(dialog()?.querySelector("[data-si]")) === "Scarica e segna come assicurati",
+      `pulsante «${clean(dialog()?.querySelector("[data-si]"))}»`);
     const expected = ["REALE NEVE n. 1: 2 soci", "REALE SPORT n. 5: 1 socio", `Decorrenza: ${italian(tomorrow())}`];
     test("elencoPuntato", points().join(" | ") === expected.join(" | "), `punti «${points().join(" | ")}»`);
     test("domandaSenzaElenco", !/n\. 1 \(/.test(clean(dialog()?.querySelector(".domanda"))),
       `domanda «${clean(dialog()?.querySelector(".domanda"))}»`);
 
+    // Annulla: niente file e niente invio.
     dialog()?.querySelector("[data-no]")?.click();
-    await wait(100);
-    test("annulla", !dialog() && !sent.length && !el("btnSegna").disabled,
-      `finestra ${!!dialog()}, invii ${sent.length}, segna spento ${el("btnSegna").disabled}`);
+    await wait(200);
+    test("annulla", !dialog() && !sent.length && !downloaded.length,
+      `finestra ${!!dialog()}, invii ${sent.length}, scaricati ${downloaded.join(",")}`);
 
-    el("btnSegna").click();
-    await wait(100);
-    test("stessaFinestra", points().join(" | ") === expected.join(" | "), `punti «${points().join(" | ")}»`);
-    dialog()?.querySelector("[data-si]")?.click();
+    // Scarico fallito: non si segna nessuno.
+    failDownload = true;
+    el("btnScarica").click();
     await wait(300);
+    dialog()?.querySelector("[data-si]")?.click();
+    await wait(400);
+    test("scaricoFallito", !sent.length && /disco pieno/.test(document.getElementById("statusToast")?.textContent || ""),
+      `invii ${sent.length}, avviso «${document.getElementById("statusToast")?.textContent || ""}»`);
+    failDownload = false;
+
+    // Conferma: prima i file, poi l'invio con liste, soci e decorrenza.
+    el("btnScarica").click();
+    await wait(300);
+    dialog()?.querySelector("[data-si]")?.click();
+    await wait(500);
     const p = sent[0] || {};
-    test("invio", sent.length === 1 && p.kinds?.join() === "BASE,SPORT" && p.list_numbers?.join() === "1,5"
-      && p.member_ids?.join() === "B1,B2,S1" && p.starts_on === tomorrow(), JSON.stringify(p).slice(0, 160));
+    test("scaricaESegna", downloaded.join(",") === "BASE:1,SPORT:5" && sent.length === 1 && p.kinds?.join() === "BASE,SPORT"
+      && p.list_numbers?.join() === "1,5" && p.member_ids?.join() === "B1,B2,S1" && p.starts_on === tomorrow(),
+      `scaricati ${downloaded.join(",")}, invio ${JSON.stringify(p).slice(0, 160)}`);
 
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
