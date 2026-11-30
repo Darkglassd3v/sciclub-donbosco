@@ -132,7 +132,8 @@ preparare una campagna si leggono queste note; ciò che si scopre di nuovo si ag
   dopo averlo scelto, Gestione inserzioni chiede un'altra musica solo per l'inserzione (automatica o scelta a mano);
   il post originale resta com'è. Con «Usa post esistenti» Instagram chiede anche il link: profilo del club.
 - Per un post Facebook senza pulsante, «Aggiungi pulsante» nell'inserzione **modifica il post originale** (lo
-  dice la finestra): il pulsante poi resta sul post.
+  dice la finestra): il pulsante poi resta sul post. Decisione del club (30/11/2026): in questi casi l'inserzione
+  Facebook resta senza pulsante, per non cambiare il post originale.
 - «Pubblica» dalla tabella dei gruppi selezionati apre «Esamina le bozze» con le schede Campagna, Gruppi e
   Inserzioni: lì si controlla che siano spuntate solo le bozze giuste (il 13/11 la bozza del Reel della stagione
   è rimasta esclusa da sola perché senza post).
