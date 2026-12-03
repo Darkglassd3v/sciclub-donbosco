@@ -6,7 +6,8 @@ il testo.
 
 ## Il socio c'era già l'anno scorso (quasi sempre)
 
-1. Pagina **Soci**, riquadro **Cerca un socio**: scrivi il cognome.
+1. Pagina **Soci**, riquadro **Cerca un socio**: scrivi il cognome (o il numero di tessera, se ce l'ha già:
+   «40» trova solo la tessera 40).
 2. Tocca il nome giusto: la scheda si apre con i suoi dati. In alto c'è il
    suo nome con il numero di tessera.
 3. Controlla telefono, indirizzo e **codice fiscale**.
@@ -170,7 +171,7 @@ avvisa subito chi segue il sito.
 
 ## Incassare
 
-Pagina **Pagamenti**: cerca la famiglia, controlla la cifra, premi
+Pagina **Pagamenti**: cerca la famiglia (per cognome, nome o numero di tessera di uno di loro), controlla la cifra, premi
 **Incassa** e conferma. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
 

@@ -155,7 +155,7 @@
     <div class="comandi">
       <div class="field">
         <label class="label" for="cercaNucleo">Nucleo familiare</label>
-        <input class="input" id="cercaNucleo" type="search" placeholder="Cognome o nome di un componente del nucleo" autocomplete="off">
+        <input class="input" id="cercaNucleo" type="search" placeholder="Cognome, nome o numero tessera di un componente del nucleo" autocomplete="off">
       </div>
       <div class="field">
         <label class="label" for="ordinaNuclei">Ordina per</label>
@@ -298,12 +298,15 @@
     const [all, householdHead, familyMembers] = lastOnes;
 
     // Con centinaia di nuclei si scorreva a mano: una famiglia si trova per
-    // il nome di chiunque ne faccia parte, in qualsiasi ordine.
+    // il nome di chiunque ne faccia parte, in qualsiasi ordine. Un termine di sole
+    // cifre è il suo numero di tessera esatto, senza zeri davanti (dalla 3.20).
     const termini = el("cercaNucleo").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const cardOf = (n) => String(n ?? "").trim().replace(/^0+(?=\d)/, "");
     const found = termini.length
-      ? all.filter((n) => [n, ...familyMembers.filter((f) => f.payer_id === n.head_id)].some((p) => {
+      ? all.filter((n) => [{ ...n, card_number: householdHead[n.head_id]?.card_number },
+          ...familyMembers.filter((f) => f.payer_id === n.head_id)].some((p) => {
           const nome = `${p.last_name} ${p.first_name}`.toLowerCase();
-          return termini.every((t) => nome.includes(t));
+          return termini.every((t) => (/^\d+$/.test(t) ? cardOf(p.card_number) === cardOf(t) : nome.includes(t)));
         }))
       : all;
     const nuclei = sortHouseholds(found, householdHead, familyMembers);
