@@ -6,7 +6,8 @@
 // - In Impostazioni › Giorni e colori ogni giorno di gita, e la riga di eventi e weekend, ha anche il colore della
 //   stella e quello della quota (trip_days.star_color e price_color; social_settings event_star_color ed
 //   event_price_color); si salvano e si usano nei post.
-// - Se il cartellino copre un testo la pagina lo dice con parole sue; un colore di stella o quota su cui la scritta
+// - Il cartellino cerca da solo un posto libero sul lato destro (e se serve rimpicciolisce fino al 70%); solo
+//   se non lo trova la pagina dice con parole sue che copre un testo; un colore di stella o quota su cui la scritta
 //   non si legge fa comparire l'avviso delle impostazioni.
 const WRITES = [], REQ = [];
 const post = (extra) => ({ kind: "gita", event_date: "2026-12-13", title: "Sestriere", subtitle: null, hook: null,
@@ -21,6 +22,9 @@ FAKE.risposta = (t, r) => {
   if (t === "social_settings") return [{ key: "event_color", value: "#5B2A86" }, { key: "event_star_color", value: "#7A1FA2" },
     { key: "event_price_color", value: "#FFFFFF" }];
   if (t === "social_events") return r.colonne === "photo" ? [{ photo: null }] : [];
+  if (t === "social_contacts") return [{ id: "C1", name: "Cesare", phone: "3485171707", hours: null, is_default: false, position: 0 },
+    { id: "C2", name: "Beppe", phone: "3393291015", hours: null, is_default: false, position: 1 },
+    { id: "C3", name: "Domenico", phone: "3895794663", hours: null, is_default: false, position: 2 }];
   return [];
 };
 window.addEventListener("load", () => setTimeout(async () => { try {
@@ -78,9 +82,31 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await save();
   await wait(250);
 
-  // Una meta lunga su due righe larghe: il cartellino la copre e la pagina lo dice.
-  await doOpen(post({ id: "P2", title: "Valtournenche Cervinia Breuil Plateau", course: true }));
-  await wait(350);
+  // Il post del 13/12 (richiesta del 3/12/2026): meta in maiuscolo, tre partenze, tre contatti. Il cartellino si
+  // sposta da solo dove non copre nulla (e se serve rimpicciolisce), in tutti i formati: niente avviso.
+  const ALL = (fmt) => [...el("anteprime").querySelectorAll(".cv")];
+  const lines = (cv) => { const w = document.createTreeWalker(cv.querySelector(".col"), NodeFilter.SHOW_TEXT), rg = document.createRange(), out = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim()) { rg.selectNodeContents(n); out.push(...rg.getClientRects()); } return out; };
+  const hits = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  await doOpen(post({ id: "P2", title: "SESTRIERE", hook: "GITA A", star_text: "MAESTRI GRATIS!", star_color: "#E30613", price_color: "#E30613",
+    prices: [[null, "54 €"]], stops: [["06:30", "Opessina"], ["06:45", "Montegrosso"], ["07:00", "Asti"]], contacts: ["C1", "C2", "C3"] }));
+  await wait(500);
+  const covered = ALL().filter((cv) => cv.querySelector(".cartellino") && lines(cv).some((r) => hits(r, cv.querySelector(".cartellino").getBoundingClientRect())));
+  test("siSposta", el("sbordaTutti").hidden && !covered.length && ALL().filter((cv) => cv.querySelector(".cartellino")).length === 3,
+    `${el("sbordaTutti").textContent} | coperti ${covered.length}`);
+  // Resta a destra, non sopra la tessera né sulle stelle, e non più piccolo del 70%.
+  const bad = ALL().filter((cv) => { const t = cv.querySelector(".cartellino"); if (!t) return false; const b = t.getBoundingClientRect(), c = cv.getBoundingClientRect();
+    return b.left < c.left + c.width / 2 || [...cv.querySelectorAll(".tessera, .stella, .scorri")].some((x) => hits(b, x.getBoundingClientRect()))
+      || Number(getComputedStyle(t).getPropertyValue("--scala") || 1) < .7; });
+  test("postoGiusto", !bad.length, `${bad.length} formati`);
+  await save();
+  await wait(250);
+
+  // Nessun posto libero (meta lunga e partenze che riempiono le righe): il cartellino copre e la pagina lo dice.
+  await doOpen(post({ id: "P5", title: "Valtournenche Cervinia\nBreuil Plateau Rosà", course: true, hook: "Gita sulla neve con il maestro gratis per tutti",
+    stops: [["5:30", "Asti piazza Campo del Palio"], ["5:45", "Asti Est casello autostradale"], ["6:00", "Villanova d'Asti"], ["6:20", "Poirino rotonda"], ["6:40", "Carmagnola stazione"]],
+    deadline: "2026-12-10", contacts: ["C1", "C2", "C3"] }));
+  await wait(500);
   test("copre", !el("sbordaTutti").hidden && /cartellino della quota/i.test(el("sbordaTutti").textContent), el("sbordaTutti").textContent || "nessun avviso");
 
   // Impostazioni: i colori di stella e quota si salvano con i giorni e con gli eventi.
