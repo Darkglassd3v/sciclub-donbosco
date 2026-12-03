@@ -22,8 +22,12 @@
       return { id: "NUOVO", updated_at: "2" };
     }
     if (t === "members" && r.filtri.some((f) => f[0] === "eq" && f[1] === "id" && f[2] === "M1")) return [M1];
-    // La ricerca per cognome: or(...ilike...).
-    if (t === "members" && r.filtri.some((f) => f[0] === "or")) { searched.push(r.colonne); return [M1]; }
+    // La ricerca per cognome (or(...ilike...) con le colonne dei risultati, indirizzo compreso); il controllo dei
+    // doppioni chiede altre colonne e non trova nessuno.
+    if (t === "members" && r.filtri.some((f) => f[0] === "or") && /(^|,)address(,|$)/.test(r.colonne || "")) {
+      searched.push(r.colonne);
+      return [M1];
+    }
     return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

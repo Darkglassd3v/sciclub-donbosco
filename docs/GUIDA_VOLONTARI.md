@@ -13,6 +13,14 @@ il testo.
 3. Controlla telefono, indirizzo e **codice fiscale**.
 4. Vai al punto **Tessera, gite e corsi** qui sotto.
 
+## Le note del socio
+
+Sotto telefono ed email c'è il campo **Note**: serve per gli accordi particolari che tutti i volontari devono
+conoscere, per esempio un buono regalo per gli skipass da scalare sul foglietto a ogni uscita, o un familiare che
+paga per lui. La nota compare anche nei risultati di **Cerca un socio**, sotto il nome, così la vedi senza aprire la
+scheda. Quando cambia qualcosa (per esempio quanto resta del buono) aggiornala e premi **Salva**. Non scrivere dati
+sanitari o riservati: la leggono tutti.
+
 ## Quando il sito carica
 
 Mentre il sito legge o salva i dati compare al centro il riquadro **Caricamento…** e la pagina si scurisce: aspetta

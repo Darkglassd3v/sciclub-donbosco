@@ -1,7 +1,8 @@
 // Soci (index.html), ricerca (dalla 3.12.1, analisi del database del 24/11/2026): la ricerca parte a ogni tasto e
 // chiedeva tutte le colonne di ogni socio trovato (select *). Ora chiede solo quelle che i risultati mostrano: id,
-// cognome, nome, numero tessera e la riga sotto il nome (data di nascita, indirizzo, città, codice fiscale). Vale per
-// la ricerca in cima alla pagina e per quella del familiare che paga (la stessa searchDatabase()).
+// cognome, nome, numero tessera, la riga sotto il nome (data di nascita, indirizzo, città, codice fiscale) e, dalla
+// 3.24, la nota del socio. Vale per la ricerca in cima alla pagina e per quella del familiare che paga (la stessa
+// searchDatabase()).
 {
   const REQ = [];
   FAKE.risposta = (t, r) => {
@@ -12,7 +13,7 @@
     return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const WANTED = "id,last_name,first_name,card_number,birth_date,address,city,tax_code";
+  const WANTED = "id,last_name,first_name,card_number,birth_date,address,city,tax_code,notes";
   window.addEventListener("load", () => setTimeout(async () => {
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
