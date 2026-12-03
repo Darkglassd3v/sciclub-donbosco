@@ -81,8 +81,8 @@
     .cerca-titolo h2 { margin-bottom: 0; }
     #payerResults { border: 1px solid var(--filo); border-radius: var(--raggio); display: none; position: relative; z-index: 100; background: var(--superficie); box-shadow: var(--ombra); }
 
-    /* Testata della scheda: socio nuovo o quale socio è aperto, con Stampa
-     * (scarica la scheda in PDF) ed Elimina. Prima era una fascia gialla o blu incollata sotto la barra,
+    /* Testata della scheda: socio nuovo o quale socio è aperto, con Scarica
+     * (la scheda in PDF) ed Elimina. Prima era una fascia gialla o blu incollata sotto la barra,
      * con l'indice delle sezioni e "Nuovo socio": troppe cose, e il modulo si
      * svuota già da solo dopo il salvataggio. Chi si salva lo dice comunque
      * il pulsante giallo in fondo, che resta sempre in vista. */
@@ -231,7 +231,7 @@
         <button type="button" class="chiudi" id="btnChiudiScheda" onclick="newMember()" hidden>Chiudi scheda</button></p>
     </div>
     <div id="azioniSocio">
-      <button type="button" class="button btn-scarica" id="btnScarica" onclick="downloadCard()"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h12v5H6V2Zm-2 6h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2Zm4 9v3h8v-5H8v2Zm10-6a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>Stampa</button>
+      <button type="button" class="button btn-scarica" id="btnScarica" onclick="downloadCard()"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6V3ZM4 19h16v2H4v-2Z"/></svg>Scarica</button>
       <button type="button" class="button btn-elimina" id="btnElimina" onclick="askDelete()" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5l1-2Zm-4 6h14l-1 14H6L5 8Zm4 3v8h2v-8H9Zm4 0v8h2v-8h-2Z"/></svg>Elimina</button>
     </div>
   </div>
@@ -2187,9 +2187,9 @@
   // Scheda del socio da scaricare
   //
   // Quello che c'è nel modulo, anche se non è ancora salvato: è la scheda che
-  // il direttivo vuole compilata mentre iscrive. Il pulsante si chiama
-  // Stampa, come lo chiamano tutti, ma scarica un PDF A4,
-  // scheda-COGNOME-NOME.pdf, con il testo vero (si legge, si cerca, si
+  // il direttivo vuole compilata mentre iscrive. Il pulsante «Scarica» (fino
+  // alla 3.18 si chiamava Stampa) dà un PDF A4, scheda-COGNOME-NOME-TESSERA.pdf
+  // (senza tessera scheda-COGNOME-NOME.pdf), con il testo vero (si legge, si cerca, si
   // stampa da qualunque lettore). Prima si apriva la stampa del browser, e
   // per avere il file bisognava trovare "Salva come PDF". Si fa tutto nel
   // browser: niente copie sul server, sono dati personali.
@@ -2303,8 +2303,11 @@
         now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${
         !el("f_id").value || modified() ? " · dati non ancora salvati" : ""}`, M, y + 5);
 
-      // Nel nome del file niente accenti né spazi: ROSSI NICOLÒ → scheda-ROSSI-NICOLO.pdf
-      const file = nome.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+      // Nel nome del file niente accenti né spazi, e in fondo il numero di tessera per ritrovarla fra i file
+      // scaricati: ROSSI NICOLÒ, tessera 80 → scheda-ROSSI-NICOLO-80.pdf; senza tessera scheda-ROSSI-NICOLO.pdf.
+      const file = [nome, el("f_numero_tessera").value.toUpperCase()]
+        .map((s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, ""))
+        .filter(Boolean).join("-");
       doc.save(`scheda-${file}.pdf`);
     } catch (e) {
       showToast("Scheda non scaricata: " + (e.message || e), "is-danger");

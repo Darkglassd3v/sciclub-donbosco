@@ -191,11 +191,11 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   array ordinato; la colonna del socio è sempre la prima). Il nome porta a `index.html?socio=<id>`
   (`openFromAddress()`, solo un id valido). L'Excel dei soci, prima nel Riepilogo, si scarica da qui, tutto o
   solo il filtrato, e i pulsanti li vede solo chi ha anche `riepilogo`.
-- Pagina Soci: testata con il nome e i pulsanti Stampa (scarica il PDF) ed Elimina; quattro
+- Pagina Soci: testata con il nome e i pulsanti Scarica (il PDF, `scheda-COGNOME-NOME-TESSERA.pdf`) ed Elimina; quattro
   sezioni (Anagrafica, Tessera, Gite e corsi, Pagamento). Le voci del listino sono righe radio
   grandi, nell'ordine del modulo di carta del tesseramento (`prices.position`), e così i campi:
   anagrafica come le righe del modulo, numero tessera in cima alla Tessera, partenze (domenica,
-  sabato) prima del corso; la Stampa nello stesso ordine.
+  sabato) prima del corso; il PDF della scheda nello stesso ordine.
 - Barre fisse (navigazione, totali della pagina Soci, strisce delle sezioni) si sganciano sotto
   560px di altezza (zoom alto).
 - Logo: ovunque solo quello tondo, `web/logo-ufficiale-blu-tondo.svg` e `web/logo-ufficiale-tondo.svg`, vedi `grafica/logo/README.md`; ogni grafica lo ha sempre.
