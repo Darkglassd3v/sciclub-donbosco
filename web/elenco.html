@@ -139,8 +139,8 @@
     <h2>Ricerca e colonne</h2>
     <div class="comandi">
       <div class="field">
-        <label class="label" for="cercaSoci">Cerca per cognome, nome o codice fiscale</label>
-        <input id="cercaSoci" class="input" type="search" autocomplete="off" placeholder="Cognome, nome o codice fiscale di un componente del nucleo">
+        <label class="label" for="cercaSoci">Cerca per cognome, nome, codice fiscale o numero tessera</label>
+        <input id="cercaSoci" class="input" type="search" autocomplete="off" placeholder="Cognome, nome, codice fiscale o numero tessera di un componente del nucleo">
       </div>
       <!-- Dal 26/11/2026: solo i soci di uno sci club affiliato, o solo i nostri (DON BOSCO, senza club). -->
       <div class="field">
@@ -411,15 +411,19 @@
 
   /**
    * La ricerca della pagina Soci: ogni parola deve stare in cognome, nome o codice fiscale, oppure nella chiave
-   * del nome (nameKey(), così «DANGELO» trova «D'ANGELO»). Come nei Pagamenti si vede il nucleo intero di chi è
+   * del nome (nameKey(), così «DANGELO» trova «D'ANGELO»). Una parola di sole cifre è il numero di tessera esatto,
+   * senza contare gli zeri davanti («4» non trova la 40, «040» la trova): un pezzo di numero o di codice fiscale darebbe
+   * decine di soci (dalla 3.19). Come nei Pagamenti si vede il nucleo intero di chi è
    * trovato, anche cercando il capofamiglia non tesserato. Sui soci già letti, senza altre richieste.
    */
   function applySearch() {
     const words = el("cercaSoci").value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const card = (n) => String(n ?? "").trim().replace(/^0+(?=\d)/, "");
     const matches = (s) => {
       const text = `${s.last_name || ""} ${s.first_name || ""} ${s.tax_code || ""}`.toUpperCase();
       const key = s.name_key || nameKey(`${s.last_name || ""} ${s.first_name || ""}`);
-      return words.every((w) => text.includes(w) || (nameKey(w) && key.includes(nameKey(w))));
+      return words.every((w) => /^\d+$/.test(w) ? card(s.card_number) === card(w)
+        : text.includes(w) || (nameKey(w) && key.includes(nameKey(w))));
     };
     // Il filtro sci club tiene nel nucleo solo i suoi soci; le cifre in alto contano quelli.
     const club = el("filtroClub").value;

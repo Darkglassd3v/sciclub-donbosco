@@ -84,8 +84,9 @@ per il prossimo.
 Nel menu, sotto Soci, c'è **Elenco soci**: tutti i
 tesserati della stagione in ordine di numero di tessera, con in alto quanti sono, i nuclei familiari, i familiari
 a carico e i **numeri di tessera liberi**. Come nei Pagamenti, ogni famiglia resta unita: una fascia azzurra col
-nome del capofamiglia, poi lui e i familiari con la scritta «a carico». Si cerca per cognome, nome o codice
-fiscale: si vede la famiglia intera, con in giallo la persona trovata. Con **Colonne** si scelgono i dati da
+nome del capofamiglia, poi lui e i familiari con la scritta «a carico». Si cerca per cognome, nome, codice
+fiscale o numero di tessera (scrivendo «40» si trova la tessera 40, non la 4 né la 140): si vede la famiglia
+intera, con in giallo la persona trovata. Con **Colonne** si scelgono i dati da
 vedere (telefono, email, data di nascita...) e il loro ordine, coi pulsanti **Su** e **Giù**; la prima colonna è
 sempre il socio. La colonna **Sci club** dice chi arriva dallo Sci Club Moncalvo (vuota per i nostri soci). Il menu
 **Sci club** mostra solo i soci di un club, o solo i nostri (DON BOSCO). **Scarica quello che vedi (Excel)**
@@ -150,11 +151,12 @@ fiscale si legge soltanto; per scriverlo o correggerlo c'è **Correggi il codice
 I soci dello stesso nucleo familiare stanno uno sotto l'altro, col capofamiglia per primo, uniti da un filo
 blu a sinistra e con la scritta «Nucleo familiare: N soci». Gli Excel scaricati restano in ordine di cognome.
 
-## Stampare la scheda
+## Scaricare la scheda
 
-In alto, il pulsante blu **Stampa**: scarica la scheda compilata, un PDF
-che si chiama `scheda-COGNOME-NOME.pdf` (lo trovi nella cartella dei file
-scaricati). C'è quello che è scritto nel modulo, anche prima di salvare. Il
+In alto, il pulsante blu **Scarica**: scarica la scheda compilata, un PDF
+che si chiama `scheda-COGNOME-NOME-TESSERA.pdf`, per esempio
+`scheda-ROSSI-MARIO-80.pdf` (lo trovi nella cartella dei file scaricati; chi non
+ha ancora il numero di tessera ha il file `scheda-ROSSI-MARIO.pdf`). C'è quello che è scritto nel modulo, anche prima di salvare. Il
 PDF si apre, si stampa o si manda come qualunque altro file.
 
 ## Una scheda doppia o inserita per sbaglio
