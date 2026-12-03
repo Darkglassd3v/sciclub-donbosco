@@ -6,6 +6,8 @@
 # - Foto (1200×1600, 3:4): portate a 1080×1440 senza tagliare nessuno ai lati. Sopra, 360 px di cielo prolungando la
 #   prima riga della foto (il cielo è uniforme); sotto, 120 px specchiati, coperti dai pulsanti di Instagram (lo
 #   specchio della neve, più alto, disegnava delle V sulle tracce).
+# - Paesaggi (stesse foto 3:4, senza persone): portati a 1920 px di altezza e tagliati ai lati a 1080 px, dal punto
+#   indicato.
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
@@ -22,6 +24,10 @@ foto() { # originale, nome
     -vf "scale=1080:1440:flags=lanczos,pad=1080:1920:0:360,fillborders=top=360:mode=smear,fillborders=bottom=120:mode=mirror" \
     -q:v 2 "$OUT/$2.jpg"
 }
+paesaggio() { # originale, nome, inizio del taglio in px (0–360)
+  ffmpeg -nostdin -v error -y -i "$SRC/WhatsApp Image 2026-12-02 at $1.jpeg" \
+    -vf "scale=1440:1920:flags=lanczos,crop=1080:1920:$3:0" -q:v 2 "$OUT/$2.jpg"
+}
 video "09.14.25" panorama
 video "09.14.26 (1)" comprensorio
 video "09.14.26 (2)" seggiovia-ombra
@@ -31,8 +37,5 @@ foto "09.03.08 (2)" gruppo-1
 foto "09.03.08" gruppo-2
 foto "09.03.09" gruppo-3
 foto "09.03.09 (2)" gruppo-4
-foto "09.03.09 (3)" sciatore-1
-foto "09.03.09 (4)" sciatore-2
-foto "09.03.10 (1)" sciatore-3
-foto "09.03.10" sciatore-4
+paesaggio "09.03.09 (1)" sole 180
 ls -1 "$OUT" | wc -l

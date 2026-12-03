@@ -1,10 +1,10 @@
 # Reel della gita del 1° dicembre 2026 a Cervinia
 
-Reel per Instagram e Facebook, 1080 × 1920, 23,5 s, 30 fotogrammi al secondo, muto: la musica si sceglie in
+Reel per Instagram e Facebook, 1080 × 1920, 24 s, 30 fotogrammi al secondo, muto: la musica si sceglie in
 Instagram al momento della pubblicazione. È costruito con HyperFrames (pagine HTML trasformate in video).
 
-La storia è la A, «La giornata», di `STORYLINES.md`. Le scelte di inquadratura, i tempi e le regole di stile sono in
-`SPEC.md`; i controlli fatti e i punti deboli sono in `REVIEW.md`.
+La storia è la A, «La giornata», di `STORYLINES.md`, con l'ordine delle inquadrature deciso poi dall'utente.
+Ordine, tempi, passaggi e regole di stile sono in `SPEC.md`; i controlli fatti e i punti deboli in `REVIEW.md`.
 
 ## Materiale
 
