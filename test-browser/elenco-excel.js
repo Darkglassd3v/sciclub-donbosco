@@ -7,7 +7,7 @@
 //   TESSERA (numero, tipo), ANAGRAFICA (cognome, nome, data, luogo e provincia di nascita, codice fiscale, sci club
 //   di provenienza dalla 3.12),
 //   CORSI E ABBONAMENTI (corso col giorno, abbonamenti della stagione uniti con « + », presciistica),
-//   RECAPITI (telefono, email, indirizzo, città, provincia, CAP).
+//   RECAPITI (telefono, email, indirizzo, città, provincia, CAP), dalla 3.26 NOTE (la nota della scheda del socio).
 // - In cima una riga col titolo: stagione, quando è stato scaricato, quanti soci (richiesta del 29/10:
 //   il file rinominato o copiato deve dire ancora di che stagione è). Foglio «Soci 2026-27», file
 //   soci-stagione-2026-27-AAAA-MM-GG.xlsx.
@@ -41,7 +41,7 @@ FAKE.risposta = (t, r) => {
   if (t === "members") return [
     { id: "a", last_name: "ROSSI", first_name: "ANNA", card_number: "10", card_type: "ORDINARIA", birth_date: "1980-05-02", birth_place: "ASTI",
       birth_province: "AT", tax_code: "RSSNNA80E42A479X", course_type: "CORSO SCI ADULTI", course_day: "SABATO", preski_type: null, city: "ASTI",
-      phone: "333 1234567", email: "anna@example.it", club: { name: "SCI CLUB MONCALVO" } },
+      phone: "333 1234567", email: "anna@example.it", club: { name: "SCI CLUB MONCALVO" }, notes: "Buono regalo skipass 180 €" },
     { id: "b", last_name: "BIANCHI", first_name: "LUCA", card_number: "2", card_type: null, member_insurance: "BASE", course_type: null, course_day: null, preski_type: "CORSO PRESCIISTICA", preski_label: "CORSO PRESCIISTICA + REALE MUTUA NEVE" },
     { id: "c", last_name: "VERDI", first_name: "ELIA", card_number: "100", card_type: "JUNIOR", course_type: "CORSO SCI BABY", course_day: null },
     { id: "d", last_name: "ZETA", first_name: "ZOE", card_number: null, card_type: null, member_insurance: null },
@@ -73,15 +73,15 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   const clubSheet = SHEETS[SHEETS.length - 1]?.[0] || [];
   test("foglioClub", clubSheet.length === 4 && clubSheet[3][2] === "ROSSI" && /SCI CLUB MONCALVO/.test(clubSheet[0][0]) && /· 1 socio$/.test(clubSheet[0][0]),
     `${clubSheet.length} righe, «${clubSheet[0]?.[0]}»`);
-  test("gruppi", groups.join("|") === "TESSERA||ANAGRAFICA|||||||CORSI E ABBONAMENTI|||RECAPITI|||||", groups.join("|"));
+  test("gruppi", groups.join("|") === "TESSERA||ANAGRAFICA|||||||CORSI E ABBONAMENTI|||RECAPITI||||||NOTE", groups.join("|"));
   test("colonne", head.join("|") === "Numero tessera|Tipo tessera|Cognome|Nome|Data di nascita|Luogo di nascita|Provincia di nascita|Codice fiscale"
-    + "|Sci club di provenienza|Corso|Abbonamento|Presciistica|Telefono|Email|Indirizzo|Città|Provincia|CAP", head.join("|").slice(0, 120));
+    + "|Sci club di provenienza|Corso|Abbonamento|Presciistica|Telefono|Email|Indirizzo|Città|Provincia|CAP|Note", head.join("|").slice(-80));
   const merges = (sheet["!merges"] || []).map(({ s, e }) => `${letters(s.c)}${s.r + 1}:${letters(e.c)}${e.r + 1}`).join(" ");
-  test("unioni", merges === "A1:R1 A2:B2 C2:I2 J2:L2 M2:R2", merges);
+  test("unioni", merges === "A1:S1 A2:B2 C2:I2 J2:L2 M2:R2", merges);
   const fill = (a) => sheet[a]?.s?.fill?.fgColor?.rgb;
-  test("colori", fill("A2") === "084C8D" && fill("C2") === "0B6E69" && fill("J2") === "8A5300" && fill("M2") === "4A5868"
+  test("colori", fill("A2") === "084C8D" && fill("C2") === "0B6E69" && fill("J2") === "8A5300" && fill("M2") === "4A5868" && fill("S2") === "6B5200"
     && sheet.A2.s.font.color.rgb === "FFFFFF" && sheet.C3.s.font.color.rgb === "0B6E69" && fill("C3") && fill("C3") !== "0B6E69",
-    `${fill("A2")} ${fill("C2")} ${fill("J2")} ${fill("M2")} testa ${fill("C3")}`);
+    `${fill("A2")} ${fill("C2")} ${fill("J2")} ${fill("M2")} ${fill("S2")} testa ${fill("C3")}`);
   test("blocco", saved.length === 1 && saved[0][2]?.righe === 3 && !saved[0][2]?.colonne && /^soci-stagione-2026-27-\d{4}-\d{2}-\d{2}\.xlsx$/.test(saved[0][1]),
     JSON.stringify(saved.map((s) => s.slice(1))).slice(0, 80));
   test("ordineTessere", data.map((d) => d[2]).join(",") === "BIANCHI,ROSSI,VERDI,ALFA,ZETA", data.map((d) => d[2]).join(","));
@@ -89,6 +89,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("riga", rossi.slice(0, 12).join("|") === "10|ORDINARIA|ROSSI|ANNA|02/05/1980|ASTI|AT|RSSNNA80E42A479X|SCI CLUB MONCALVO|CORSO SCI ADULTI (SABATO)|10 VIAGGI SABATO + 5 VIAGGI DOMENICA|",
     rossi.join("|").slice(0, 120));
   test("telefono", rossi[12] === "333 1234567" && rossi[13] === "anna@example.it" && rossi[15] === "ASTI", `${rossi[12]} ${rossi[13]} ${rossi[15]}`);
+  test("nota", rossi[18] === "Buono regalo skipass 180 €" && !(data.find((d) => d[2] === "VERDI") || [])[18], `«${rossi[18]}»`);
   const verdi = data.find((d) => d[2] === "VERDI") || [], bianchi = data.find((d) => d[2] === "BIANCHI") || [];
   test("corsoSenzaGiorno", verdi[9] === "CORSO SCI BABY" && verdi[10] === "STAGIONALE", `${verdi[9]} ${verdi[10]}`);
   test("presciistica", bianchi[11] === "CORSO PRESCIISTICA + REALE MUTUA NEVE" && bianchi[9] === "", `${bianchi[11]} «${bianchi[9]}»`);
