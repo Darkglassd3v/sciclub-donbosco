@@ -165,6 +165,10 @@
     .riga-giorno { display: grid; grid-template-columns: 12rem 5rem 1fr; gap: 14px; align-items: center; padding: 6px 0; border-top: 1px solid var(--filo); }
     .riga-giorno input[type="color"] { height: 2.5em; padding: 2px; }
     .riga-giorno input[type="color"]:disabled { visibility: hidden; }
+    /* Il colore della stella: la spunta «Stesso colore della data» e, tolta la spunta, il selettore. */
+    .riga-stella { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; }
+    .riga-stella input[type="color"] { width: 5rem; height: 2.5em; padding: 2px; }
+    .riga-stella input[type="color"]:disabled { visibility: hidden; }
     /* Contatti del post: una spunta per ogni contatto della rubrica. */
     .scelta-contatti { display: flex; flex-direction: column; gap: 2px; }
     .scelta-contatti small { font-weight: 500; color: var(--testo-soft); }
@@ -328,7 +332,11 @@
                 <div data-campo="stella" class="field" data-per="gita evento weekend">
                   <label class="label" for="fStella">Scritta della stella</label>
                   <input class="input" id="fStella" maxlength="24" placeholder="Maestro gratis" aria-describedby="fStellaAiuto">
-                  <p class="help" id="fStellaAiuto">Una stella accanto alla data, nel colore del giorno della gita. Vuoto: nessuna stella.</p>
+                  <p class="help" id="fStellaAiuto">Una stella accanto alla data. Vuoto: nessuna stella.</p>
+                  <div class="riga-stella">
+                    <label class="spunta"><input type="checkbox" id="fStellaData" checked> Stesso colore della data</label>
+                    <input class="input" type="color" id="fStellaColore" value="#FCCF02" disabled aria-label="Colore della stella">
+                  </div>
                 </div>
                 <!-- Il tipo si sceglie con "+ Nuovo post" e non cambia: il campo tiene solo il valore. -->
                 <div data-campo="tipo" class="field" data-per="nessuno">
@@ -680,7 +688,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
 <script src="shared.js?v=20261119velo"></script>
-<script src="social-templates.js?v=20261203stella"></script>
+<script src="social-templates.js?v=20261203colore"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -799,7 +807,7 @@
   // ne scaricava 11 MB all'apertura. La foto di un post si scarica quando lo si apre (doOpen()).
   const LIST_COLUMNS = "id,kind,event_date,title,subtitle,prices,show_price,stops,facts,deadline,course,sponsor_id,"
     + "story_title,cta,caption,published_at,created_at,updated_at,contacts,hook,event_time,place,photo_x,photo_y,photo_zoom,card_stop,meeting_time,"
-    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date,star_text";
+    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date,star_text,star_color";
 
   async function loadPosts() {
     const { data, error } = await sb.from("social_events").select(LIST_COLUMNS)
@@ -1082,6 +1090,12 @@
     el("fTipo").addEventListener("change", () => { showFields(); changed(); });
     // «per maltempo» vuol dire anche rimandato; tolto «Rimandato», si toglie anche «per maltempo».
     el("fRinvio").addEventListener("change", () => { oldReason = null; if (!el("fRinvio").checked) el("fMaltempo").checked = false; showPostponed(); });
+    // Tolta la spunta, il selettore si accende e parte dal colore della data, quello che si vedeva.
+    el("fStellaData").addEventListener("change", () => {
+      el("fStellaColore").disabled = el("fStellaData").checked;
+      if (!el("fStellaData").checked) el("fStellaColore").value = newColor(categoryOf(daForm())).c;
+      changed();
+    });
     el("fMaltempo").addEventListener("change", () => { oldReason = null; if (el("fMaltempo").checked) el("fRinvio").checked = true; showPostponed(); });
     document.querySelectorAll("[data-aggiungi]").forEach((b) =>
       b.addEventListener("click", () => { addRow(b.dataset.aggiungi); changed(); }));
@@ -1252,6 +1266,9 @@
     el("fGancio").value = post.hook || "";
     el("fBollino").value = post.carousel_badge || "";
     el("fStella").value = post.star_text || "";
+    el("fStellaData").checked = !post.star_color;
+    el("fStellaColore").disabled = !post.star_color;
+    if (post.star_color) el("fStellaColore").value = post.star_color;
     el("fCta").value = post.cta || "";
     for (const [id, column] of Object.entries(AD_FIELDS)) el(id).value = post[column] || "";
     // Senza sponsor si svuota: restava quello del post aperto prima.
@@ -1377,6 +1394,8 @@
       carousel_badge: g !== "sponsor" ? el("fBollino").value.trim() || null : null,
       // La scritta della stella accanto alla data; vuota = nessuna stella.
       star_text: g !== "sponsor" ? el("fStella").value.trim() || null : null,
+      // Il colore della stella scelto; null = quello della data.
+      star_color: g !== "sponsor" && !el("fStellaData").checked ? el("fStellaColore").value.toUpperCase() : null,
       // Il weekend non ha prezzi.
       prices: g === "sponsor" || g === "weekend" ? [] : priceMap,
       end_date: g === "weekend" ? el("fFine").value || null : null,

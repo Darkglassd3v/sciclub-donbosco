@@ -4039,6 +4039,11 @@ alter table public.social_events add column if not exists star_text text;
 alter table public.social_events drop constraint if exists social_events_star_text_valid;
 alter table public.social_events add constraint social_events_star_text_valid check (char_length(star_text) <= 24);
 comment on column public.social_events.star_text is 'Scritta della stella accanto alla data nel post (es. "Maestro gratis"), su due righe al massimo; vuota = nessuna stella.';
+-- Il colore della stella scelto nel post (v3.22.0); vuoto = quello della data.
+alter table public.social_events add column if not exists star_color text;
+alter table public.social_events drop constraint if exists social_events_star_color_valid;
+alter table public.social_events add constraint social_events_star_color_valid check (star_color ~ '^#[0-9A-F]{6}$');
+comment on column public.social_events.star_color is 'Colore della stella del post (#RRGGBB maiuscolo); vuoto = quello della data (giorno della gita o eventi).';
 
 -- Spese e rimborsi delle inserzioni di una campagna: movimenti di Bilancio
 -- collegati al post. Eliminata la campagna, il movimento resta nei conti senza

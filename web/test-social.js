@@ -770,6 +770,15 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   setEventColor("#084C8D");
   // La scritta è testo, mai HTML.
   assert.ok(star(drawPost(postTemplate({ ...ev, star_text: "<b>Gratis</b>" }, "post"))).includes("&lt;b&gt;Gratis&lt;/b&gt;"), "scritta non protetta");
+  // Il colore scelto nel post (star_color, 3/12/2026) vince su quello del giorno; solo #RRGGBB, altrimenti il giorno.
+  assert.strictEqual(postTemplate({ ...ev, star_color: "#7a1fa2" }, "post").coloreStella, "#7A1FA2", "colore scelto");
+  assert.ok(star(drawPost(postTemplate({ ...ev, star_color: "#7A1FA2" }, "post"))).includes('fill="#7A1FA2"'), "stella nel colore scelto");
+  assert.ok(star(drawPost(postTemplate({ ...ev, star_color: "#7A1FA2" }, "post"))).includes("color:#FFFFFF"), "scritta bianca sul viola");
+  assert.ok(star(drawPost(postTemplate({ ...ev, star_color: "#FFFFFF" }, "post"))).includes("color:#06396A"), "scritta blu sul bianco");
+  for (const wrong of ["red", "#FFF", "#7A1FA2;background:url(x)", "", null]) {
+    assert.strictEqual(postTemplate({ ...ev, star_color: wrong }, "post").coloreStella, null, `colore non valido: ${wrong}`);
+    assert.ok(star(drawPost(postTemplate({ ...ev, star_color: wrong }, "post"))).includes('fill="#FCCF02"'), `colore non valido usato: ${wrong}`);
+  }
   // Anche nella seconda pagina del carosello.
   assert.ok(star(drawCarousel(postTemplate(ev, "post"))[1]).includes(">Maestro gratis<"), "carosello senza stella");
 }
