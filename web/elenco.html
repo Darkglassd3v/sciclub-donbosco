@@ -205,6 +205,7 @@
   const COLUMNS_KEY = "sciclub-elenco-colonne";
   let members = [];          // i soci della stagione, in ordine di tessera (anche per l'Excel)
   let households = [];       // i nuclei: { key, head, headName, headListed, people }, in ordine di tessera
+  let householdOf = new Map(); // id del socio → il suo nucleo, per le colonne FAMIGLIA dell'Excel
   let shownHouseholds = [];  // quelli che la ricerca lascia
   let shown = [];            // i loro soci, in ordine di tessera (per l'Excel filtrato)
   let found = new Set();     // gli id dei soci trovati dalla ricerca, evidenziati nel loro nucleo
@@ -263,6 +264,14 @@
       ["Città", (s) => s.city],
       ["Provincia", (s) => s.province],
       ["CAP", (s) => s.postal_code]]],
+    // Dalla 3.26: il nucleo familiare (vuoto per chi è da solo): col filtro di Excel su «Nucleo familiare» si vede la
+    // famiglia intera, l'ordine per tessera resta.
+    ["FAMIGLIA", "5B3A8C", [
+      ["Nucleo familiare", (s) => familyLabel(householdOf.get(s.id))],
+      ["Ruolo", (s) => { const h = householdOf.get(s.id); return h && isFamily(h) ? (s.id === h.key ? "Capofamiglia" : "A carico") : ""; }]]],
+    // Dalla 3.26: la nota della scheda del socio (members.notes), in un gruppo suo, giallo scuro come i riquadri delle note.
+    ["NOTE", "6B5200", [
+      ["Note", (s) => s.notes]]],
   ];
   const SUMMARY_COLUMNS = SUMMARY_GROUPS.flatMap(([, , columns]) => columns);
   // Mentre si scorre restano ferme le tre righe d'intestazione (titolo, gruppi, colonne); le colonne no (26/11/2026:
@@ -349,6 +358,7 @@
         ? await allRows(() => sb.from("members").select("id, last_name, first_name, tax_code, name_key").in("id", missing).order("id"))
         : [];
       households = buildHouseholds(outside);
+      householdOf = new Map(households.flatMap((h) => h.people.map((s) => [s.id, h])));
       const year = new Date(seasonValue).getFullYear();
       seasonLabel = `${year}/${String(year + 1).slice(2)}`;
       el("titolo").textContent = `Elenco soci ${seasonLabel}`;
@@ -384,6 +394,13 @@
 
   /** Un nucleo con più persone, o un familiare il cui capofamiglia non è in elenco: ha la sua fascia. */
   const isFamily = (h) => h.people.length > 1 || h.people[0].id !== h.key;
+
+  /** Per l'Excel: «ROSSI MARIO (n° 3)», «ROSSI MARIO (non tesserato)» se quest'anno non lo è; vuoto per chi è da solo. */
+  function familyLabel(h) {
+    if (!h || !isFamily(h)) return "";
+    if (!h.headListed) return `${h.headName || "Capofamiglia"} (non tesserato)`;
+    return Number.isFinite(cardOrder(h.head)) ? `${h.headName} (n° ${h.head.card_number})` : h.headName;
+  }
 
   /** «Nucleo ROSSI MARIO · 3 persone · tessere 3, 40, 41», e se il capofamiglia quest'anno non è tesserato lo dice. */
   function householdTitle(h) {
