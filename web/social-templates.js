@@ -500,6 +500,8 @@ const BLU = "#084C8D", YELLOW = "#FCCF02";
     .cv.sk.story .stella.scritta { top: calc(var(--su) + 176px); }
     .cv.sk .stella + .stella.scritta { right: 574px; transform: rotate(8deg); }
     .cv.sk.story .stella + .stella.scritta { right: 658px; }
+    /* Un evento senza data non ha la tessera: la stella sta al suo posto, in alto a destra. */
+    .cv.sk:not(:has(.tessera)) .stella.scritta { right: 60px; top: calc(var(--su) + 40px); }
     .cv.nuovo .stella [data-stella] { width: 80%; text-align: center; font-weight: 800;
       line-height: 1.02; letter-spacing: -.01em; hyphens: none; }
     /* La tessera del "quando", appesa al bordo alto: giorno, numero, mese e l'ora nella fascia blu. */
