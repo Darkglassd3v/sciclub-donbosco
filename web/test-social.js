@@ -732,4 +732,46 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   assert.ok(!tags({ kind: "evento", title: "Cena", place: "Asti" }).includes("#vialattea"), "hashtag di una località in un evento ad Asti");
 }
 
+// --- La stella con una scritta (richiesta del 3/12/2026) ------------------------
+// Ogni gita, evento o weekend può avere una stella come quella del corso, con una scritta scelta da chi
+// pubblica («Maestro gratis»), nel colore del giorno della gita (degli eventi per eventi e weekend), con la
+// scritta bianca o blu, quella che si legge meglio. Vuota = nessuna stella. Con il corso le stelle sono due.
+{
+  setTripColors({ 2: "#B3261E", 6: "#084C8D", 0: "#FCCF02" });
+  const star = (html) => (/<div class="stella scritta"[^>]*>[\s\S]*?<\/div><\/div><\/div>/.exec(html) || [""])[0];
+  const ev = { kind: "gita", title: "Sestriere", event_date: "2026-12-13", stops: [["6:30", "Asti"]], course: false, star_text: "  Maestro gratis  " };
+  assert.strictEqual(postTemplate(ev, "post").stella, "Maestro gratis", "la scritta della stella, senza spazi attorno");
+  assert.strictEqual(postTemplate({ ...ev, star_text: "   " }, "post").stella, "", "scritta vuota");
+  for (const fmt of ["post", "story"]) {
+    const html = drawPost(postTemplate(ev, fmt));
+    assert.ok(star(html).includes(">Maestro gratis<"), `${fmt}: manca la stella con la scritta`);
+    // Domenica: la stella gialla, la scritta blu scuro.
+    assert.ok(star(html).includes('fill="#FCCF02"') && star(html).includes("color:#06396A"), `${fmt}: colore della domenica ${star(html).slice(0, 300)}`);
+    assert.ok(!html.includes('class="stella"'), `${fmt}: la coccarda del corso senza corso`);
+    assert.ok(!drawPost(postTemplate({ ...ev, star_text: null }, fmt)).includes("stella"), `${fmt}: stella senza scritta`);
+    // Con il corso: due stelle, la coccarda verde e quella con la scritta.
+    const both = drawPost(postTemplate({ ...ev, course: true }, fmt));
+    assert.ok(both.includes('class="stella"') && star(both).includes(">Maestro gratis<"), `${fmt}: corso e scritta insieme`);
+  }
+  // Sabato blu con la scritta bianca, martedì rosso con la scritta bianca.
+  assert.ok(star(drawPost(postTemplate({ ...ev, event_date: "2026-12-12" }, "post"))).includes('fill="#084C8D"'), "sabato blu");
+  assert.ok(star(drawPost(postTemplate({ ...ev, event_date: "2026-12-12" }, "post"))).includes("color:#FFFFFF"), "sabato scritta bianca");
+  assert.ok(star(drawPost(postTemplate({ ...ev, event_date: "2026-12-15" }, "post"))).includes('fill="#B3261E"'), "martedì rosso");
+  // Il colore segue i giorni di gita delle impostazioni (trip_days).
+  setTripColors({ 2: "#B3261E", 6: "#084C8D", 0: "#147A45" });
+  assert.ok(star(drawPost(postTemplate(ev, "post"))).includes('fill="#147A45"'), "colore della domenica cambiato nelle impostazioni");
+  setTripColors({ 2: "#B3261E", 6: "#084C8D", 0: "#FCCF02" });
+  // Eventi e weekend: il colore degli eventi.
+  setEventColor("#7A1FA2");
+  for (const kind of ["cena", "weekend"]) {
+    const html = drawPost(postTemplate({ kind, title: "Prova", event_date: "2026-12-11", end_date: kind === "weekend" ? "2026-12-13" : null, star_text: "Posti limitati" }, "post"));
+    assert.ok(star(html).includes(">Posti limitati<") && star(html).includes('fill="#7A1FA2"'), `${kind}: stella nel colore degli eventi`);
+  }
+  setEventColor("#084C8D");
+  // La scritta è testo, mai HTML.
+  assert.ok(star(drawPost(postTemplate({ ...ev, star_text: "<b>Gratis</b>" }, "post"))).includes("&lt;b&gt;Gratis&lt;/b&gt;"), "scritta non protetta");
+  // Anche nella seconda pagina del carosello.
+  assert.ok(star(drawCarousel(postTemplate(ev, "post"))[1]).includes(">Maestro gratis<"), "carosello senza stella");
+}
+
 console.log("social: tutti i controlli passati");
