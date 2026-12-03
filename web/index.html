@@ -76,6 +76,7 @@
     .totale-mano input { width: 20px; height: 20px; margin: 0; }
     /* Sotto il nome di un risultato: nascita, residenza, codice fiscale (memberHint()). */
     .anteprima-socio { display: block; margin-top: 2px; font-size: .9375rem; color: var(--testo-soft); overflow-wrap: anywhere; }
+    .nota-socio { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 600; color: var(--testo); overflow-wrap: anywhere; white-space: pre-line; }
     /* «Elenco soci» accanto al titolo della ricerca. */
     .cerca-titolo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .cerca-titolo h2 { margin-bottom: 0; }
@@ -293,6 +294,14 @@
       <div class="column is-3"><label class="label" for="f_cap">CAP</label><input class="input" id="f_cap"></div>
       <div class="column is-4"><label class="label" for="f_telefono">Telefono</label><input class="input" id="f_telefono" type="tel" autocomplete="off"></div>
       <div class="column is-8"><label class="label" for="f_email">Email</label><input class="input" type="email" id="f_email"></div>
+      <!-- Accordi particolari che i volontari devono vedere (un buono regalo da scalare, chi paga per il socio):
+           si leggono anche nei risultati della ricerca. -->
+      <div class="column is-12">
+        <label class="label" for="f_note">Note</label>
+        <textarea class="textarea" id="f_note" rows="2" maxlength="500" aria-describedby="aiutoNote"
+          placeholder="Per esempio: buono regalo per gli skipass da scalare sul foglietto a ogni uscita"></textarea>
+        <p class="help" id="aiutoNote">Le leggono tutti i volontari, anche nei risultati della ricerca: niente dati sanitari o riservati.</p>
+      </div>
     </div>
 
     <div id="avvisoDoppioni" class="avviso-doppioni" role="status" hidden></div>
@@ -1313,6 +1322,7 @@
             <strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>
             ${s.card_number ? `<span class="tag is-info is-light ml-2">N° ${esc(s.card_number)}</span>` : ""}
             ${memberHint(s)}
+            ${s.notes ? `<span class="nota-socio">Nota: ${esc(s.notes)}</span>` : ""}
           </div>`).join("")
       : '<p class="help">Nessun risultato.</p>';
 
@@ -1331,8 +1341,8 @@
     return parts.length ? `<span class="anteprima-socio">${parts.map(esc).join(" · ")}</span>` : "";
   }
 
-  // Le colonne che i risultati mostrano (nome, tessera, memberHint()): la ricerca parte a ogni tasto, non serve tutto.
-  const SEARCH_COLUMNS = "id,last_name,first_name,card_number,birth_date,address,city,tax_code";
+  // Le colonne che i risultati mostrano (nome, tessera, memberHint(), nota): la ricerca parte a ogni tasto, non serve tutto.
+  const SEARCH_COLUMNS = "id,last_name,first_name,card_number,birth_date,address,city,tax_code,notes";
 
   async function searchDatabase(query, limitValue, excludeId) {
     const termini = query.split(/\s+/).filter(Boolean);
@@ -1587,7 +1597,7 @@
     provincia_nascita: "birth_province", codice_fiscale: "tax_code", data_nascita: "birth_date",
     indirizzo: "address", citta: "city", provincia: "province", cap: "postal_code",
     telefono: "phone", email: "email",
-    numero_tessera: "card_number", acconto: "paid", club: "club_id",
+    numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes",
   };
 
   const DB_SELECT_FIELDS = {
@@ -1974,6 +1984,8 @@
       ["Data di nascita", el("f_data_nascita").value ? dataIt(el("f_data_nascita").value) : ""],
       // Solo se scelto (dalla 3.12): vuoto è un socio nostro, non un dato mancante.
       ...(el("f_club").value ? [["Sci club di provenienza", el("f_club").selectedOptions[0].textContent]] : []),
+      // Solo se scritta: la leggono tutti i volontari, chi salva la ricontrolla.
+      ...(el("f_note").value.trim() ? [["Note", el("f_note").value.trim()]] : []),
     ];
   }
 
@@ -2013,6 +2025,8 @@
       // Facoltativo dal 25/11/2026: vuoto è null, come l'email.
       phone: el("f_telefono").value.trim() || null,
       email: el("f_email").value.trim() || null,
+      // Com'è scritta, senza maiuscole forzate: è testo libero.
+      notes: el("f_note").value.trim() || null,
       card_type: selectedName("f_tipologia_tessera"),
       family_discount: selectedName("f_agevolazioni_famiglia"),
       // pass_type non si manda: lo scrive il database dagli abbonamenti

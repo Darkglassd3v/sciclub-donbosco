@@ -85,7 +85,12 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   `preski_type`, `course_type`, `course_day`); partenze `saturday_departure` /
   `sunday_departure` (testo separato da virgole); `total` salvato dalla pagina (o scritto a
   mano, `total_manual`), `paid`, `balance` generata; `payer_id` = capofamiglia; `enrolled_at`
-  decide la stagione; `name_key` per trovare i doppioni.
+  decide la stagione; `name_key` per trovare i doppioni. Dalla 3.24 `notes` (testo libero, al massimo 500 caratteri dalla
+  pagina) è il campo «Note» della scheda: si salva com'è scritto, vuoto è null, non si azzera alla
+  chiusura della stagione e compare anche nei risultati della ricerca (`SEARCH_COLUMNS`), in Cerca socio
+  (`ricerca/index.html`) e nel pannello gite (`ricerca/gite.html`, colonna `notes` in fondo alla vista
+  `trip_passes`), sempre con `noteHtml()` di `ricerca/comune.js` o `esc()`. Non va nel PDF
+  «Scarica»: la scheda scaricata è per il socio, la nota è per i volontari.
 - Viste: `households`, `season_totals`, `card_counts`, `pass_counts`, `course_counts`,
   `preski_counts`, `departure_counts`, `admin_summary` (incasso corsi = solo categoria CORSO),
   `open_season`, `trip_passes`.

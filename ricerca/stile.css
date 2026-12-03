@@ -112,6 +112,9 @@ ul.risultati li { margin-bottom: 12px; }
 .campi div { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-top: 1px solid var(--filo); }
 .campi dt { color: var(--testo-soft); font-size: .9375rem; }
 .campi dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* La nota del socio (dalla 3.24): un riquadro giallo chiaro sotto il nome, che non si salta leggendo in fretta. */
+.nota-socio { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--giallo-light); color: var(--testo);
+              font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
 .campi a { color: var(--blu); }
 
 /* --- Contatti rapidi ---------------------------------------------------
