@@ -12,7 +12,8 @@
 // - Pagine da 50 persone al massimo, senza spezzare un nucleo; «Pagina N di M · X soci, Y nuclei familiari».
 // - La ricerca filtra come quella dei soci (cognome, nome, codice fiscale, «D'ANGELO» = «DANGELO», anche il nome
 //   del capofamiglia non tesserato) e mostra il nucleo intero, con evidenziato chi è stato trovato. Dalla 3.19 un
-//   numero cerca il numero di tessera esatto («4» non trova la 40, «040» trova la 40), anche insieme al nome.
+//   numero cerca il numero di tessera esatto, senza contare gli zeri davanti («4» non trova la 40, «040» trova la
+//   40), anche insieme al nome.
 // - «Colonne» apre una finestra: caselle per mostrarle e pulsanti «Su»/«Giù» per l'ordine (mai solo
 //   trascinare), con un annuncio per chi usa il lettore di schermo; la scelta e l'ordine restano nel browser.
 // - Sul telefono (500 px) ogni socio è una scheda con le righe «etichetta … valore».
