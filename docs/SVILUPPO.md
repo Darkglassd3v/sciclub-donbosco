@@ -91,8 +91,12 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   (`ricerca/index.html`) e nel pannello gite (`ricerca/gite.html`, colonna `notes` in fondo alla vista
   `trip_passes`), sempre con `noteHtml()` di `ricerca/comune.js` o `esc()`. Dalla 3.25 è anche fra le
   colonne a scelta dell'Elenco soci (`LIST_COLUMNS` in `elenco.html`, spenta di partenza), quindi anche
-  nell'Excel filtrato; l'Excel completo non la riporta. Non va nel PDF
+  nell'Excel filtrato; dalla 3.26 l'Excel completo la ha nel gruppo NOTE, in fondo. Non va nel PDF
   «Scarica»: la scheda scaricata è per il socio, la nota è per i volontari.
+- Excel completo dell'Elenco soci (`SUMMARY_GROUPS` in `elenco.html`): dalla 3.26 il gruppo FAMIGLIA ha «Nucleo
+  familiare» (`familyLabel()`: nome e tessera del capofamiglia, «non tesserato» se fuori elenco) e «Ruolo»
+  (Capofamiglia / A carico), presi dai nuclei di `buildHouseholds()` tramite `householdOf`; vuote per chi è da
+  solo. L'ordine resta per numero di tessera.
 - Viste: `households`, `season_totals`, `card_counts`, `pass_counts`, `course_counts`,
   `preski_counts`, `departure_counts`, `admin_summary` (incasso corsi = solo categoria CORSO),
   `open_season`, `trip_passes`.

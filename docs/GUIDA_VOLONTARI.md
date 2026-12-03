@@ -100,7 +100,10 @@ vedere (telefono, email, data di nascita...) e il loro ordine, coi pulsanti **Su
 sempre il socio. La colonna **Sci club** dice chi arriva dallo Sci Club Moncalvo (vuota per i nostri soci). Il menu
 **Sci club** mostra solo i soci di un club, o solo i nostri (DON BOSCO). **Scarica quello che vedi (Excel)**
 scarica i soci mostrati, con numero di tessera, cognome, nome e solo le colonne scelte; **Scarica tutti (Excel
-completo)** ha tutte le colonne e un foglio a parte per ogni sci club. Nell'Excel restano ferme solo le righe
+completo)** ha tutte le colonne e un foglio a parte per ogni sci club. In fondo ci sono anche **Nucleo familiare**
+(nome e tessera del capofamiglia, uguale per tutta la famiglia; «non tesserato» se quest'anno non lo è), **Ruolo**
+(Capofamiglia o A carico) e **Note**: per vedere una famiglia intera usa il filtro di Excel sulla colonna Nucleo
+familiare. Nell'Excel restano ferme solo le righe
 d'intestazione. Toccando il nome si apre la scheda del socio per modificarla. Chi non vede la voce nel menu
 chiede al superadmin di dargli il permesso «Elenco soci» in Gestione › Ruoli e permessi.
 
