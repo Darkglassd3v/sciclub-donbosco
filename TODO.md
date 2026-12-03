@@ -17,6 +17,14 @@
 
 ## Richieste nuove
 
+- **Reel della gita del 1° dicembre a Cervinia (in corso, 3/12/2026).** Storia scelta: A, «La giornata»
+  (`grafica/video-cervinia/STORYLINES.md`); piano dettagliato in `grafica/video-cervinia/SPEC.md` (22 s, 1080×1920,
+  muto, finale «Seguici»). Fatto: progetto con font, logo, mano, `prepara-media.sh` (foto e video in
+  `assets/media/`, fuori da git perché ritraggono i soci; originali in `1-12-26-cervinia/`, da non committare).
+  Da fare: `index.html` e le scene `compositions/apertura.html`, `sciatore.html`, `gruppo.html`, `seguici.html`
+  (copia di `../video-stagione/compositions/frames/05-seguici.html` con `assets/media/panorama.mp4` da 6 s),
+  `check`, `snapshot --review`, anteprima, render in `renders/cervinia-1-12.mp4` e prova nel Chrome dell'utente.
+
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
 - [ ] **Bot Telegram: volontari da attivare** (pubblicato il 26/11/2026, @sciclubdonboscoasti_bot, `docs/TELEGRAM.md`).
