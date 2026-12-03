@@ -4033,6 +4033,13 @@ alter table public.social_events drop constraint if exists social_events_carouse
 alter table public.social_events add constraint social_events_carousel_badge_valid check (char_length(carousel_badge) <= 30);
 comment on column public.social_events.carousel_badge is 'Scritta del bollino sulla copertina del carosello (es. "Nuova gita"); vuoto = "Novità".';
 
+-- Stella con una scritta (3/12/2026): accanto alla tessera di gite, eventi e weekend, nel colore del
+-- giorno della gita (degli eventi per eventi e weekend); vuota = nessuna stella.
+alter table public.social_events add column if not exists star_text text;
+alter table public.social_events drop constraint if exists social_events_star_text_valid;
+alter table public.social_events add constraint social_events_star_text_valid check (char_length(star_text) <= 24);
+comment on column public.social_events.star_text is 'Scritta della stella accanto alla data nel post (es. "Maestro gratis"), su due righe al massimo; vuota = nessuna stella.';
+
 -- Spese e rimborsi delle inserzioni di una campagna: movimenti di Bilancio
 -- collegati al post. Eliminata la campagna, il movimento resta nei conti senza
 -- collegamento. Chi li vede e li scrive non cambia: il permesso bilancio.

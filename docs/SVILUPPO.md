@@ -251,6 +251,14 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   stessa linguetta; il finale fisso «Seguici», come l'outro del video della stagione, con «link in bio»
   sotto il canale WhatsApp. Il testo del post invita a seguire il canale (bio su Instagram, link breve
   su Facebook). Le campagne sponsor non hanno il carosello.
+- Social, stella con una scritta (3/12/2026, v3.21.0): gite, eventi e weekend hanno il campo «Scritta della
+  stella» (`social_events.star_text`, 24 caratteri al massimo; vuoto = nessuna stella). La scritta va in una
+  stella come la coccarda del corso, un po' più grande, appesa all'angolo basso della tessera (`textStar()`
+  in `social-templates.js`), nel colore del giorno della gita (`trip_days`) o, per eventi e weekend, nel
+  colore degli eventi, con la scritta bianca o blu scuro. Va a capo su due righe al massimo e poi
+  rimpicciolisce (`fit()`, `[data-stella]`); se non ci sta neanche a 20 px la pagina lo segnala. Con il corso
+  le stelle sono due: quella con la scritta a sinistra della coccarda, così non copre l'ora. Vale per post,
+  story e la seconda pagina del carosello; la copia di un post la tiene.
 
 ### Testi
 

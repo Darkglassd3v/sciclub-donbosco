@@ -325,6 +325,11 @@
                 <div data-campo="corso" class="field" data-per="gita">
                   <label class="spunta"><input type="checkbox" id="fCorso"> Corso previsto nello stesso giorno</label>
                 </div>
+                <div data-campo="stella" class="field" data-per="gita evento weekend">
+                  <label class="label" for="fStella">Scritta della stella</label>
+                  <input class="input" id="fStella" maxlength="24" placeholder="Maestro gratis" aria-describedby="fStellaAiuto">
+                  <p class="help" id="fStellaAiuto">Una stella accanto alla data, nel colore del giorno della gita. Vuoto: nessuna stella.</p>
+                </div>
                 <!-- Il tipo si sceglie con "+ Nuovo post" e non cambia: il campo tiene solo il valore. -->
                 <div data-campo="tipo" class="field" data-per="nessuno">
                   <label class="label" for="fTipo">Tipo di post</label>
@@ -675,7 +680,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
 <script src="shared.js?v=20261119velo"></script>
-<script src="social-templates.js?v=20261104hashtag"></script>
+<script src="social-templates.js?v=20261203stella"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -794,7 +799,7 @@
   // ne scaricava 11 MB all'apertura. La foto di un post si scarica quando lo si apre (doOpen()).
   const LIST_COLUMNS = "id,kind,event_date,title,subtitle,prices,show_price,stops,facts,deadline,course,sponsor_id,"
     + "story_title,cta,caption,published_at,created_at,updated_at,contacts,hook,event_time,place,photo_x,photo_y,photo_zoom,card_stop,meeting_time,"
-    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date";
+    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date,star_text";
 
   async function loadPosts() {
     const { data, error } = await sb.from("social_events").select(LIST_COLUMNS)
@@ -1197,7 +1202,7 @@
 
   /**
    * Un post nuovo, non salvato, coi dati del post salvato aperto: partenze, quota, contatti,
-   * gancio, corso. Restano fuori quelli che cambiano di sicuro e farebbero pubblicare un errore:
+   * gancio, corso, scritta della stella. Restano fuori quelli che cambiano di sicuro e farebbero pubblicare un errore:
    * giorno e scadenza (il colore della gita viene dal giorno), foto e sua posizione (la meta
    * cambia), la nota gialla della gita (vale per quella gita), lo stato «pubblicato» e il testo
    * scritto a mano (si rifà dai dati).
@@ -1246,6 +1251,7 @@
     el("fSottotitolo").value = post.subtitle || "";
     el("fGancio").value = post.hook || "";
     el("fBollino").value = post.carousel_badge || "";
+    el("fStella").value = post.star_text || "";
     el("fCta").value = post.cta || "";
     for (const [id, column] of Object.entries(AD_FIELDS)) el(id).value = post[column] || "";
     // Senza sponsor si svuota: restava quello del post aperto prima.
@@ -1290,15 +1296,15 @@
   }
 
   /* L'ordine dei campi è quello in cui si leggono nel post (vedi postK() in
-   * social-templates.js): in alto la coccarda del corso a sinistra e la
+   * social-templates.js): in alto la coccarda del corso e la stella con la scritta a sinistra e la
    * tessera con data e ora a destra, poi gancio, titolo e i dati nei
    * riquadrini. In fondo il bollino, che sta solo nella
    * copertina del carosello. I campi si spostano davvero (non con CSS order), così anche il
    * tasto Tab li segue. */
   const FIELD_ORDER = {
-    gita: ["corso", "giorno", "rinvio", "gancio", "titolo", "sottotesto", "partenze", "prezzi", "scadenza", "bollino"],
-    evento: ["giorno", "ora", "rinvio", "gancio", "titolo", "sottotesto", "dove", "info", "prezzi", "scadenza", "bollino"],
-    weekend: ["giorno", "rinvio", "gancio", "titolo", "sottotesto", "dove", "scadenza", "bollino"],
+    gita: ["corso", "stella", "giorno", "rinvio", "gancio", "titolo", "sottotesto", "partenze", "prezzi", "scadenza", "bollino"],
+    evento: ["stella", "giorno", "ora", "rinvio", "gancio", "titolo", "sottotesto", "dove", "info", "prezzi", "scadenza", "bollino"],
+    weekend: ["stella", "giorno", "rinvio", "gancio", "titolo", "sottotesto", "dove", "scadenza", "bollino"],
   };
   const SPONSOR_ORDER = ["sponsor", "titolo", "sottotesto", "cta", "data"];
 
@@ -1369,6 +1375,8 @@
       hook: g !== "sponsor" ? el("fGancio").value.trim() || null : null,
       // Vuoto = «Novità» (SOCIAL.bollino).
       carousel_badge: g !== "sponsor" ? el("fBollino").value.trim() || null : null,
+      // La scritta della stella accanto alla data; vuota = nessuna stella.
+      star_text: g !== "sponsor" ? el("fStella").value.trim() || null : null,
       // Il weekend non ha prezzi.
       prices: g === "sponsor" || g === "weekend" ? [] : priceMap,
       end_date: g === "weekend" ? el("fFine").value || null : null,
