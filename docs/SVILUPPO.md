@@ -259,6 +259,9 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   rimpicciolisce (`fit()`, `[data-stella]`); se non ci sta neanche a 20 px la pagina lo segnala. Con il corso
   le stelle sono due: quella con la scritta a sinistra della coccarda, così non copre l'ora. Vale per post,
   story e la seconda pagina del carosello; la copia di un post la tiene.
+  Dalla v3.22.0 il colore si può scegliere nel post: tolta la spunta «Stesso colore della data» si accende
+  il selettore, che parte dal colore della data (`social_events.star_color`, `#RRGGBB`; vuoto = quello della
+  data). Un valore che non è `#RRGGBB` non si usa: la stella torna al colore della data.
 
 ### Testi
 

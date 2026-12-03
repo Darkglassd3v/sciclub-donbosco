@@ -56,13 +56,16 @@ window.addEventListener("load", () => setTimeout(async () => { try {
 
   // Il colore: di partenza quello della data, il selettore spento.
   const fill = () => star()?.querySelector("polygon")?.getAttribute("fill");
-  test("coloreData", el("fStellaData").checked && el("fStellaColore").disabled && daForm().star_color === null && fill() === "#FCCF02",
-    `${el("fStellaData")?.checked} ${el("fStellaColore")?.disabled} ${daForm().star_color} ${fill()}`);
   type("Maestro gratis");
   await wait(300);
+  // Il colore della data è quello della tessera.
+  const dayFill = fill(), cardColor = getComputedStyle(el("anteprime").querySelector(".cv .tessera")).backgroundColor;
+  const hex = (rgb) => "#" + rgb.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase();
+  test("coloreData", el("fStellaData").checked && el("fStellaColore").disabled && daForm().star_color === null && !!dayFill && dayFill === hex(cardColor),
+    `${el("fStellaData")?.checked} ${el("fStellaColore")?.disabled} ${daForm().star_color} ${dayFill} ${cardColor}`);
   el("fStellaData").click();
   await wait(300);
-  test("selettoreAcceso", !el("fStellaColore").disabled && el("fStellaColore").value.toUpperCase() === "#FCCF02",
+  test("selettoreAcceso", !el("fStellaColore").disabled && el("fStellaColore").value.toUpperCase() === dayFill,
     `${el("fStellaColore").disabled} ${el("fStellaColore").value}`);
   el("fStellaColore").value = "#b3261e";
   el("fStellaColore").dispatchEvent(new Event("input", { bubbles: true }));
@@ -87,7 +90,10 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   // Rimessa la spunta, il colore torna quello della data.
   el("fStellaData").click();
   await wait(400);
-  test("tornaData", el("fStellaColore").disabled && daForm().star_color === null && fill() === "#FCCF02", `${daForm().star_color} ${fill()}`);
+  test("tornaData", el("fStellaColore").disabled && daForm().star_color === null && fill() === dayFill, `${daForm().star_color} ${fill()}`);
+  // Salvato, così il post dopo si apre senza la domanda sulle modifiche non salvate.
+  await save();
+  await wait(400);
 
   for (const kind of ["cena", "weekend"]) {
     await doOpen(post({ id: "P2", kind, title: "Prova", stops: [], end_date: kind === "weekend" ? "2026-12-14" : null, star_text: "Posti limitati" }));

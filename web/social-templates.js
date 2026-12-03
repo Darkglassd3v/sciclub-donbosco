@@ -181,6 +181,8 @@ function postTemplate(ev, fmt) {
     badge: String(ev.carousel_badge || "").trim() || SOCIAL.bollino,
     // La scritta della stella accanto alla tessera («Maestro gratis»); vuota = nessuna stella.
     stella: String(ev.star_text || "").trim(),
+    // Il colore della stella scelto nel post; null = quello della data. Solo #RRGGBB: finisce in uno style.
+    coloreStella: /^#[0-9a-f]{6}$/i.test(String(ev.star_color || "")) ? String(ev.star_color).toUpperCase() : null,
   };
   if (ev.kind === "gita") {
     return {
@@ -699,12 +701,13 @@ const newLogo = () => `<div class="logo-box"><img src="${SOCIAL.logoTondo}" alt=
 /** La coccarda del corso, appesa alla tessera; nella story più grande. */
 const newStar = (story) => `<div class="stella" style="width:${210 * (story ? 1.25 : 1)}px;height:${210 * (story ? 1.25 : 1)}px">${courseStar(story ? 1.25 : 1)}</div>`;
 
-/** La stella con la scritta del post (s.stella), nel colore del post: le gite quello del giorno, eventi e weekend
- *  quello degli eventi; la scritta bianca o blu scuro, quella che si legge meglio. Il testo va a capo e, se non ci
+/** La stella con la scritta del post (s.stella), nel colore scelto nel post (s.coloreStella) o in quello della data:
+ *  le gite quello del giorno, eventi e weekend quello degli eventi; la scritta bianca o blu scuro, quella che si
+ *  legge meglio. Il testo va a capo e, se non ci
  *  sta, rimpicciolisce (fit(), data-stella). */
 function textStar(s, story) {
   // Più grande della coccarda del corso (252 px contro 210): la scritta deve leggersi bene.
-  const k = (story ? 1.25 : 1) * 1.2, c = newColor(s.cat).c.toUpperCase();
+  const k = (story ? 1.25 : 1) * 1.2, c = s.coloreStella || newColor(s.cat).c.toUpperCase();
   return `<div class="stella scritta" style="width:${210 * k}px;height:${210 * k}px">${starShape(k, c, inkColor(c),
     `<div data-stella style="font-size:${38 * k}px;color:${inkColor(c)}">${escS(s.stella)}</div>`)}</div>`;
 }
