@@ -102,10 +102,9 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await save();
   await wait(250);
 
-  // Nessun posto libero (meta lunga e partenze che riempiono le righe): il cartellino copre e la pagina lo dice.
-  await doOpen(post({ id: "P5", title: "Valtournenche Cervinia\nBreuil Plateau Rosà", course: true, hook: "Gita sulla neve con il maestro gratis per tutti",
-    stops: [["5:30", "Asti piazza Campo del Palio"], ["5:45", "Asti Est casello autostradale"], ["6:00", "Villanova d'Asti"], ["6:20", "Poirino rotonda"], ["6:40", "Carmagnola stazione"]],
-    deadline: "2026-12-10", contacts: ["C1", "C2", "C3"] }));
+  // Nessun posto libero (sei prezzi: il cartellino è più alto dello spazio a destra): copre e la pagina lo dice.
+  await doOpen(post({ id: "P5", prices: [[null, "€ 50"], [null, "€ 45 soci"], [null, "€ 40 under 14"], [null, "€ 35 under 10"], [null, "€ 30 corso"], [null, "€ 25 bus"]],
+    stops: [["6:30", "Asti"], ["6:45", "Asti Est"], ["7:00", "Villanova"]], deadline: "2026-12-10" }));
   await wait(500);
   test("copre", !el("sbordaTutti").hidden && /cartellino della quota/i.test(el("sbordaTutti").textContent), el("sbordaTutti").textContent || "nessun avviso");
 

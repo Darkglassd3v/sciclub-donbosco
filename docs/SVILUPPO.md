@@ -266,8 +266,11 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   accanto al titolo» (`social_events.price_tag`) mette i prezzi in un cartellino a destra del titolo
   (`priceTag()`), fuori dalla colonna del testo, e toglie la riga «Quota» dal testo, che così non cambia
   dimensione. «Quota» compare una volta sopra il primo prezzo senza nome; i prezzi con un nome lo scrivono.
-  Se il cartellino copre una riga di testo (`fit()` confronta i rettangoli delle righe vere, `data-copre`) la
-  pagina lo dice con un avviso suo. Il colore del cartellino si sceglie nel post come quello della stella
+  Dalla v3.23.1 il cartellino cerca da solo un posto libero (`placePriceTag()`, chiamata da `fit()`): parte
+  all'altezza del titolo, poi scende e sale lungo il lato destro a passi di 10 px fra il fondo della tessera e le
+  iscrizioni, evitando le righe vere del testo, la tessera, le stelle e la linguetta «Scorri»; se non trova posto
+  rimpicciolisce (90, 80, 70 %). Solo se non c'è posto neanche così resta dov'era con `data-copre`, e la pagina
+  lo dice con un avviso suo. Il colore del cartellino si sceglie nel post come quello della stella
   (`price_color`, spunta «Colore delle impostazioni»).
 - Impostazioni › Giorni e colori (v3.23.0): per ogni giorno di gita, oltre al colore della gita, il colore della
   stella e quello della quota (`trip_days.star_color` e `price_color`); per eventi e weekend le voci

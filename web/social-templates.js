@@ -356,22 +356,52 @@ function fit(root = document) {
     while (full() && s > min) scala(Math.round((s - .02) * 100) / 100);
     if (full()) overflows = true;
   });
-  // Il cartellino della quota non deve coprire il testo: si guardano le righe vere del testo, non le scatole.
-  root.querySelectorAll("[data-quota]").forEach((tag) => {
-    const box = tag.getBoundingClientRect(), col = tag.closest(".cv")?.querySelector(".col");
-    let covers = false;
-    if (col) {
-      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT), range = document.createRange();
-      for (let n = walker.nextNode(); n && !covers; n = walker.nextNode()) {
-        if (!n.textContent.trim()) continue;
-        range.selectNodeContents(n);
-        covers = [...range.getClientRects()].some((r) => r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom);
-      }
-    }
-    tag.toggleAttribute("data-copre", covers);
-    if (covers) overflows = true;
-  });
+  root.querySelectorAll("[data-quota]").forEach((tag) => { if (!placePriceTag(tag)) overflows = true; });
   return overflows;
+}
+
+/**
+ * Mette il cartellino della quota dove non copre nulla: le righe vere del testo (non le loro scatole), la tessera,
+ * le stelle e la linguetta «Scorri». Parte all'altezza del titolo, poi scende e sale lungo il lato destro a passi
+ * di 10 px, fra il fondo della tessera e le iscrizioni; se non c'è posto rimpicciolisce (90, 80, 70 %). Il testo
+ * non si tocca. Senza posto torna dov'era, segnato data-copre, e la funzione dice false.
+ */
+function placePriceTag(tag) {
+  const cv = tag.closest(".cv"), col = cv && cv.querySelector(".col");
+  if (!col) return true;
+  const frame = cv.getBoundingClientRect(), k = frame.height / cv.offsetHeight || 1;  // l'anteprima è rimpicciolita
+  const hits = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  const obstacles = [...cv.querySelectorAll(".tessera, .stella, .scorri")].map((x) => x.getBoundingClientRect());
+  const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    range.selectNodeContents(n);
+    obstacles.push(...range.getClientRects());
+  }
+  const free = () => { const b = tag.getBoundingClientRect(); return !obstacles.some((r) => hits(r, b)); };
+  tag.style.removeProperty("top");
+  tag.style.removeProperty("--scala");
+  tag.removeAttribute("data-copre");
+  if (free()) return true;
+  const offsetTop = tag.offsetTop;  // il top del CSS, senza la rotazione
+  const card = cv.querySelector(".tessera"), enrol = cv.querySelector(".isc");
+  const high = card ? (card.getBoundingClientRect().bottom - frame.top) / k + 10 : 40;
+  const low = (enrol ? enrol.getBoundingClientRect().top - frame.top : frame.height) / k;
+  for (const scale of [1, .9, .8, .7]) {
+    tag.style.setProperty("--scala", scale);
+    const height = tag.getBoundingClientRect().height / k;
+    const tops = [];
+    for (let t = offsetTop; t + height <= low; t += 10) tops.push(t);
+    for (let t = offsetTop - 10; t >= high; t -= 10) tops.push(t);
+    for (const t of tops) {
+      tag.style.top = t + "px";
+      if (free()) return true;
+    }
+  }
+  tag.style.removeProperty("top");
+  tag.style.removeProperty("--scala");
+  tag.setAttribute("data-copre", "");
+  return false;
 }
 
 /**
@@ -540,7 +570,7 @@ const BLU = "#084C8D", YELLOW = "#FCCF02";
     .cv.sk:not(:has(.tessera)) .stella.scritta { right: 60px; top: calc(var(--su) + 40px); }
     /* Il cartellino della quota (3/12/2026): a destra, all'altezza del titolo, fuori dalla colonna del testo. */
     .cv.sk .cartellino { position: absolute; z-index: 3; right: 50px; top: calc(var(--fine) + 150px); max-width: 380px;
-      padding: 14px 34px 18px; border-radius: 22px; transform: rotate(-4deg); box-shadow: 0 10px 24px rgba(0,0,0,.35);
+      padding: 14px 34px 18px; border-radius: 22px; transform: rotate(-4deg) scale(var(--scala, 1)); transform-origin: right center; box-shadow: 0 10px 24px rgba(0,0,0,.35);
       text-align: center; text-shadow: none; }
     .cv.sk .cartellino small { display: block; font-size: 40px; font-weight: 700; line-height: 1; }
     .cv.sk.story .cartellino small { font-size: 46px; }
