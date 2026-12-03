@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- La foto di gruppo col Cervino (5 s, poi 0,4 s sotto la dissolvenza verso il finale): la scena entra come uno
+     scatto, con un lampo bianco e la camera che si assesta; i primi tre scatti passano ogni 0,5 s in dissolvenza di
+     0,2 s (le racchette cambiano posa), poi l'ultimo resta fermo. A 1,5 s «Grazie a tutti!» entra nel cielo sopra il
+     gruppo e resta 3,5 s da solo, fino alla dissolvenza. -->
+<html lang="it" data-composition-variables='[{"id":"grazie-1","type":"string","label":"Ringraziamento, prima riga","default":"Grazie"},{"id":"grazie-2","type":"string","label":"Ringraziamento, seconda riga","default":"a tutti!"}]'>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("assets/fonts/barlow-condensed-800.woff2") format("woff2"); }
+        #root { position: absolute; inset: 0; overflow: hidden; background: #084C8D; }
+        #gruppo-cam { position: absolute; inset: 0; transform-origin: 50% 55%; }
+        #gruppo-cam img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+        #gruppo-lampo { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 5; }
+        #gruppo-grazie { position: absolute; left: 72px; top: 250px; z-index: 10; }
+        #gruppo-grazie-testo { font: 800 190px/0.9 "Barlow Condensed", sans-serif; color: #FCCF02; text-transform: uppercase;
+          letter-spacing: -0.01em; text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); transform-origin: 0% 50%; }
+      </style>
+      <div id="root" data-composition-id="gruppo" data-width="1080" data-height="1920">
+        <div id="gruppo-cam" data-layout-allow-overflow>
+          <img id="gruppo-1" class="clip" src="assets/media/gruppo-1.jpg" alt="" data-start="0" data-duration="0.7" data-track-index="0" style="z-index: 1" />
+          <img id="gruppo-2" class="clip" src="assets/media/gruppo-2.jpg" alt="" data-start="0.5" data-duration="0.7" data-track-index="0" style="z-index: 2" />
+          <img id="gruppo-3" class="clip" src="assets/media/gruppo-3.jpg" alt="" data-start="1" data-duration="0.7" data-track-index="0" style="z-index: 3" />
+          <img id="gruppo-4" class="clip" src="assets/media/gruppo-4.jpg" alt="" data-start="1.5" data-duration="3.9" data-track-index="0" style="z-index: 4" />
+        </div>
+        <div id="gruppo-lampo" data-layout-ignore></div>
+        <div id="gruppo-grazie" class="clip" data-start="1.5" data-duration="3.9" data-track-index="1">
+          <div id="gruppo-grazie-testo"><span data-var-text="grazie-1">Grazie</span><br /><span data-var-text="grazie-2">a tutti!</span></div>
+        </div>
+      </div>
+      <script>
+        const tl = gsap.timeline({ paused: true });
+        // Lo scatto: lampo bianco che si spegne e camera che si assesta, poi la spinta lenta fino alla fine
+        tl.fromTo("#gruppo-lampo", { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0);
+        tl.fromTo("#gruppo-cam", { scale: 1.1 }, { scale: 1, duration: 0.35, ease: "power3.out" }, 0);
+        tl.to("#gruppo-cam", { scale: 1.06, duration: 5.05, ease: "none" }, 0.35);
+        // Ogni scatto entra in dissolvenza sul precedente
+        ["#gruppo-2", "#gruppo-3", "#gruppo-4"].forEach((sel, i) =>
+          tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.inOut" }, 0.5 + i * 0.5));
+        tl.fromTo("#gruppo-grazie-testo", { opacity: 0, scale: 1.4, filter: "blur(12px)" },
+          { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.47, ease: "power4.out" }, 1.5);
+        window.__timelines["gruppo"] = tl;
+      </script>
+    </template>
+  </body>
+</html>
