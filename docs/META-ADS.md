@@ -53,6 +53,11 @@ preparare una campagna si leggono queste note; ciò che si scopre di nuovo si ag
   la spesa parte subito. Prima si controllano le bozze, poi si accende (30/11/2026, gita del 6/12).
 - Dopo una modifica della creatività (per esempio i «Miglioramenti delle creatività» spenti) l'inserzione passa da
   «In fase di elaborazione»: Meta la ricontrolla prima di mostrarla.
+- Gita del 13/12 (copia del 3/12/2026 dalla campagna della gita del 6/12): la copia ha riacceso «Adatta il formato
+  con più immagini» in entrambe le inserzioni, mentre i posizionamenti manuali, l'età senza Advantage+ e il budget
+  per gruppo sono rimasti giusti. La data di fine della copia è quella dell'originale (il giorno prima della gita alle
+  17:59) e va spostata. Il pulsante verde «Visualizza l'anteprima per pubblicare» in basso a destra apre a volte la
+  finestra «Duplica più inserzioni» con varianti create dall'IA: si chiude con «Annulla», non pubblica nulla.
 
 ## Posizionamenti
 
