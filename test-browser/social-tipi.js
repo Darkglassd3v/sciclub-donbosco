@@ -101,7 +101,9 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await saveDays();
   await wait(200);
   const setting = WRITES.slice(beforeS).find(([t, op]) => t === "social_settings" && op === "upsert");
-  test("coloreSalvato", !!setting && JSON.stringify(setting[2]) === '{"key":"event_color","value":"#C2410C"}' && categoryName("evento").c === "#C2410C",
+  // Dalla 3.23.0 si salvano insieme anche i colori di stella e quota degli eventi.
+  const eventRow = setting && [].concat(setting[2]).find((x) => x.key === "event_color");
+  test("coloreSalvato", !!eventRow && eventRow.value === "#C2410C" && categoryName("evento").c === "#C2410C",
     setting ? JSON.stringify(setting[2]) : "non salvato");
   // Il conteggio accanto a «Campagne» sta su una riga, dentro la voce del menu.
   const count = document.querySelector(".barra-voci .conta");

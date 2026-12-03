@@ -792,7 +792,7 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   setBadgeColors({ days: {}, event: {} });
   const tag = (html) => (/<div class="cartellino"[\s\S]*?<\/div><\/div>/.exec(html) || [""])[0];
   const star = (html) => (/<div class="stella scritta"[^>]*>[\s\S]*?<\/div><\/div><\/div>/.exec(html) || [""])[0];
-  const facts = (html) => (/<div class="fatti">[\s\S]*?<\/div><\/div>/.exec(html) || [""])[0];
+  const facts = (html) => (/<div class="fatti">[\s\S]*?(?=<div class="isc">)/.exec(html) || [""])[0];
   const ev = { kind: "gita", title: "Sestriere", event_date: "2026-12-13", stops: [["6:30", "Asti"]], prices: [[null, "€ 50"]], course: false,
     star_text: "Maestro gratis", price_tag: true };
   for (const fmt of ["post", "story"]) {
@@ -808,6 +808,7 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   assert.ok(!drawPost(postTemplate({ ...ev, prices: [] }, "post")).includes('class="cartellino"'), "senza prezzi: niente cartellino");
   // Due prezzi: uno sotto l'altro; un evento scrive il nome del prezzo al posto di «Quota».
   assert.ok(/>€ 50<[\s\S]*>€ 40 under 14</.test(tag(drawPost(postTemplate({ ...ev, prices: [[null, "€ 50"], [null, "€ 40 under 14"]] }, "post")))), "due prezzi");
+  assert.strictEqual((tag(drawPost(postTemplate({ ...ev, prices: [[null, "€ 50"], [null, "€ 40 under 14"]] }, "post"))).match(/>Quota</g) || []).length, 1, "«Quota» una volta sola");
   const dinner = tag(drawPost(postTemplate({ kind: "cena", title: "Cena", event_date: "2026-12-11", prices: [["Soci", "€ 30"]], price_tag: true }, "post")));
   assert.ok(dinner.includes(">Soci<") && dinner.includes(">€ 30<"), `evento: nome del prezzo ${dinner}`);
   assert.ok(tag(drawPost(postTemplate({ ...ev, prices: [[null, "<b>€ 5</b>"]] }, "post"))).includes("&lt;b&gt;€ 5&lt;/b&gt;"), "prezzo non protetto");

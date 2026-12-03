@@ -6,7 +6,8 @@
 // - In Impostazioni › Giorni e colori ogni giorno di gita, e la riga di eventi e weekend, ha anche il colore della
 //   stella e quello della quota (trip_days.star_color e price_color; social_settings event_star_color ed
 //   event_price_color); si salvano e si usano nei post.
-// - Se il cartellino copre un testo la pagina lo dice con parole sue.
+// - Se il cartellino copre un testo la pagina lo dice con parole sue; un colore di stella o quota su cui la scritta
+//   non si legge fa comparire l'avviso delle impostazioni.
 const WRITES = [], REQ = [];
 const post = (extra) => ({ kind: "gita", event_date: "2026-12-13", title: "Sestriere", subtitle: null, hook: null,
   stops: [["6:30", "Asti"]], prices: [[null, "€ 50"]], show_price: true, facts: [], contacts: [], course: false, published_at: null,
@@ -83,6 +84,10 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("copre", !el("sbordaTutti").hidden && /cartellino della quota/i.test(el("sbordaTutti").textContent), el("sbordaTutti").textContent || "nessun avviso");
 
   // Impostazioni: i colori di stella e quota si salvano con i giorni e con gli eventi.
+  // Un colore su cui la scritta non si legge: l'avviso dice quale.
+  el("gq6").value = "#8a8a8a";
+  el("gq6").dispatchEvent(new Event("input", { bubbles: true }));
+  test("avvisoLeggibile", !el("avvisoGiorni").hidden && /quota di sabato/.test(el("avvisoGiorni").textContent), el("avvisoGiorni").textContent);
   el("gq6").value = "#ffffff";
   el("gq6").dispatchEvent(new Event("input", { bubbles: true }));
   el("coloreEventiStella").value = "#c2410c";
