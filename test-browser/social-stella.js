@@ -66,6 +66,13 @@ window.addEventListener("load", () => setTimeout(async () => { try {
     test(kind, visible("fStella") && /Posti limitati/.test(star()?.textContent || ""), `${visible("fStella")} ${star()?.textContent}`);
   }
 
+  // Un evento senza data non ha la tessera: la stella sta al suo posto, in alto a destra, non sospesa a metà.
+  await doOpen(post({ id: "P3", kind: "cena", title: "Prova", stops: [], event_date: null, star_text: "Posti limitati" }));
+  await wait(600);
+  const page = el("anteprime").querySelector(".cv"), box = page.getBoundingClientRect(), b = star()?.getBoundingClientRect();
+  test("senzaTessera", !!b && !page.querySelector(".tessera") && box.right - b.right < box.width * .12 && b.top - box.top < box.height * .2,
+    b ? `destra ${Math.round((box.right - b.right) / box.width * 100)}% alto ${Math.round((b.top - box.top) / box.height * 100)}%` : "niente stella");
+
   await doOpen(post({ kind: "sponsor", sponsor_id: "S1", title: "Campagna", star_text: "Sconto" }));
   await wait(300);
   test("campagna", !visible("fStella") && daForm().star_text === null, `${visible("fStella")} ${daForm().star_text}`);
