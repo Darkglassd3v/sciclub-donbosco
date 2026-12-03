@@ -4,6 +4,8 @@
 // - Vuoto = nessuna stella; la scritta si salva senza spazi attorno (star_text) e si rilegge.
 // - La scritta va a capo su due righe al massimo; una lunga rimpicciolisce e sta dentro la stella (la pagina non
 //   segnala testi che sbordano); «Maestro gratis» resta grande (almeno 36 px su 1080).
+// - Il colore della stella è quello della data (spunta «Stesso colore della data», di partenza) o uno scelto con
+//   il selettore del colore, che si accende togliendo la spunta e parte dal colore della data (star_color).
 // - Le campagne sponsor non hanno il campo.
 const WRITES = [];
 const REQ = [];
@@ -52,13 +54,40 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await wait(400);
   test("vuoto", !star() && daForm().star_text === null, `${daForm().star_text} ${!!star()}`);
 
+  // Il colore: di partenza quello della data, il selettore spento.
+  const fill = () => star()?.querySelector("polygon")?.getAttribute("fill");
+  test("coloreData", el("fStellaData").checked && el("fStellaColore").disabled && daForm().star_color === null && fill() === "#FCCF02",
+    `${el("fStellaData")?.checked} ${el("fStellaColore")?.disabled} ${daForm().star_color} ${fill()}`);
+  type("Maestro gratis");
+  await wait(300);
+  el("fStellaData").click();
+  await wait(300);
+  test("selettoreAcceso", !el("fStellaColore").disabled && el("fStellaColore").value.toUpperCase() === "#FCCF02",
+    `${el("fStellaColore").disabled} ${el("fStellaColore").value}`);
+  el("fStellaColore").value = "#b3261e";
+  el("fStellaColore").dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(400);
+  test("coloreScelto", fill() === "#B3261E" && daForm().star_color === "#B3261E", `${fill()} ${daForm().star_color}`);
+
   type("  Maestro gratis ");
   await wait(200);
   const before = WRITES.length;
   await save();
   await wait(400);
   const row = WRITES.slice(before).find(([t, op]) => t === "social_events" && (op === "update" || op === "insert"));
-  test("salva", !!row && row[2].star_text === "Maestro gratis", row ? JSON.stringify(row[2].star_text) : "niente salvato");
+  test("salva", !!row && row[2].star_text === "Maestro gratis" && row[2].star_color === "#B3261E",
+    row ? JSON.stringify([row[2].star_text, row[2].star_color]) : "niente salvato");
+  test("colonneColore", /(^|,)star_color(,|$)/.test(list[1]), list[1].slice(-60));
+
+  // Un post salvato con il colore scelto si riapre con la spunta tolta e il colore nel selettore.
+  await doOpen(post({ id: "P4", star_text: "Maestro gratis", star_color: "#147A45" }));
+  await wait(600);
+  test("riapre", !el("fStellaData").checked && !el("fStellaColore").disabled && el("fStellaColore").value.toUpperCase() === "#147A45" && fill() === "#147A45",
+    `${el("fStellaData").checked} ${el("fStellaColore").value} ${fill()}`);
+  // Rimessa la spunta, il colore torna quello della data.
+  el("fStellaData").click();
+  await wait(400);
+  test("tornaData", el("fStellaColore").disabled && daForm().star_color === null && fill() === "#FCCF02", `${daForm().star_color} ${fill()}`);
 
   for (const kind of ["cena", "weekend"]) {
     await doOpen(post({ id: "P2", kind, title: "Prova", stops: [], end_date: kind === "weekend" ? "2026-12-14" : null, star_text: "Posti limitati" }));
@@ -75,6 +104,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
 
   await doOpen(post({ kind: "sponsor", sponsor_id: "S1", title: "Campagna", star_text: "Sconto" }));
   await wait(300);
-  test("campagna", !visible("fStella") && daForm().star_text === null, `${visible("fStella")} ${daForm().star_text}`);
+  test("campagna", !visible("fStella") && daForm().star_text === null && daForm().star_color === null,
+    `${visible("fStella")} ${daForm().star_text} ${daForm().star_color}`);
   document.title = "RISULTATO " + r.join(" ");
 } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 120)})`; } }, 800));
