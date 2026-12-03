@@ -6,7 +6,7 @@
   <title>Ricerca Socio — Sci Club Don Bosco</title>
   <link rel="icon" type="image/svg+xml" href="../logo-ufficiale-tondo.svg">
   <link rel="stylesheet" href="../brand.css?v=20261119velo">
-  <link rel="stylesheet" href="stile.css?v=20261029titolo">
+  <link rel="stylesheet" href="stile.css?v=20261203note">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ")}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
 </head>
 <body>
@@ -95,7 +95,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="comune.js?v=20261119velo"></script>
+<script src="comune.js?v=20261203note"></script>
 <script>
 (() => {
   "use strict";
@@ -103,7 +103,7 @@
   // Solo le informazioni di base. Codice fiscale, indirizzo e importi restano
   // fuori: qui si cerca un contatto, non si fa amministrazione, e quello che
   // non si scarica non si può neanche lasciare in giro.
-  const FIELDS = "id, last_name, first_name, phone, email, card_type, card_number, pass_type, preski_type, preski_label";
+  const FIELDS = "id, last_name, first_name, phone, email, card_type, card_number, pass_type, preski_type, preski_label, notes";
   const MAX = 40;
 
   const listItems = () => el("risultati");
@@ -156,6 +156,7 @@
           <span>${highlight(s.last_name, parts)} ${highlight(s.first_name, parts)}</span>
           ${dayKey}${card}
         </div>
+        ${noteHtml(s.notes)}
         <dl class="campi">
           ${row("Telefono", esc(text(s.phone)))}
           ${row("Email", email)}

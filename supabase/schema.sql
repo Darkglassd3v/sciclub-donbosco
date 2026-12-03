@@ -3398,11 +3398,14 @@ select
   sum(s.trips_used)::int                as trips_used,
   sum(s.trips_left)::int                as trips_left,
   array_agg(distinct s.day)             as days,
-  count(*)::int                         as passes
+  count(*)::int                         as passes,
+  -- La nota della scheda (dalla 3.24), per il pannello gite: in fondo, perché
+  -- create or replace view può solo aggiungere colonne dopo quelle che ci sono.
+  m.notes
 from public.members m
 join public.pass_status s on s.member_id = m.id
 where m.enrolled_at is not null
-group by m.id, m.last_name, m.first_name, m.phone, m.email, m.payer_id, m.pass_type;
+group by m.id, m.last_name, m.first_name, m.phone, m.email, m.payer_id, m.pass_type, m.notes;
 
 alter view public.trip_passes set (security_invoker = true);
 

@@ -129,6 +129,15 @@ function callNumber(phoneNumber) {
   return n.length >= 6 ? n : null;
 }
 
+/**
+ * La nota del socio (campo «Note» della scheda, members.notes) sotto il nome, come testo; niente se è vuota. Serve
+ * agli accordi che i volontari devono vedere sul pullman, per esempio un buono regalo da scalare a ogni uscita.
+ */
+function noteHtml(notes) {
+  const t = String(notes ?? "").trim();
+  return t ? `<p class="nota-socio">Nota: ${esc(t)}</p>` : "";
+}
+
 /** I due pulsanti "Chiama" e "WhatsApp", o niente se manca il numero. */
 function contactsHtml(phoneNumber) {
   const call = callNumber(phoneNumber);
