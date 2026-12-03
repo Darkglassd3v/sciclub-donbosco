@@ -32,7 +32,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("colonne", !!list && /(^|,)star_text(,|$)/.test(list[1]), list ? list[1].slice(-60) : "lista non letta");
 
   await doOpen(post({ id: "P1", star_text: "Maestro gratis" }));
-  await wait(800);
+  await wait(250);
   test("campo", visible("fStella") && el("fStella").value === "Maestro gratis" && el("fStella").maxLength === 24,
     `${visible("fStella")} «${el("fStella")?.value}» ${el("fStella")?.maxLength}`);
   test("etichetta", /Scritta della stella/.test(document.querySelector('label[for="fStella"]')?.textContent || ""),
@@ -46,12 +46,12 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("grande", parseFloat(words()?.style.fontSize) >= 36 && lines() <= 2, `${words()?.style.fontSize} ${lines()} righe`);
 
   type("Prova gratis coi maestri");
-  await wait(800);
+  await wait(250);
   test("lungoStaDentro", el("sbordaTutti").hidden && /Prova gratis coi maestri/.test(star()?.textContent || "") && lines() <= 2,
     `${el("sbordaTutti").textContent} ${lines()} righe`);
 
   type("   ");
-  await wait(400);
+  await wait(250);
   test("vuoto", !star() && daForm().star_text === null, `${daForm().star_text} ${!!star()}`);
 
   // Il colore: di partenza quello della data, il selettore spento.
@@ -69,14 +69,14 @@ window.addEventListener("load", () => setTimeout(async () => { try {
     `${el("fStellaColore").disabled} ${el("fStellaColore").value}`);
   el("fStellaColore").value = "#b3261e";
   el("fStellaColore").dispatchEvent(new Event("input", { bubbles: true }));
-  await wait(400);
+  await wait(250);
   test("coloreScelto", fill() === "#B3261E" && daForm().star_color === "#B3261E", `${fill()} ${daForm().star_color}`);
 
   type("  Maestro gratis ");
   await wait(200);
   const before = WRITES.length;
   await save();
-  await wait(400);
+  await wait(250);
   const row = WRITES.slice(before).find(([t, op]) => t === "social_events" && (op === "update" || op === "insert"));
   test("salva", !!row && row[2].star_text === "Maestro gratis" && row[2].star_color === "#B3261E",
     row ? JSON.stringify([row[2].star_text, row[2].star_color]) : "niente salvato");
@@ -84,26 +84,26 @@ window.addEventListener("load", () => setTimeout(async () => { try {
 
   // Un post salvato con il colore scelto si riapre con la spunta tolta e il colore nel selettore.
   await doOpen(post({ id: "P4", star_text: "Maestro gratis", star_color: "#147A45" }));
-  await wait(600);
+  await wait(350);
   test("riapre", !el("fStellaData").checked && !el("fStellaColore").disabled && el("fStellaColore").value.toUpperCase() === "#147A45" && fill() === "#147A45",
     `${el("fStellaData").checked} ${el("fStellaColore").value} ${fill()}`);
   // Rimessa la spunta, il colore torna quello della data.
   el("fStellaData").click();
-  await wait(400);
+  await wait(250);
   test("tornaData", el("fStellaColore").disabled && daForm().star_color === null && fill() === dayFill, `${daForm().star_color} ${fill()}`);
   // Salvato, così il post dopo si apre senza la domanda sulle modifiche non salvate.
   await save();
-  await wait(400);
+  await wait(250);
 
   for (const kind of ["cena", "weekend"]) {
     await doOpen(post({ id: "P2", kind, title: "Prova", stops: [], end_date: kind === "weekend" ? "2026-12-14" : null, star_text: "Posti limitati" }));
-    await wait(600);
+    await wait(350);
     test(kind, visible("fStella") && /Posti limitati/.test(star()?.textContent || ""), `${visible("fStella")} ${star()?.textContent}`);
   }
 
   // Un evento senza data non ha la tessera: la stella sta al suo posto, in alto a destra, non sospesa a metà.
   await doOpen(post({ id: "P3", kind: "cena", title: "Prova", stops: [], event_date: null, star_text: "Posti limitati" }));
-  await wait(600);
+  await wait(350);
   const page = el("anteprime").querySelector(".cv"), box = page.getBoundingClientRect(), b = star()?.getBoundingClientRect();
   test("senzaTessera", !!b && !page.querySelector(".tessera") && box.right - b.right < box.width * .12 && b.top - box.top < box.height * .2,
     b ? `destra ${Math.round((box.right - b.right) / box.width * 100)}% alto ${Math.round((b.top - box.top) / box.height * 100)}%` : "niente stella");
