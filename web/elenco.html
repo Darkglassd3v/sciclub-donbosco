@@ -263,6 +263,9 @@
       ["Città", (s) => s.city],
       ["Provincia", (s) => s.province],
       ["CAP", (s) => s.postal_code]]],
+    // Dalla 3.26: la nota della scheda del socio (members.notes), in un gruppo suo, giallo scuro come i riquadri delle note.
+    ["NOTE", "6B5200", [
+      ["Note", (s) => s.notes]]],
   ];
   const SUMMARY_COLUMNS = SUMMARY_GROUPS.flatMap(([, , columns]) => columns);
   // Mentre si scorre restano ferme le tre righe d'intestazione (titolo, gruppi, colonne); le colonne no (26/11/2026:
