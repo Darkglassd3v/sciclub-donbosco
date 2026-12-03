@@ -11,10 +11,10 @@ const path = require("path");
 // comune.js definisce funzioni pure in cima e tocca il browser solo dentro
 // protectPage(): si può caricare qui senza finta finestra.
 const source = fs.readFileSync(path.join(__dirname, "comune.js"), "utf8");
-const { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, text,
+const { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
         passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken } =
   (0, eval)(`(() => { ${source}
-    return { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, text,
+    return { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
              passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken }; })()`);
 
 // --- Ricerca ---------------------------------------------------------------
@@ -125,6 +125,13 @@ assert.strictEqual(callNumber("123"), null);
 
 // Senza numero non compare nessun pulsante.
 assert.strictEqual(contactsHtml(null), "");
+
+// --- Nota del socio (dalla 3.24) -------------------------------------------
+// Il campo «Note» della scheda (members.notes): in Cerca socio e nel pannello gite si legge sotto il nome, come testo.
+assert.strictEqual(noteHtml(null), "");
+assert.strictEqual(noteHtml("   "), "");
+assert.strictEqual(noteHtml("Buono regalo skipass 200 €"), '<p class="nota-socio">Nota: Buono regalo skipass 200 €</p>');
+assert.strictEqual(noteHtml(" <b>Paga</b> la sorella & co. "), '<p class="nota-socio">Nota: &lt;b&gt;Paga&lt;/b&gt; la sorella &amp; co.</p>');
 const buttons = contactsHtml("380 340 9158");
 assert.ok(buttons.includes('href="tel:3803409158"'), "manca il link di chiamata");
 assert.ok(buttons.includes("https://wa.me/393803409158"), "manca il link WhatsApp");
