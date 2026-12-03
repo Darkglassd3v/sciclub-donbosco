@@ -215,8 +215,8 @@
        prima stava nascosta dietro il pulsante "Modifica socio". -->
   <div id="searchZone" class="riquadro">
     <div class="cerca-titolo"><h2>Cerca un socio</h2></div>
-    <label class="label" for="searchInput">Cognome, nome o codice fiscale</label>
-    <input id="searchInput" class="input" type="search" placeholder="Cognome, nome o codice fiscale" autocomplete="off">
+    <label class="label" for="searchInput">Cognome, nome, codice fiscale o numero tessera</label>
+    <input id="searchInput" class="input" type="search" placeholder="Cognome, nome, codice fiscale o numero tessera" autocomplete="off">
     <div id="searchResults" style="max-height:220px;overflow-y:auto" class="mt-2"></div>
   </div>
 
@@ -1302,7 +1302,8 @@
     const turn = ++searchTurn;
     const query = el("searchInput").value.trim();
     const box = el("searchResults");
-    if (query.length < 2) { box.innerHTML = ""; return; }
+    // Da due lettere in su; un numero di tessera anche di una cifra sola (dalla 3.20).
+    if (query.length < 2 && !/^\d+$/.test(query)) { box.innerHTML = ""; return; }
 
     const results = await searchDatabase(query, 8);
     if (turn !== searchTurn) return;
@@ -1339,7 +1340,11 @@
 
     // Ogni termine deve comparire in cognome, nome o codice fiscale; o nella
     // chiave del nome, così "D'ANGELO" trova anche "DANGELO" e viceversa.
+    // Un termine di sole cifre è il numero di tessera esatto, senza contare gli zeri
+    // davanti (dalla 3.20, come nell'Elenco soci): un pezzo di numero o di codice
+    // fiscale darebbe decine di soci.
     termini.forEach((term) => {
+      if (/^\d+$/.test(term)) { request = request.eq("card_number", term.replace(/^0+(?=\d)/, "")); return; }
       // Solo lettere, cifre, apostrofi e trattini: «%» e «*» fanno da jolly in PostgREST,
       // virgole, parentesi, virgolette e barre rompono or(). Un termine che resta vuoto
       // non filtra niente: si salta.
