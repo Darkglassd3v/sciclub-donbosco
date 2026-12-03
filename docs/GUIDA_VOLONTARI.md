@@ -18,7 +18,7 @@ il testo.
 Sotto telefono ed email c'è il campo **Note**: serve per gli accordi particolari che tutti i volontari devono
 conoscere, per esempio un buono regalo per gli skipass da scalare sul foglietto a ogni uscita, o un familiare che
 paga per lui. La nota compare anche nei risultati di **Cerca un socio**, nella pagina **Cerca socio** e nel
-**pannello gite** del pullman, in un riquadro giallo sotto il nome, così la vedi senza aprire la scheda. Quando cambia qualcosa (per esempio quanto resta del buono) aggiornala e premi **Salva**. Non scrivere dati
+**pannello gite** del pullman, in un riquadro giallo sotto il nome, così la vedi senza aprire la scheda. Nell'**Elenco soci** puoi mostrarla come colonna: **Colonne** › spunta **Note** › **Applica**. Quando cambia qualcosa (per esempio quanto resta del buono) aggiornala e premi **Salva**. Non scrivere dati
 sanitari o riservati: la leggono tutti.
 
 ## Quando il sito carica

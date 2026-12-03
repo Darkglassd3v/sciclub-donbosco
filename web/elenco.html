@@ -232,6 +232,8 @@
     ["indirizzo", "Indirizzo", (s) => s.address],
     ["citta", "Città", (s) => s.city],
     ["cap", "CAP", (s) => s.postal_code],
+    // Dalla 3.25: la nota della scheda del socio (members.notes), per esempio un buono regalo da scalare.
+    ["note", "Note", (s) => s.notes],
   ];
   const DEFAULT_COLUMNS = ["tipo", "abbonamento", "corso", "club"];
   const columnLabel = (key) => LIST_COLUMNS.find(([k]) => k === key)[1];
@@ -323,7 +325,7 @@
         allRows(() => sb
           .from("members")
           .select("id, last_name, first_name, birth_date, birth_place, birth_province, tax_code, name_key, payer_id, "
-            + "phone, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, "
+            + "phone, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, notes, "
             + "club:affiliated_clubs(name)")
           .not("enrolled_at", "is", null)
           .is("card_holder", true)

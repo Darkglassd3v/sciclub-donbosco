@@ -89,7 +89,9 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   pagina) è il campo «Note» della scheda: si salva com'è scritto, vuoto è null, non si azzera alla
   chiusura della stagione e compare anche nei risultati della ricerca (`SEARCH_COLUMNS`), in Cerca socio
   (`ricerca/index.html`) e nel pannello gite (`ricerca/gite.html`, colonna `notes` in fondo alla vista
-  `trip_passes`), sempre con `noteHtml()` di `ricerca/comune.js` o `esc()`. Non va nel PDF
+  `trip_passes`), sempre con `noteHtml()` di `ricerca/comune.js` o `esc()`. Dalla 3.25 è anche fra le
+  colonne a scelta dell'Elenco soci (`LIST_COLUMNS` in `elenco.html`, spenta di partenza), quindi anche
+  nell'Excel filtrato; l'Excel completo non la riporta. Non va nel PDF
   «Scarica»: la scheda scaricata è per il socio, la nota è per i volontari.
 - Viste: `households`, `season_totals`, `card_counts`, `pass_counts`, `course_counts`,
   `preski_counts`, `departure_counts`, `admin_summary` (incasso corsi = solo categoria CORSO),
