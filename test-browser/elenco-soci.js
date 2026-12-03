@@ -11,7 +11,8 @@
 //   fra 1 e il più alto, con gli intervalli scritti «da–a».
 // - Pagine da 50 persone al massimo, senza spezzare un nucleo; «Pagina N di M · X soci, Y nuclei familiari».
 // - La ricerca filtra come quella dei soci (cognome, nome, codice fiscale, «D'ANGELO» = «DANGELO», anche il nome
-//   del capofamiglia non tesserato) e mostra il nucleo intero, con evidenziato chi è stato trovato.
+//   del capofamiglia non tesserato) e mostra il nucleo intero, con evidenziato chi è stato trovato. Dalla 3.19 un
+//   numero cerca il numero di tessera esatto («4» non trova la 40, «040» trova la 40), anche insieme al nome.
 // - «Colonne» apre una finestra: caselle per mostrarle e pulsanti «Su»/«Giù» per l'ordine (mai solo
 //   trascinare), con un annuncio per chi usa il lettore di schermo; la scelta e l'ordine restano nel browser.
 // - Sul telefono (500 px) ogni socio è una scheda con le righe «etichetta … valore».
@@ -121,6 +122,22 @@
     test("cercaCodice", rows().length === 2, `${rows().length} righe`);
     await search("mario rossi");
     test("dueParole", rows().length === 2, `${rows().length} righe`);
+    // Dalla 3.19: un numero cerca la tessera esatta (zeri davanti tolti), non un pezzo di numero o di codice fiscale.
+    await search("40");
+    test("cercaTessera", rows().length === 2 && cardOf(rows()[1]) === "40" && rows()[1].matches(".trovato") && !rows()[0].matches(".trovato"),
+      `${rows().length} righe: ${rows().map(cardOf).join(",")}`);
+    await search("4");
+    test("tesseraEsatta", rows().length === 1 && cardOf(rows()[0]) === "4", `${rows().length} righe: ${rows().map(cardOf).join(",")}`);
+    await search("040");
+    test("tesseraZeri", rows().length === 2 && cardOf(rows()[1]) === "40", `${rows().length} righe`);
+    await search("80");
+    test("tesseraNonCodice", !rows().length, `${rows().length} righe: ${rows().map(nameOf).join(",")}`);
+    await search("rossi 1");
+    test("tesseraEnome", rows().length === 2 && rows()[0].matches(".trovato") && cardOf(rows()[0]) === "1", `${rows().length} righe`);
+    await search("rossi 3");
+    test("tesseraDiAltri", !rows().length, `${rows().length} righe`);
+    test("etichettaTessera", /numero tessera/i.test(text(document.querySelector('label[for="cercaSoci"]')))
+      && /numero tessera/i.test(el("cercaSoci").placeholder), text(document.querySelector('label[for="cercaSoci"]')));
     await search("nessunocosi");
     test("nessuno", !rows().length && /Nessun socio trovato/.test(text(el("elencoSoci"))), text(el("elencoSoci")).slice(0, 80));
     await search("");
