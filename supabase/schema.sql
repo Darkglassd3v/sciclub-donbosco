@@ -4044,6 +4044,27 @@ alter table public.social_events add column if not exists star_color text;
 alter table public.social_events drop constraint if exists social_events_star_color_valid;
 alter table public.social_events add constraint social_events_star_color_valid check (star_color ~ '^#[0-9A-F]{6}$');
 comment on column public.social_events.star_color is 'Colore della stella del post (#RRGGBB maiuscolo); vuoto = quello della data (giorno della gita o eventi).';
+-- Quota in evidenza e colori di stella e quota (3/12/2026, v3.23.0): il cartellino della quota accanto al
+-- titolo (price_tag) e il suo colore scelto nel post (price_color, vuoto = impostazioni); i colori di stella e
+-- quota per giorno di gita (trip_days) e per eventi e weekend (social_settings), vuoti = la stella nel colore
+-- della data e la quota gialla.
+alter table public.social_events add column if not exists price_tag boolean not null default false;
+alter table public.social_events add column if not exists price_color text;
+alter table public.social_events drop constraint if exists social_events_price_color_valid;
+alter table public.social_events add constraint social_events_price_color_valid check (price_color ~ '^#[0-9A-F]{6}$');
+comment on column public.social_events.price_tag is 'La quota nel cartellino a destra del titolo invece che nella riga «Quota» del testo.';
+comment on column public.social_events.price_color is 'Colore del cartellino della quota del post (#RRGGBB maiuscolo); vuoto = quello delle impostazioni.';
+alter table public.trip_days add column if not exists star_color text;
+alter table public.trip_days add column if not exists price_color text;
+alter table public.trip_days drop constraint if exists trip_days_star_color_valid;
+alter table public.trip_days add constraint trip_days_star_color_valid check (star_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.trip_days drop constraint if exists trip_days_price_color_valid;
+alter table public.trip_days add constraint trip_days_price_color_valid check (price_color ~ '^#[0-9A-Fa-f]{6}$');
+comment on column public.trip_days.star_color is 'Colore della stella con la scritta nei post delle gite di questo giorno; vuoto = il colore del giorno.';
+comment on column public.trip_days.price_color is 'Colore del cartellino della quota nei post delle gite di questo giorno; vuoto = giallo.';
+alter table public.social_settings drop constraint if exists social_settings_badge_colors_valid;
+alter table public.social_settings add constraint social_settings_badge_colors_valid
+  check (key not in ('event_star_color', 'event_price_color') or value ~ '^#[0-9A-Fa-f]{6}$');
 
 -- Spese e rimborsi delle inserzioni di una campagna: movimenti di Bilancio
 -- collegati al post. Eliminata la campagna, il movimento resta nei conti senza

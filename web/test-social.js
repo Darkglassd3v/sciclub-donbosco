@@ -10,7 +10,7 @@ const { dataLunga: longDate, dataCorta: shortDate, categoriaGita: tripCategory, 
         contrasto: contrast, schiarisci: lighten, indirizzoUtm: utmAddress, testoPost: postText, mancanti: missingItems, nomePost, SOCIAL,
         disegnaPost: drawPost, disegnaCalendario: drawCalendar, misurePost: postSizes, evidenzia: highlight, coloreNuovo: newColor, giornoMese: dayOfMonth, posFoto: photoPos, zoomFoto: zoomPhoto,
         formatiCampagna: campaignFormats, disegnaCopertina: drawCover, photo, parametriInserzione: adUrlParams, LIMITI_META: META_LIMITS,
-        INVITI_META: META_CTAS, marchio: brand, logoSuChiaro: logoOnLight, logoSuScuro: logoOnDark, disegnaCarosello: drawCarousel, impostaColoreEventi: setEventColor } = require("./social-templates.js");
+        INVITI_META: META_CTAS, marchio: brand, logoSuChiaro: logoOnLight, logoSuScuro: logoOnDark, disegnaCarosello: drawCarousel, impostaColoreEventi: setEventColor, impostaColoriExtra: setBadgeColors } = require("./social-templates.js");
 
 // --- Date e colore del giorno -----------------------------------------------
 
@@ -781,6 +781,58 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   }
   // Anche nella seconda pagina del carosello.
   assert.ok(star(drawCarousel(postTemplate(ev, "post"))[1]).includes(">Maestro gratis<"), "carosello senza stella");
+}
+
+// --- Quota in evidenza e colori di stella e quota nelle impostazioni (richiesta del 3/12/2026) -----------
+// La quota può stare in un cartellino a destra del titolo (price_tag): fuori dalla colonna del testo, che perde la
+// riga «Quota» e non cambia dimensione. I colori della stella e del cartellino si scelgono in Impostazioni per
+// ogni giorno di gita e per eventi e weekend; il post può sceglierne uno suo (star_color, price_color).
+{
+  setTripColors({ 2: "#B3261E", 6: "#084C8D", 0: "#FCCF02" });
+  setBadgeColors({ days: {}, event: {} });
+  const tag = (html) => (/<div class="cartellino"[\s\S]*?<\/div><\/div>/.exec(html) || [""])[0];
+  const star = (html) => (/<div class="stella scritta"[^>]*>[\s\S]*?<\/div><\/div><\/div>/.exec(html) || [""])[0];
+  const facts = (html) => (/<div class="fatti">[\s\S]*?(?=<div class="isc">)/.exec(html) || [""])[0];
+  const ev = { kind: "gita", title: "Sestriere", event_date: "2026-12-13", stops: [["6:30", "Asti"]], prices: [[null, "€ 50"]], course: false,
+    star_text: "Maestro gratis", price_tag: true };
+  for (const fmt of ["post", "story"]) {
+    const html = drawPost(postTemplate(ev, fmt));
+    assert.ok(tag(html).includes(">€ 50<") && tag(html).includes(">Quota<"), `${fmt}: manca il cartellino della quota ${tag(html)}`);
+    assert.ok(!/Quota/.test(facts(html)), `${fmt}: la riga Quota resta nel testo`);
+    // Di partenza giallo con la scritta blu scuro.
+    assert.ok(tag(html).includes("background:#FCCF02") && tag(html).includes("color:#06396A"), `${fmt}: colore del cartellino ${tag(html).slice(0, 200)}`);
+    const plain = drawPost(postTemplate({ ...ev, price_tag: false }, fmt));
+    assert.ok(!plain.includes('class="cartellino"') && /Quota/.test(facts(plain)), `${fmt}: senza cartellino la quota resta nel testo`);
+  }
+  assert.ok(!drawPost(postTemplate({ ...ev, show_price: false }, "post")).includes('class="cartellino"'), "prezzo nascosto: niente cartellino");
+  assert.ok(!drawPost(postTemplate({ ...ev, prices: [] }, "post")).includes('class="cartellino"'), "senza prezzi: niente cartellino");
+  // Due prezzi: uno sotto l'altro; un evento scrive il nome del prezzo al posto di «Quota».
+  assert.ok(/>€ 50<[\s\S]*>€ 40 under 14</.test(tag(drawPost(postTemplate({ ...ev, prices: [[null, "€ 50"], [null, "€ 40 under 14"]] }, "post")))), "due prezzi");
+  assert.strictEqual((tag(drawPost(postTemplate({ ...ev, prices: [[null, "€ 50"], [null, "€ 40 under 14"]] }, "post"))).match(/>Quota</g) || []).length, 1, "«Quota» una volta sola");
+  const dinner = tag(drawPost(postTemplate({ kind: "cena", title: "Cena", event_date: "2026-12-11", prices: [["Soci", "€ 30"]], price_tag: true }, "post")));
+  assert.ok(dinner.includes(">Soci<") && dinner.includes(">€ 30<"), `evento: nome del prezzo ${dinner}`);
+  assert.ok(tag(drawPost(postTemplate({ ...ev, prices: [[null, "<b>€ 5</b>"]] }, "post"))).includes("&lt;b&gt;€ 5&lt;/b&gt;"), "prezzo non protetto");
+  // Colori delle impostazioni: per giorno di gita e per eventi e weekend.
+  setBadgeColors({ days: { 0: { star: "#147A45", price: "#B3261E" } }, event: { star: "#7A1FA2", price: "#FFFFFF" } });
+  let html = drawPost(postTemplate(ev, "post"));
+  assert.ok(star(html).includes('fill="#147A45"'), "stella nel colore della domenica scelto nelle impostazioni");
+  assert.ok(tag(html).includes("background:#B3261E") && tag(html).includes("color:#FFFFFF"), "cartellino nel colore della domenica");
+  html = drawPost(postTemplate({ ...ev, event_date: "2026-12-12" }, "post"));
+  assert.ok(star(html).includes('fill="#084C8D"') && tag(html).includes("background:#FCCF02"), "sabato senza impostazioni: giorno e giallo");
+  html = drawPost(postTemplate({ kind: "cena", title: "Cena", event_date: "2026-12-11", prices: [[null, "€ 30"]], price_tag: true, star_text: "Posti limitati" }, "post"));
+  assert.ok(star(html).includes('fill="#7A1FA2"') && tag(html).includes("background:#FFFFFF") && tag(html).includes("color:#06396A"), "eventi: colori delle impostazioni");
+  // Il colore scelto nel post vince sulle impostazioni; solo #RRGGBB.
+  html = drawPost(postTemplate({ ...ev, star_color: "#5B2A86", price_color: "#c2410c" }, "post"));
+  assert.ok(star(html).includes('fill="#5B2A86"') && tag(html).includes("background:#C2410C"), "colori del post");
+  assert.strictEqual(postTemplate({ ...ev, price_color: "#C2410C;x" }, "post").colorePrezzo, null, "colore del cartellino non valido");
+  assert.ok(tag(drawPost(postTemplate({ ...ev, price_color: "url(x)" }, "post"))).includes("background:#B3261E"), "colore non valido: quello delle impostazioni");
+  // Valori non validi nelle impostazioni non si usano.
+  setBadgeColors({ days: { 0: { star: "red", price: "#FFF;" } }, event: {} });
+  html = drawPost(postTemplate(ev, "post"));
+  assert.ok(star(html).includes('fill="#FCCF02"') && tag(html).includes("background:#FCCF02"), "impostazioni non valide");
+  setBadgeColors({ days: {}, event: {} });
+  // Anche nella seconda pagina del carosello.
+  assert.ok(tag(drawCarousel(postTemplate(ev, "post"))[1]).includes(">€ 50<"), "carosello senza cartellino");
 }
 
 console.log("social: tutti i controlli passati");

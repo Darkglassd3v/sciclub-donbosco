@@ -162,9 +162,11 @@
     .legenda { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
     .legenda .campione { font-size: .95rem; }
     .campione { display: inline-block; border-radius: var(--pillola); padding: 3px 14px; font-weight: 700; }
-    .riga-giorno { display: grid; grid-template-columns: 12rem 5rem 1fr; gap: 14px; align-items: center; padding: 6px 0; border-top: 1px solid var(--filo); }
+    .riga-giorno { display: grid; grid-template-columns: 12rem 5rem 5rem 5rem 1fr; gap: 14px; align-items: center; padding: 6px 0; border-top: 1px solid var(--filo); }
     .riga-giorno input[type="color"] { height: 2.5em; padding: 2px; }
     .riga-giorno input[type="color"]:disabled { visibility: hidden; }
+    .intestazione-giorni { font-weight: 700; color: var(--testo-soft); border-top: 0; padding-bottom: 0; }
+    @media (max-width: 600px) { .riga-giorno { grid-template-columns: 1fr repeat(3, 3.5rem); } .riga-giorno > span:last-child { grid-column: 1 / -1; } }
     /* Il colore della stella: la spunta «Stesso colore della data» e, tolta la spunta, il selettore. */
     .riga-stella { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; }
     .riga-stella input[type="color"] { width: 5rem; height: 2.5em; padding: 2px; }
@@ -334,7 +336,7 @@
                   <input class="input" id="fStella" maxlength="24" placeholder="Maestro gratis" aria-describedby="fStellaAiuto">
                   <p class="help" id="fStellaAiuto">Una stella accanto alla data. Vuoto: nessuna stella.</p>
                   <div class="riga-stella">
-                    <label class="spunta"><input type="checkbox" id="fStellaData" checked> Stesso colore della data</label>
+                    <label class="spunta"><input type="checkbox" id="fStellaData" checked> Colore delle impostazioni</label>
                     <input class="input" type="color" id="fStellaColore" value="#FCCF02" disabled aria-label="Colore della stella">
                   </div>
                 </div>
@@ -406,6 +408,11 @@
                   <div class="righe-editor" id="fPrezzi"></div>
                   <button type="button" class="button is-small is-light" data-aggiungi="fPrezzi" data-per="evento">+ Prezzo</button>
                   <label class="spunta"><input type="checkbox" id="fMostraPrezzo" checked> Mostra il prezzo nel post</label>
+                  <label class="spunta"><input type="checkbox" id="fQuotaTag"> Quota in evidenza accanto al titolo</label>
+                  <div class="riga-stella">
+                    <label class="spunta"><input type="checkbox" id="fQuotaData" checked> Colore delle impostazioni</label>
+                    <input class="input" type="color" id="fQuotaColore" value="#FCCF02" disabled aria-label="Colore della quota in evidenza">
+                  </div>
                 </div>
                 <div data-campo="info" class="field campo-largo" data-per="evento">
                   <label class="label">Informazioni (es. Età · 5–12 anni)</label>
@@ -644,12 +651,17 @@
         Il giorno della settimana determina il colore della gita nei post e nel
         calendario del mese. Durante l'inserimento di una gita il calendario evidenzia
         questi giorni; è comunque possibile scegliere un giorno diverso. Eventi e weekend
-        hanno un colore loro, lo stesso qualunque sia il giorno.
+        hanno un colore loro, lo stesso qualunque sia il giorno. Per ogni giorno si scelgono anche il
+        colore della stella con la scritta e quello della quota in evidenza; un post può comunque sceglierne
+        uno suo.
       </p>
+      <div class="riga-giorno intestazione-giorni" aria-hidden="true"><span>Giorno</span><span>Gita</span><span>Stella</span><span>Quota</span><span></span></div>
       <div id="righeGiorni"></div>
       <div class="riga-giorno">
         <span class="spunta">Eventi e weekend</span>
         <input class="input" type="color" id="coloreEventi" aria-label="Colore degli eventi e dei weekend">
+        <input class="input" type="color" id="coloreEventiStella" aria-label="Colore della stella: eventi e weekend">
+        <input class="input" type="color" id="coloreEventiQuota" aria-label="Colore della quota in evidenza: eventi e weekend">
         <span id="campioneEventi"></span>
       </div>
       <p class="avviso-contrasto mt-2" id="avvisoGiorni" hidden></p>
@@ -688,7 +700,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
 <script src="shared.js?v=20261119velo"></script>
-<script src="social-templates.js?v=20261203colore"></script>
+<script src="social-templates.js?v=20261203quota"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -807,7 +819,7 @@
   // ne scaricava 11 MB all'apertura. La foto di un post si scarica quando lo si apre (doOpen()).
   const LIST_COLUMNS = "id,kind,event_date,title,subtitle,prices,show_price,stops,facts,deadline,course,sponsor_id,"
     + "story_title,cta,caption,published_at,created_at,updated_at,contacts,hook,event_time,place,photo_x,photo_y,photo_zoom,card_stop,meeting_time,"
-    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date,star_text,star_color";
+    + "ad_text,ad_headline,ad_description,ad_cta,postponed_reason,postponed_to,carousel_badge,end_date,star_text,star_color,price_tag,price_color";
 
   async function loadPosts() {
     const { data, error } = await sb.from("social_events").select(LIST_COLUMNS)
@@ -837,12 +849,14 @@
 
   /** I giorni di gita e i loro colori (trip_days): senza, restano quelli di sempre. */
   async function loadTripDays() {
-    const [{ data, error }, setting] = await Promise.all([sb.from("trip_days").select("weekday, color"),
-      sb.from("social_settings").select("key, value").eq("key", "event_color")]);
+    const [{ data, error }, setting] = await Promise.all([sb.from("trip_days").select("weekday, color, star_color, price_color"),
+      sb.from("social_settings").select("key, value").in("key", ["event_color", "event_star_color", "event_price_color"])]);
+    const settings = Object.fromEntries((setting.data || []).map((s) => [s.key, s.value]));
     if (error) showToast("Giorni delle gite non caricati, in uso i colori predefiniti: " + errorMessage(error), "is-danger");
     else setTripColors(colorMap(data));
     if (setting.error) showToast("Colore degli eventi non caricato, in uso quello predefinito: " + errorMessage(setting.error), "is-danger");
-    else if (setting.data && setting.data[0]) setEventColor(setting.data[0].value);
+    else if (settings.event_color) setEventColor(settings.event_color);
+    if (!error && !setting.error) setBadgeColors(badgeMap(data, settings));
     openDays();
   }
   /** La rubrica dei contatti (social_contacts), da cui ogni post sceglie i suoi. */
@@ -1090,10 +1104,17 @@
     el("fTipo").addEventListener("change", () => { showFields(); changed(); });
     // «per maltempo» vuol dire anche rimandato; tolto «Rimandato», si toglie anche «per maltempo».
     el("fRinvio").addEventListener("change", () => { oldReason = null; if (!el("fRinvio").checked) el("fMaltempo").checked = false; showPostponed(); });
-    // Tolta la spunta, il selettore si accende e parte dal colore della data, quello che si vedeva.
+    // Tolta la spunta, il selettore si accende e parte dal colore che si vedeva: quello delle impostazioni
+    // (per la stella, se non è scelto, quello della data; per la quota il giallo).
     el("fStellaData").addEventListener("change", () => {
       el("fStellaColore").disabled = el("fStellaData").checked;
-      if (!el("fStellaData").checked) el("fStellaColore").value = newColor(categoryOf(daForm())).c;
+      const cat = categoryOf(daForm());
+      if (!el("fStellaData").checked) el("fStellaColore").value = badgeColors(cat).star || newColor(cat).c;
+      changed();
+    });
+    el("fQuotaData").addEventListener("change", () => {
+      el("fQuotaColore").disabled = el("fQuotaData").checked;
+      if (!el("fQuotaData").checked) el("fQuotaColore").value = badgeColors(categoryOf(daForm())).price || "#FCCF02";
       changed();
     });
     el("fMaltempo").addEventListener("change", () => { oldReason = null; if (el("fMaltempo").checked) el("fRinvio").checked = true; showPostponed(); });
@@ -1269,6 +1290,10 @@
     el("fStellaData").checked = !post.star_color;
     el("fStellaColore").disabled = !post.star_color;
     if (post.star_color) el("fStellaColore").value = post.star_color;
+    el("fQuotaTag").checked = !!post.price_tag;
+    el("fQuotaData").checked = !post.price_color;
+    el("fQuotaColore").disabled = !post.price_color;
+    if (post.price_color) el("fQuotaColore").value = post.price_color;
     el("fCta").value = post.cta || "";
     for (const [id, column] of Object.entries(AD_FIELDS)) el(id).value = post[column] || "";
     // Senza sponsor si svuota: restava quello del post aperto prima.
@@ -1396,6 +1421,9 @@
       star_text: g !== "sponsor" ? el("fStella").value.trim() || null : null,
       // Il colore della stella scelto; null = quello della data.
       star_color: g !== "sponsor" && !el("fStellaData").checked ? el("fStellaColore").value.toUpperCase() : null,
+      // La quota nel cartellino accanto al titolo e il suo colore scelto (null = quello delle impostazioni).
+      price_tag: (g === "gita" || g === "evento") && el("fQuotaTag").checked,
+      price_color: (g === "gita" || g === "evento") && !el("fQuotaData").checked ? el("fQuotaColore").value.toUpperCase() : null,
       // Il weekend non ha prezzi.
       prices: g === "sponsor" || g === "weekend" ? [] : priceMap,
       end_date: g === "weekend" ? el("fFine").value || null : null,
@@ -1752,9 +1780,16 @@
       b.addEventListener("click", () => downloadPng(drawn[i].figura.querySelector(".cv"), listItems[i].file)));
     Promise.all(drawn.map((d) => d.sborda)).then((outcomes) => {
       if (round !== previewRound) return;
-      const long = listItems.filter((f, i) => outcomes[i]).map((f) => f.breve);
-      el("sbordaTutti").hidden = !long.length;
-      el("sbordaTutti").textContent = `Un testo supera lo spazio disponibile (${long.join(", ")}): accorciarlo.`;
+      // Il cartellino della quota che copre un testo ha un avviso suo: accorciare il testo non è l'unica strada.
+      // shortcut: un formato con il cartellino che copre e anche un testo troppo lungo mostra solo l'avviso del
+      // cartellino; se capita, fit() dovrà dire quale dei due è successo.
+      const covering = listItems.filter((f, i) => drawn[i].figura.querySelector(".cartellino[data-copre]")).map((f) => f.breve);
+      const long = listItems.filter((f, i) => outcomes[i] && !covering.includes(f.breve)).map((f) => f.breve);
+      el("sbordaTutti").hidden = !long.length && !covering.length;
+      el("sbordaTutti").textContent = [
+        long.length && `Un testo supera lo spazio disponibile (${long.join(", ")}): accorciarlo.`,
+        covering.length && `Il cartellino della quota copre un testo (${covering.join(", ")}): accorciare la meta o togliere «Quota in evidenza».`,
+      ].filter(Boolean).join(" ");
     });
   }
 
@@ -1920,11 +1955,17 @@
     el("righeGiorni").innerHTML = WEEK.map((g) => `<div class="riga-giorno">
         <label class="spunta"><input type="checkbox" id="gg${g}"> ${uppercase(DAYS[g])}</label>
         <input class="input" type="color" id="gc${g}" aria-label="Colore delle gite: ${DAYS[g]}">
+        <input class="input" type="color" id="gs${g}" aria-label="Colore della stella: ${DAYS[g]}">
+        <input class="input" type="color" id="gq${g}" aria-label="Colore della quota in evidenza: ${DAYS[g]}">
         <span id="gp${g}"></span></div>`).join("");
+    for (const id of ["coloreEventiStella", "coloreEventiQuota"]) el(id).addEventListener("input", updateDays);
     el("coloreEventi").addEventListener("input", updateDays);
     el("righeGiorni").addEventListener("input", (e) => {
       // Un giorno appena spuntato parte dal blu del club.
       if (e.target.type === "checkbox" && e.target.checked && !TRIP_COLORS[e.target.id.slice(2)]) el(`gc${e.target.id.slice(2)}`).value = "#084C8D";
+      // La stella di un giorno che non ne ha una sua segue il colore del giorno mentre lo si sceglie.
+      const g = e.target.id.slice(2);
+      if (/^g[gc]\d$/.test(e.target.id) && !badgeColors(`g${g}`).star) el(`gs${g}`).value = el(`gc${g}`).value;
       updateDays();
     });
     el("btnSalvaGiorni").addEventListener("click", saveDays);
@@ -1934,25 +1975,45 @@
     for (const g of WEEK) {
       el(`gg${g}`).checked = !!TRIP_COLORS[g];
       el(`gc${g}`).value = TRIP_COLORS[g] || "#084C8D";
+      // Senza un colore suo la stella ha quello del giorno, la quota il giallo: come nei post.
+      el(`gs${g}`).value = (badgeColors(`g${g}`).star || TRIP_COLORS[g] || "#084C8D").toLowerCase();
+      el(`gq${g}`).value = (badgeColors(`g${g}`).price || "#FCCF02").toLowerCase();
     }
     el("coloreEventi").value = categoryName("evento").c.toLowerCase();
+    el("coloreEventiStella").value = (badgeColors("evento").star || categoryName("evento").c).toLowerCase();
+    el("coloreEventiQuota").value = (badgeColors("evento").price || "#FCCF02").toLowerCase();
     savedDays = JSON.stringify([daysFromForm(), eventColorFromForm()]);
     updateDays();
   }
 
-  const daysFromForm = () => WEEK.map((g) => ({ weekday: g, color: el(`gg${g}`).checked ? el(`gc${g}`).value.toUpperCase() : null }));
-  const eventColorFromForm = () => el("coloreEventi").value.toUpperCase();
+  const daysFromForm = () => WEEK.map((g) => {
+    const on = el(`gg${g}`).checked;
+    return { weekday: g, color: on ? el(`gc${g}`).value.toUpperCase() : null,
+      star_color: on ? el(`gs${g}`).value.toUpperCase() : null, price_color: on ? el(`gq${g}`).value.toUpperCase() : null };
+  });
+  /** I colori di eventi e weekend: delle tessere, della stella e della quota (social_settings). */
+  const eventColorFromForm = () => ({ event_color: el("coloreEventi").value.toUpperCase(),
+    event_star_color: el("coloreEventiStella").value.toUpperCase(), event_price_color: el("coloreEventiQuota").value.toUpperCase() });
+  /** Dalle righe di trip_days e social_settings ai colori di stella e quota dei post (impostaColoriExtra). */
+  const badgeMap = (rows, settings) => ({
+    days: Object.fromEntries(rows.map((r) => [r.weekday, { star: r.star_color, price: r.price_color }])),
+    event: { star: settings.event_star_color, price: settings.event_price_color },
+  });
   const changedDays = () => JSON.stringify([daysFromForm(), eventColorFromForm()]) !== savedDays;
 
   /** Campioni accanto ai colori, avviso se la scritta non si legge, "Salva modifiche". */
   function updateDays() {
     const weak = [];
     for (const { weekday: g, color } of daysFromForm()) {
-      el(`gc${g}`).disabled = !color;
+      el(`gc${g}`).disabled = el(`gs${g}`).disabled = el(`gq${g}`).disabled = !color;
       el(`gp${g}`).innerHTML = color ? sample(g, color) : "";
       if (color && contrast(color, inkColor(color)) < 4.5) weak.push(DAYS[g]);
+      for (const [c, what] of [[el(`gs${g}`).value, "stella"], [el(`gq${g}`).value, "quota"]])
+        if (color && contrast(c, inkColor(c)) < 4.5) weak.push(`${what} di ${DAYS[g]}`);
     }
-    const ev = eventColorFromForm();
+    for (const [c, what] of [[el("coloreEventiStella").value, "stella di eventi e weekend"], [el("coloreEventiQuota").value, "quota di eventi e weekend"]])
+      if (contrast(c, inkColor(c)) < 4.5) weak.push(what);
+    const ev = eventColorFromForm().event_color;
     el("campioneEventi").innerHTML = eventSample(ev);
     if (contrast(ev, inkColor(ev)) < 4.5) weak.push("eventi e weekend");
     el("avvisoGiorni").hidden = !weak.length;
@@ -1968,10 +2029,11 @@
     try {
       const { error } = await sb.from("trip_days").upsert(rows);
       if (error) throw error;
-      const saved = await sb.from("social_settings").upsert({ key: "event_color", value: eventColor });
+      const saved = await sb.from("social_settings").upsert(Object.entries(eventColor).map(([key, value]) => ({ key, value })));
       if (saved.error) throw saved.error;
       setTripColors(colorMap(rows));
-      setEventColor(eventColor);
+      setEventColor(eventColor.event_color);
+      setBadgeColors(badgeMap(rows, eventColor));
       savedDays = JSON.stringify([rows, eventColor]);
       updateDays();
       drawMonthCalendar();

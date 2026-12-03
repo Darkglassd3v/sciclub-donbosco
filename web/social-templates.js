@@ -147,6 +147,22 @@ function categoryName(k) {
   return { label: "Gita", day: uppercase(DAYS[g[1]].slice(0, 3)), c, ink: inkColor(c), txt: onWhite(c) };
 }
 
+/* I colori della stella e del cartellino della quota, per giorno di gita (trip_days.star_color e price_color) e
+ * per eventi e weekend (social_settings event_star_color ed event_price_color), dalle impostazioni della pagina.
+ * Vuoti o non validi: la stella nel colore della data, la quota gialla. */
+let BADGE_COLORS = { days: {}, event: {} };
+function setBadgeColors(colors) { BADGE_COLORS = { days: colors.days || {}, event: colors.event || {} }; }
+
+/** Un colore #RRGGBB in maiuscolo, o null: i colori finiscono in uno style. */
+const validHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v ?? "")) ? String(v).toUpperCase() : null);
+
+/** I colori di stella e quota delle impostazioni per la categoria del post ("g0"…"g6" o "evento"), null se non scelti. */
+function badgeColors(cat) {
+  const g = /^g(\d)$/.exec(cat);
+  const set = (g ? BADGE_COLORS.days[g[1]] : cat === "evento" ? BADGE_COLORS.event : null) || {};
+  return { star: validHex(set.star), price: validHex(set.price) };
+}
+
 /** Il colore degli eventi e dei weekend, dalle impostazioni della pagina (social_settings, event_color). */
 function setEventColor(c) {
   const colour = String(c).toUpperCase();
@@ -182,7 +198,10 @@ function postTemplate(ev, fmt) {
     // La scritta della stella accanto alla tessera («Maestro gratis»); vuota = nessuna stella.
     stella: String(ev.star_text || "").trim(),
     // Il colore della stella scelto nel post; null = quello della data. Solo #RRGGBB: finisce in uno style.
-    coloreStella: /^#[0-9a-f]{6}$/i.test(String(ev.star_color || "")) ? String(ev.star_color).toUpperCase() : null,
+    coloreStella: validHex(ev.star_color),
+    // La quota nel cartellino a destra del titolo (price_tag) e il suo colore scelto nel post (null = impostazioni).
+    quotaInEvidenza: !!ev.price_tag,
+    colorePrezzo: validHex(ev.price_color),
   };
   if (ev.kind === "gita") {
     return {
@@ -336,6 +355,21 @@ function fit(root = document) {
     }
     while (full() && s > min) scala(Math.round((s - .02) * 100) / 100);
     if (full()) overflows = true;
+  });
+  // Il cartellino della quota non deve coprire il testo: si guardano le righe vere del testo, non le scatole.
+  root.querySelectorAll("[data-quota]").forEach((tag) => {
+    const box = tag.getBoundingClientRect(), col = tag.closest(".cv")?.querySelector(".col");
+    let covers = false;
+    if (col) {
+      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT), range = document.createRange();
+      for (let n = walker.nextNode(); n && !covers; n = walker.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        range.selectNodeContents(n);
+        covers = [...range.getClientRects()].some((r) => r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom);
+      }
+    }
+    tag.toggleAttribute("data-copre", covers);
+    if (covers) overflows = true;
   });
   return overflows;
 }
@@ -504,6 +538,14 @@ const BLU = "#084C8D", YELLOW = "#FCCF02";
     .cv.sk.story .stella + .stella.scritta { right: 658px; }
     /* Un evento senza data non ha la tessera: la stella sta al suo posto, in alto a destra. */
     .cv.sk:not(:has(.tessera)) .stella.scritta { right: 60px; top: calc(var(--su) + 40px); }
+    /* Il cartellino della quota (3/12/2026): a destra, all'altezza del titolo, fuori dalla colonna del testo. */
+    .cv.sk .cartellino { position: absolute; z-index: 3; right: 50px; top: calc(var(--fine) + 150px); max-width: 380px;
+      padding: 14px 34px 18px; border-radius: 22px; transform: rotate(-4deg); box-shadow: 0 10px 24px rgba(0,0,0,.35);
+      text-align: center; text-shadow: none; }
+    .cv.sk .cartellino small { display: block; font-size: 40px; font-weight: 700; line-height: 1; }
+    .cv.sk.story .cartellino small { font-size: 46px; }
+    .cv.sk .cartellino b { display: block; font-weight: 800; line-height: .95; letter-spacing: -.03em; }
+    .cv.sk .cartellino div + div { margin-top: 12px; }
     .cv.nuovo .stella [data-stella] { width: 80%; text-align: center; font-weight: 800;
       line-height: 1.02; letter-spacing: -.01em; hyphens: none; }
     /* La tessera del "quando", appesa al bordo alto: giorno, numero, mese e l'ora nella fascia blu. */
@@ -707,9 +749,19 @@ const newStar = (story) => `<div class="stella" style="width:${210 * (story ? 1.
  *  sta, rimpicciolisce (fit(), data-stella). */
 function textStar(s, story) {
   // Più grande della coccarda del corso (252 px contro 210): la scritta deve leggersi bene.
-  const k = (story ? 1.25 : 1) * 1.2, c = s.coloreStella || newColor(s.cat).c.toUpperCase();
+  const k = (story ? 1.25 : 1) * 1.2, c = s.coloreStella || badgeColors(s.cat).star || newColor(s.cat).c.toUpperCase();
   return `<div class="stella scritta" style="width:${210 * k}px;height:${210 * k}px">${starShape(k, c, inkColor(c),
     `<div data-stella style="font-size:${38 * k}px;color:${inkColor(c)}">${escS(s.stella)}</div>`)}</div>`;
+}
+
+/** Il cartellino della quota a destra del titolo (s.quotaInEvidenza): un prezzo sotto l'altro, col nome piccolo sopra
+ *  («Quota» se non ce l'ha), nel colore scelto nel post, in quello delle impostazioni o giallo. Sta fuori dalla
+ *  colonna del testo: se ne copre una riga, fit() lo segnala (data-copre). */
+function priceTag(s, story) {
+  const c = s.colorePrezzo || badgeColors(s.cat).price || YELLOW;
+  // «Quota» una volta sola, sopra il primo prezzo senza nome; i prezzi con un nome («Soci») lo scrivono ciascuno.
+  return `<div class="cartellino" data-quota style="background:${c};color:${inkColor(c)}">${s.prices.map(([n, v], i) =>
+    `<div>${n || i === 0 ? `<small>${escS(n || "Quota")}</small>` : ""}<b data-fit style="font-size:${story ? 120 : 104}px">${escS(v)}</b></div>`).join("")}</div>`;
 }
 
 /** Le gite del mese, una riga ciascuna: il giorno nel colore della gita, la meta, il corso (`corso`, l'HTML). */
@@ -784,7 +836,9 @@ function cardK(s) {
  */
 function postK(s, extra = "") {
   const C = newColor(s.cat), trip = s.kind === "gita", story = s.fmt === "story";
-  const quota = s.prices.map(([n, v]) => `${escS(n || "Quota")} <b>${escS(v)}</b>`).join(" · ");
+  // Con la quota nel cartellino la riga «Quota» esce dal testo, che così non cambia dimensione.
+  const tagged = s.quotaInEvidenza && s.prices.length > 0;
+  const quota = tagged ? "" : s.prices.map(([n, v]) => `${escS(n || "Quota")} <b>${escS(v)}</b>`).join(" · ");
   const p = departures(s);
   const facts = (s.facts || []).filter(([, v]) => String(v || "").trim());
   const ora = findFact(facts, TIME), dove = findFact(facts, /^dove$/i), enrol = findFact(facts, ENROLMENTS);
@@ -832,7 +886,7 @@ function postK(s, extra = "") {
   const text = `<div class="testo" data-adatta=".6"><div class="gancio">${hookText}</div>${tit}
     <div class="fatti">${rows.filter(Boolean).map((r) => r.html || `<p>${r}</p>`).join("")}</div></div>`;
   return bgK({ giallo: C.c === YELLOW, story, foto: s.photo, pos: s.pos, zoom: s.zoom }, cardK(s) + extra, text, enrolments(s.contatti),
-    (trip && s.corso ? newStar(story) : "") + (s.stella ? textStar(s, story) : ""));
+    (trip && s.corso ? newStar(story) : "") + (s.stella ? textStar(s, story) : "") + (tagged ? priceTag(s, story) : ""));
 }
 
 /** Calendario del mese in K: la tessera con il mese e quante gite, il titolo, una riga per gita (senza foto). */
@@ -1254,5 +1308,5 @@ if (typeof module !== "undefined") {
                      disegnaPost: drawPost, disegnaCalendario: drawCalendar, misurePost: postSizes, evidenzia: highlight, coloreNuovo: newColor, giornoMese: dayOfMonth, posFoto: photoPos, zoomFoto: zoomPhoto,
                      formatiCampagna: campaignFormats, disegnaCopertina: drawCover, photo, parametriInserzione: adUrlParams,
                      LIMITI_META: META_LIMITS, INVITI_META: META_CTAS, marchio: brand, logoSuChiaro: logoOnLight, logoSuScuro: logoOnDark,
-                     disegnaCarosello: drawCarousel, impostaColoreEventi: setEventColor };
+                     disegnaCarosello: drawCarousel, impostaColoreEventi: setEventColor, impostaColoriExtra: setBadgeColors };
 }

@@ -262,6 +262,19 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   Dalla v3.22.0 il colore si può scegliere nel post: tolta la spunta «Stesso colore della data» si accende
   il selettore, che parte dal colore della data (`social_events.star_color`, `#RRGGBB`; vuoto = quello della
   data). Un valore che non è `#RRGGBB` non si usa: la stella torna al colore della data.
+- Social, quota in evidenza (3/12/2026, v3.23.0): nel campo Prezzi di gite ed eventi la spunta «Quota in evidenza
+  accanto al titolo» (`social_events.price_tag`) mette i prezzi in un cartellino a destra del titolo
+  (`priceTag()`), fuori dalla colonna del testo, e toglie la riga «Quota» dal testo, che così non cambia
+  dimensione. «Quota» compare una volta sopra il primo prezzo senza nome; i prezzi con un nome lo scrivono.
+  Se il cartellino copre una riga di testo (`fit()` confronta i rettangoli delle righe vere, `data-copre`) la
+  pagina lo dice con un avviso suo. Il colore del cartellino si sceglie nel post come quello della stella
+  (`price_color`, spunta «Colore delle impostazioni»).
+- Impostazioni › Giorni e colori (v3.23.0): per ogni giorno di gita, oltre al colore della gita, il colore della
+  stella e quello della quota (`trip_days.star_color` e `price_color`); per eventi e weekend le voci
+  `event_star_color` ed `event_price_color` di `social_settings`. Vuoti: la stella nel colore della data, la
+  quota gialla. Ordine dei colori nel post: quello scelto nel post, poi le impostazioni, poi il predefinito
+  (`badgeColors()` e `setBadgeColors()` in `social-templates.js`). L'avviso di poca leggibilità vale anche per
+  questi colori.
 
 ### Testi
 

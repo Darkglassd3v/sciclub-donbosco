@@ -32,7 +32,7 @@ for prova in "index.html scheda-socio.js" "index.html scheda-scarica.js" "index.
              "index.html bar-steady.js 1280" "admin.html bar-steady.js 1280" "stagione.html bar-steady.js 1280" \
              "index.html bar-steady.js 500" "social.html bar-steady.js 500" "stampe.html bar-steady.js 500" "stampe.html stampe-anteprima.js" "stampe.html stampe-club.js" "stampe.html stampe-club.js 500" "stampe.html stampe-club-errori.js" "stampe.html stampe-club-errori.js 500" \
              "index.html sci-club.js" "impostazioni.html impostazioni-sciclub.js 1280" "impostazioni.html impostazioni-sciclub.js 500" "riepilogo.html riepilogo-sciclub.js" "riepilogo.html riepilogo-offerte.js" \
-             "index.html proiezioni-soci.js" "admin.html proiezioni-pagamenti.js" "social.html proiezioni-social.js" "social.html social-stella.js"; do
+             "index.html proiezioni-soci.js" "admin.html proiezioni-pagamenti.js" "social.html proiezioni-social.js" "social.html social-stella.js" "social.html social-quota.js"; do
   read -r pagina script larghezza <<< "$prova"
   # Una copia della pagina per prova, accanto all'originale: i percorsi relativi restano giusti.
   copia="prova-${script%.js}${larghezza:+-$larghezza}.html"
