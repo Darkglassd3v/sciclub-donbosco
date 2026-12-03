@@ -45,7 +45,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
 
   document.querySelector('[data-nuovo="evento"]').click();
   await wait(400);
-  test("eventoCampi", fields() === "giorno,ora,rinvio,gancio,titolo,sottotesto,dove,info,prezzi,scadenza,bollino"
+  test("eventoCampi", fields() === "stella,giorno,ora,rinvio,gancio,titolo,sottotesto,dove,info,prezzi,scadenza,bollino"
     && !visible("fTipo") && visible("calGita") && !visible("fData"), `${fields()} tipo ${visible("fTipo")} data ${visible("fData")}`);
   test("anteprimaVuota", el("anteprime").querySelectorAll(".cv").length === 5 && off() && visible("senzaAnteprima")
     && /titolo/.test(el("senzaAnteprima").textContent), `${el("anteprime").querySelectorAll(".cv").length} spenti ${off()} «${el("senzaAnteprima").textContent}»`);
@@ -66,7 +66,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await click("2027-01-20");  // di nuovo com'era aperto: aprire il weekend non chiede di abbandonare le modifiche
   await doOpen({ kind: "weekend", title: "Dream Weekend al Sestriere", event_date: "2026-12-11", end_date: null, place: "Hotel Fronte Piste" });
   await wait(300);
-  test("weekendCampi", fields() === "giorno,rinvio,gancio,titolo,sottotesto,dove,scadenza,bollino" && off()
+  test("weekendCampi", fields() === "stella,giorno,rinvio,gancio,titolo,sottotesto,dove,scadenza,bollino" && off()
     && /date/.test(el("senzaAnteprima").textContent), `${fields()} spenti ${off()} «${el("senzaAnteprima").textContent}»`);
   await click("2026-12-13");
   test("weekendPeriodo", daForm().event_date === "2026-12-11" && daForm().end_date === "2026-12-13" && day("2026-12-12")?.classList.contains("nel-periodo")

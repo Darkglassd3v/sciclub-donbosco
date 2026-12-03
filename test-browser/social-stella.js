@@ -2,7 +2,8 @@
 // - Gite, eventi e weekend hanno il campo «Scritta della stella» (24 caratteri al massimo): la scritta va in una
 //   stella come quella del corso, appesa alla tessera, nel colore del giorno della gita.
 // - Vuoto = nessuna stella; la scritta si salva senza spazi attorno (star_text) e si rilegge.
-// - Una scritta lunga sta dentro la stella: la pagina non segnala testi che sbordano.
+// - La scritta va a capo su due righe al massimo; una lunga rimpicciolisce e sta dentro la stella (la pagina non
+//   segnala testi che sbordano); «Maestro gratis» resta grande (almeno 36 px su 1080).
 // - Le campagne sponsor non hanno il campo.
 const WRITES = [];
 const REQ = [];
@@ -38,10 +39,14 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   const fields = [...el("campiPost").children].filter((c) => c.dataset.campo && !c.closest("[hidden]") && !c.hidden).map((c) => c.dataset.campo);
   test("ordine", fields.indexOf("stella") === fields.indexOf("corso") + 1, fields.join(","));
   test("anteprima", /Maestro gratis/.test(star()?.textContent || ""), star()?.outerHTML.slice(0, 120));
+  const words = () => star()?.querySelector("[data-stella]");
+  const lines = () => Math.round(words().offsetHeight / parseFloat(getComputedStyle(words()).lineHeight));
+  test("grande", parseFloat(words()?.style.fontSize) >= 36 && lines() <= 2, `${words()?.style.fontSize} ${lines()} righe`);
 
   type("Prova gratis coi maestri");
   await wait(800);
-  test("lungoStaDentro", el("sbordaTutti").hidden && /Prova gratis coi maestri/.test(star()?.textContent || ""), el("sbordaTutti").textContent);
+  test("lungoStaDentro", el("sbordaTutti").hidden && /Prova gratis coi maestri/.test(star()?.textContent || "") && lines() <= 2,
+    `${el("sbordaTutti").textContent} ${lines()} righe`);
 
   type("   ");
   await wait(400);

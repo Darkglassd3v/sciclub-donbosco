@@ -179,6 +179,8 @@ function postTemplate(ev, fmt) {
     hook: String(ev.hook || "").trim(),
     prices: ev.show_price === false ? [] : priceMap, contatti: contactsOf(ev), postponed: postponedOf(ev),
     badge: String(ev.carousel_badge || "").trim() || SOCIAL.bollino,
+    // La scritta della stella accanto alla tessera («Maestro gratis»); vuota = nessuna stella.
+    stella: String(ev.star_text || "").trim(),
   };
   if (ev.kind === "gita") {
     return {
@@ -255,18 +257,22 @@ const skier = (px) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fil
 
 const COURSE_GREEN = "#147A45";
 
-/* La coccarda verde del corso, una stella con lo sciatore, larga 210·k: il
- * contenuto (la stella e la scritta), il contenitore lo mette newStar(). */
-function courseStar(k = 1) {
+/* La stella a 14 punte, larga 210·k, con il bordo bianco: il fondo della coccarda del corso e della stella con
+ * una scritta. Il contenuto (`inner`) sta al centro, nel colore `ink`. */
+function starShape(k, fill, ink, inner) {
   const d = 210 * k, pts = Array.from({ length: 28 }, (_, i) => {
     const a = Math.PI * i / 14, r = i % 2 ? 84 : 100;
     return `${100 + r * Math.sin(a)},${100 - r * Math.cos(a)}`;
   }).join(" ");
   return `
-      <svg class="abs" style="inset:0" width="${d}" height="${d}" viewBox="-6 -6 212 212"><polygon points="${pts}" fill="${COURSE_GREEN}" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>
-      <div class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:${4 * k}px">
-        ${skier(62 * k)}<div style="font-size:${36 * k}px;font-weight:800;line-height:1">Corso</div></div>`;
+      <svg class="abs" style="inset:0" width="${d}" height="${d}" viewBox="-6 -6 212 212"><polygon points="${pts}" fill="${fill}" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>
+      <div class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${ink};gap:${4 * k}px">
+        ${inner}</div>`;
 }
+
+/* La coccarda verde del corso: la stella con lo sciatore e «Corso». */
+const courseStar = (k = 1) => starShape(k, COURSE_GREEN, "#fff",
+  `${skier(62 * k)}<div style="font-size:${36 * k}px;font-weight:800;line-height:1">Corso</div>`);
 
 const icoTel = (px, col) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="${col}" style="vertical-align:-.12em"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>`;
 
@@ -295,6 +301,14 @@ function fit(root = document) {
     let f = parseFloat(el.style.fontSize);
     while (el.scrollWidth > el.clientWidth && f > 40) el.style.fontSize = (f -= 2) + "px";
     if (el.scrollWidth > el.clientWidth) overflows = true;
+  });
+  // La scritta della stella: due righe al massimo; una parola più larga della stella o una terza riga la fanno
+  // scendere fino a 20 px.
+  root.querySelectorAll("[data-stella]").forEach((el) => {
+    let f = parseFloat(el.style.fontSize);
+    const tooMuch = () => el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > parseFloat(getComputedStyle(el).lineHeight) * 2 + 2;
+    while (tooMuch() && f > 20) el.style.fontSize = (f -= 2) + "px";
+    if (tooMuch()) overflows = true;
   });
   root.querySelectorAll("[data-righe]").forEach((el) => {
     const rows = Number(el.dataset.righe);
@@ -479,6 +493,15 @@ const BLU = "#084C8D", YELLOW = "#FCCF02";
      * e scende 20 px sotto (nella story ×1,25, come la coccarda). */
     .cv.sk .stella { left: auto; right: 374px; top: calc(var(--su) + 366px); }
     .cv.sk.story .stella { right: 406px; top: calc(var(--su) + 229px); }
+    /* La stella con una scritta (3/12/2026), più grande della coccarda: da sola al suo posto, appesa all'angolo
+     * della tessera con il fondo allineato; con il corso subito a sinistra della coccarda, così non copre l'ora.
+     * La scritta va a capo nel cerchio interno della stella. */
+    .cv.sk .stella.scritta { top: calc(var(--su) + 324px); }
+    .cv.sk.story .stella.scritta { top: calc(var(--su) + 176px); }
+    .cv.sk .stella + .stella.scritta { right: 574px; transform: rotate(8deg); }
+    .cv.sk.story .stella + .stella.scritta { right: 658px; }
+    .cv.nuovo .stella [data-stella] { width: 80%; text-align: center; font-weight: 800;
+      line-height: 1.02; letter-spacing: -.01em; hyphens: none; }
     /* La tessera del "quando", appesa al bordo alto: giorno, numero, mese e l'ora nella fascia blu. */
     .sk .tessera { position: absolute; right: 60px; top: 0; width: 344px; height: calc(var(--su) + 556px); background: #FCCF02; color: #084C8D;
       clip-path: polygon(96px 0, 100% 0, 100% 100%, 0 100%, 0 96px); display: flex; flex-direction: column; justify-content: flex-end; }
@@ -674,6 +697,16 @@ const newLogo = () => `<div class="logo-box"><img src="${SOCIAL.logoTondo}" alt=
 /** La coccarda del corso, appesa alla tessera; nella story più grande. */
 const newStar = (story) => `<div class="stella" style="width:${210 * (story ? 1.25 : 1)}px;height:${210 * (story ? 1.25 : 1)}px">${courseStar(story ? 1.25 : 1)}</div>`;
 
+/** La stella con la scritta del post (s.stella), nel colore del post: le gite quello del giorno, eventi e weekend
+ *  quello degli eventi; la scritta bianca o blu scuro, quella che si legge meglio. Il testo va a capo e, se non ci
+ *  sta, rimpicciolisce (fit(), data-stella). */
+function textStar(s, story) {
+  // Più grande della coccarda del corso (252 px contro 210): la scritta deve leggersi bene.
+  const k = (story ? 1.25 : 1) * 1.2, c = newColor(s.cat).c.toUpperCase();
+  return `<div class="stella scritta" style="width:${210 * k}px;height:${210 * k}px">${starShape(k, c, inkColor(c),
+    `<div data-stella style="font-size:${38 * k}px;color:${inkColor(c)}">${escS(s.stella)}</div>`)}</div>`;
+}
+
 /** Le gite del mese, una riga ciascuna: il giorno nel colore della gita, la meta, il corso (`corso`, l'HTML). */
 function monthRows(rows, short, courseItem) {
   return rows.map(([k, d, dest, c]) => {
@@ -688,7 +721,7 @@ function monthRows(rows, short, courseItem) {
 /* Il fondo della K: la foto (o il blu notte), il velo, i piani, logo, tessera e
  * la colonna del testo; l'angolo (e nel giallo anche la finestra) ha la foto in
  * grigi col giallo sopra. `fine`: dove comincia il testo, se non quello della tavola. */
-function bgK({ giallo: yellow, story, foto: picture, pos: pos, zoom, fine }, card, text, enr, courseItem) {
+function bgK({ giallo: yellow, story, foto: picture, pos: pos, zoom, fine }, card, text, enr, stars = "") {
   const greys = picture ? '<div class="grigi"></div><div class="tinta"></div>' : "";
   // Nell'angolo le zone scure della foto si schiariscono: con una foto buia (la cena) il giallo diventava quasi nero.
   const corner = picture ? '<div class="grigi"></div><div class="schiarisci"></div><div class="tinta"></div>' : "";
@@ -702,7 +735,7 @@ function bgK({ giallo: yellow, story, foto: picture, pos: pos, zoom, fine }, car
     ${picture ? `<div class="piano finestra">${dialog}</div>${story ? `<div class="piano finestra fondo">${dialog}</div>` : ""}` : ""}
     <div class="piano ombra"></div>
     ${newLogo()}${card}
-    <div class="col">${text}${enr}</div>${courseItem ? newStar(story) : ""}</div>`;
+    <div class="col">${text}${enr}</div>${stars}</div>`;
 }
 
 /** La tessera del "quando": giorno, numero, mese e l'ora (nella gita la partenza scelta, card_stop, o la prima). Senza data, niente tessera. */
@@ -793,7 +826,8 @@ function postK(s, extra = "") {
     : escS(s.hook) || (trip && !/^gita\b/i.test(dest) ? "Gita a" : "&nbsp;");
   const text = `<div class="testo" data-adatta=".6"><div class="gancio">${hookText}</div>${tit}
     <div class="fatti">${rows.filter(Boolean).map((r) => r.html || `<p>${r}</p>`).join("")}</div></div>`;
-  return bgK({ giallo: C.c === YELLOW, story, foto: s.photo, pos: s.pos, zoom: s.zoom }, cardK(s) + extra, text, enrolments(s.contatti), trip && s.corso);
+  return bgK({ giallo: C.c === YELLOW, story, foto: s.photo, pos: s.pos, zoom: s.zoom }, cardK(s) + extra, text, enrolments(s.contatti),
+    (trip && s.corso ? newStar(story) : "") + (s.stella ? textStar(s, story) : ""));
 }
 
 /** Calendario del mese in K: la tessera con il mese e quante gite, il titolo, una riga per gita (senza foto). */
@@ -805,7 +839,7 @@ function monthK(titleText, rows, month, story = false) {
   const text = `<div class="testo" data-adatta=".6">
     <div class="tit"><div data-righe="2" style="--t:${story ? 120 : 104}px">${escS(titleText)}</div></div>
     <div class="righe">${monthRows(rows, true, '<span class="corso">corso</span>')}</div></div>`;
-  return bgK({ giallo: false, story, foto: null, fine: story ? 690 : 420 }, card, text, enrolments(), false);
+  return bgK({ giallo: false, story, foto: null, fine: story ? 690 : 420 }, card, text, enrolments());
 }
 
 // --- Carosello --------------------------------------------------------------------
