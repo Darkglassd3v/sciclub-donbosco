@@ -15,7 +15,7 @@
     .comandi .field { flex: 1 1 20rem; margin-bottom: 0; }
     .comandi .scarica { display: flex; flex-wrap: wrap; gap: 12px; }
     /* Il file per la mailing list (dal 4/12/2026): viola, un colore che nessun altro pulsante usa, e con la busta,
-     * per non confonderlo con gli Excel blu. Testo bianco: contrasto 9,3:1 sul chiaro, 5,5:1 nel tema scuro. */
+     * per non confonderlo con gli Excel blu. Testo bianco: contrasto 8,7:1 sul chiaro (10,9:1 al passaggio del mouse), 5,6:1 nel tema scuro (4,6:1). */
     .button.is-posta { background: #5B3A8C; border-color: #5B3A8C; color: #fff; gap: 8px; }
     .button.is-posta:hover { background: #4A2E73; border-color: #4A2E73; color: #fff; }
     html[data-tema="scuro"] .button.is-posta { background: #7656B0; border-color: #7656B0; }
@@ -635,15 +635,20 @@
    * scrive agli iscritti di un corso raggiunge anche il genitore del bambino. */
   async function downloadVoxmail() {
     const byEmail = new Map();
+    const invalid = [];
     for (const s of members) {
       const email = (s.email || "").trim().toLowerCase();
       if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) byEmail.set(email, [...(byEmail.get(email) || []), s]);
+      else if (email) invalid.push(fullName(s));
     }
+    // Chi ha un indirizzo scritto male resta fuori dal file: l'avviso lo nomina, così si corregge nella scheda.
+    const warning = invalid.length ? ` Indirizzo email non valido, da correggere nella scheda: ${invalid.join(", ")}.` : "";
+    const done = (n) => (n === 1 ? "Scaricato 1 indirizzo per VOXmail." : `Scaricati ${n} indirizzi per VOXmail.`);
     const rows = [...byEmail].map(([email, people]) => {
       const head = people.find((s) => householdOf.get(s.id)?.key === s.id) || people[0];
       return { email, head, people: [head, ...people.filter((s) => s !== head)] };
     });
-    if (!rows.length) { showToast("Nessun socio della stagione ha un indirizzo email valido.", "is-warning"); return; }
+    if (!rows.length) { showToast("Nessun socio della stagione ha un indirizzo email valido." + warning, "is-warning"); return; }
     const all = (r, value) => [...new Set(r.people.flatMap((s) => value(s) ?? []).filter(Boolean))].join(" + ");
     setLoading(true);
     try {
@@ -656,7 +661,8 @@
         ["Corso", (r) => all(r, courseOf)],
         ["Presciistica", (r) => all(r, (s) => s.preski_label)],
         ["Sci club", (r) => all(r, (s) => s.club?.name)],
-      ], { foglio: "VOXmail", avviso: (n) => (n === 1 ? "Scaricato 1 indirizzo per VOXmail." : `Scaricati ${n} indirizzi per VOXmail.`) });
+      ], { foglio: "VOXmail", avviso: done });
+      if (warning) showToast(done(rows.length) + warning, "is-warning");
     } catch (error) {
       showToast("Errore: " + errorMessage(error), "is-danger");
     } finally {

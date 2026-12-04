@@ -316,7 +316,7 @@ function showToast(message, typeName = "is-success") {
   toast.setAttribute("role", err ? "alert" : "status");
   toast.style.cssText =
     "display:block;position:fixed;top:calc(var(--barra-h, 68px) + 12px);left:50%;" +
-    "transform:translateX(-50%);z-index:90;max-width:min(92vw,520px);text-align:center;" +
+    "transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,520px);text-align:center;" +
     "box-shadow:0 4px 12px rgba(0,0,0,.2);";
   clearTimeout(showToast._timer);
   if (err) {
