@@ -3,7 +3,7 @@
 //   (il file contiene le email). È viola e ha l'icona della busta, per non confonderlo con gli Excel blu.
 // - Sempre tutti i soci della stagione, anche se in pagina c'è una ricerca o il filtro sci club.
 // - Una riga per indirizzo email valido, scritto in minuscolo e senza spazi; niente righe senza email o con un
-//   indirizzo sbagliato.
+//   indirizzo sbagliato. Chi ha un indirizzo sbagliato è nominato nell'avviso, per correggerlo nella scheda.
 // - Una famiglia con lo stesso indirizzo ha una riga sola, col nome del capofamiglia anche se un familiare viene
 //   prima per numero di tessera, e con abbonamenti, corsi e presciistica di tutti, uniti con « + ».
 // - Prima riga con le intestazioni, nessuna riga di titolo sopra (VOXmail legge i nomi delle colonne dalla prima
@@ -72,5 +72,10 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("senzaEmailFuori", !data.some((d) => /non-valida|BIANCHI|ZETA/.test(d.join("|"))), data.map((d) => d.join("|")).join(" ; "));
   test("foglio", SHEET_NAMES[SHEET_NAMES.length - 1] === "VOXmail", SHEET_NAMES.join(","));
   test("nomeFile", /^voxmail-soci-2026-27-\d{4}-\d{2}-\d{2}\.xlsx$/.test(saved[saved.length - 1]?.[1] || ""), saved[saved.length - 1]?.[1]);
+  // Un'email scritta male non sparisce in silenzio: l'avviso dice chi resta fuori, per correggerlo nella scheda.
+  const toast = el("statusToast");
+  test("avvisoEmailSbagliate", Boolean(toast) && toast.classList.contains("is-warning") && toast.textContent
+    === "Scaricati 2 indirizzi per VOXmail. Indirizzo email non valido, da correggere nella scheda: BIANCHI LUCA.",
+    toast ? `${toast.className}: ${toast.textContent}` : "nessun avviso");
   document.title = "RISULTATO " + r.join(" ");
 } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 120)})`; } }, 600));
