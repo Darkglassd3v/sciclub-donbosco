@@ -316,7 +316,7 @@ function showToast(message, typeName = "is-success") {
   toast.setAttribute("role", err ? "alert" : "status");
   toast.style.cssText =
     "display:block;position:fixed;top:calc(var(--barra-h, 68px) + 12px);left:50%;" +
-    "transform:translateX(-50%);z-index:90;max-width:min(92vw,520px);text-align:center;" +
+    "transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,520px);text-align:center;" +
     "box-shadow:0 4px 12px rgba(0,0,0,.2);";
   clearTimeout(showToast._timer);
   if (err) {
@@ -944,10 +944,11 @@ function loadPdf() {
  * `titolo` va nella prima riga, su tutta la larghezza; `gruppi` ([{ nome, colore, colonne }]) mette
  * sopra i nomi delle colonne la riga dei gruppi colorati (readableSheet()); `blocca` ({ righe,
  * colonne }) le tiene ferme mentre si scorre (saveBook()); `foglio` è il nome del foglio; `altri` aggiunge
- * fogli con le stesse colonne ([{ foglio, righe, titolo }]).
+ * fogli con le stesse colonne ([{ foglio, righe, titolo }]); `avviso` ((n) => testo) cambia il messaggio finale
+ * quando le righe non sono soci (per esempio gli indirizzi del file per VOXmail).
  */
 async function downloadExcel(rows, nome, columns, { gruppi: groups = null, blocca: freeze = {}, titolo: title = null, foglio: sheetName = "Soci",
-  altri: others = [] } = {}) {
+  altri: others = [], avviso: notice = null } = {}) {
   if (!rows.length) { showToast("Nessun socio da scaricare."); return; }
   await loadXlsx();
   const sheetOf = (people, sheetTitle) => {
@@ -960,7 +961,7 @@ async function downloadExcel(rows, nome, columns, { gruppi: groups = null, blocc
   // `altri` ([{ foglio, righe, titolo }], dal 26/11/2026): fogli in più con le stesse colonne, per esempio uno per sci club.
   for (const other of others) XLSX.utils.book_append_sheet(book, sheetOf(other.righe, other.titolo), other.foglio.slice(0, 31));
   saveBook(book, `${nome}-${new Date().toISOString().slice(0, 10)}.xlsx`, freeze);
-  showToast(rows.length === 1 ? "Scaricato 1 socio." : `Scaricati ${rows.length} soci.`);
+  showToast(notice ? notice(rows.length) : rows.length === 1 ? "Scaricato 1 socio." : `Scaricati ${rows.length} soci.`);
 }
 
 /**

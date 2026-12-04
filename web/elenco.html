@@ -14,6 +14,12 @@
     .comandi { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
     .comandi .field { flex: 1 1 20rem; margin-bottom: 0; }
     .comandi .scarica { display: flex; flex-wrap: wrap; gap: 12px; }
+    /* Il file per la mailing list (dal 4/12/2026): viola, un colore che nessun altro pulsante usa, e con la busta,
+     * per non confonderlo con gli Excel blu. Testo bianco: contrasto 8,7:1 sul chiaro (10,9:1 al passaggio del mouse), 5,6:1 nel tema scuro (4,6:1). */
+    .button.is-posta { background: #5B3A8C; border-color: #5B3A8C; color: #fff; gap: 8px; }
+    .button.is-posta:hover { background: #4A2E73; border-color: #4A2E73; color: #fff; }
+    html[data-tema="scuro"] .button.is-posta { background: #7656B0; border-color: #7656B0; }
+    html[data-tema="scuro"] .button.is-posta:hover { background: #8466BC; border-color: #8466BC; }
     .unit-card { padding: 0; overflow: hidden; }
     .unit-header { padding: 24px 28px 8px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; }
     .unit-title { font-weight: 600; font-size: 1.35rem; letter-spacing: -.022em; color: var(--testo); }
@@ -152,6 +158,8 @@
       <div class="scarica" id="zonaScarica" hidden>
         <button type="button" class="button is-link" id="btnScaricaTutti">Scarica tutti (Excel completo)</button>
         <button type="button" class="button is-link is-outlined" id="btnScaricaFiltrato">Scarica quello che vedi (Excel)</button>
+        <!-- Il file da importare in VOXmail per la mailing list (docs/VOXMAIL.md): sempre tutta la stagione. -->
+        <button type="button" class="button is-posta" id="btnVoxmail"><svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>File per VOXmail (mailing list)</span></button>
       </div>
     </div>
     <p class="tessere-libere" id="tessereLibere"></p>
@@ -298,6 +306,7 @@
     el("zonaScarica").hidden = !permissions.includes("riepilogo");
     el("btnScaricaTutti").addEventListener("click", () => downloadMembers(false));
     el("btnScaricaFiltrato").addEventListener("click", () => downloadMembers(true));
+    el("btnVoxmail").addEventListener("click", downloadVoxmail);
     el("cercaSoci").addEventListener("input", () => { page = 0; applySearch(); });
     el("filtroClub").addEventListener("change", () => { page = 0; applySearch(); });
     // In fondo all'elenco il cambio pagina riporta all'inizio: la pagina nuova si legge dall'alto.
@@ -613,6 +622,47 @@
         blocca: SUMMARY_FROZEN, titolo: titleOf("", rows), foglio: `Soci ${seasonLabel.replace("/", "-")}`,
         altri: clubs.map((name) => ({ name, people: members.filter((s) => s.club?.name === name) })).filter((c) => c.people.length)
           .map(({ name, people }) => ({ foglio: name, righe: people, titolo: titleOf(name, people) })) });
+    } catch (error) {
+      showToast("Errore: " + errorMessage(error), "is-danger");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /* Il file per la mailing list di VOXmail (dal 4/12/2026, docs/VOXMAIL.md): sempre tutti i soci della stagione, una
+   * riga per indirizzo valido, in minuscolo. VOXmail legge i nomi delle colonne dalla prima riga: niente titolo sopra.
+   * Una famiglia con lo stesso indirizzo ha una riga sola, col nome del capofamiglia e le attività di tutti, così chi
+   * scrive agli iscritti di un corso raggiunge anche il genitore del bambino. */
+  async function downloadVoxmail() {
+    const byEmail = new Map();
+    const invalid = [];
+    for (const s of members) {
+      const email = (s.email || "").trim().toLowerCase();
+      if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) byEmail.set(email, [...(byEmail.get(email) || []), s]);
+      else if (email) invalid.push(fullName(s));
+    }
+    // Chi ha un indirizzo scritto male resta fuori dal file: l'avviso lo nomina, così si corregge nella scheda.
+    const warning = invalid.length ? ` Indirizzo email non valido, da correggere nella scheda: ${invalid.join(", ")}.` : "";
+    const done = (n) => (n === 1 ? "Scaricato 1 indirizzo per VOXmail." : `Scaricati ${n} indirizzi per VOXmail.`);
+    const rows = [...byEmail].map(([email, people]) => {
+      const head = people.find((s) => householdOf.get(s.id)?.key === s.id) || people[0];
+      return { email, head, people: [head, ...people.filter((s) => s !== head)] };
+    });
+    if (!rows.length) { showToast("Nessun socio della stagione ha un indirizzo email valido." + warning, "is-warning"); return; }
+    const all = (r, value) => [...new Set(r.people.flatMap((s) => value(s) ?? []).filter(Boolean))].join(" + ");
+    setLoading(true);
+    try {
+      await downloadExcel(rows, `voxmail-soci-${seasonLabel.replace("/", "-")}`, [
+        ["Email", (r) => r.email],
+        ["Nome", (r) => r.head.first_name],
+        ["Cognome", (r) => r.head.last_name],
+        ["Stagione", () => seasonLabel],
+        ["Abbonamento", (r) => all(r, (s) => s.passes)],
+        ["Corso", (r) => all(r, courseOf)],
+        ["Presciistica", (r) => all(r, (s) => s.preski_label)],
+        ["Sci club", (r) => all(r, (s) => s.club?.name)],
+      ], { foglio: "VOXmail", avviso: done });
+      if (warning) showToast(done(rows.length) + warning, "is-warning");
     } catch (error) {
       showToast("Errore: " + errorMessage(error), "is-danger");
     } finally {

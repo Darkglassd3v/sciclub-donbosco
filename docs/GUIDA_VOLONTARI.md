@@ -104,7 +104,11 @@ completo)** ha tutte le colonne e un foglio a parte per ogni sci club. In fondo 
 (nome e tessera del capofamiglia, uguale per tutta la famiglia; «non tesserato» se quest'anno non lo è), **Ruolo**
 (Capofamiglia o A carico) e **Note**: per vedere una famiglia intera usa il filtro di Excel sulla colonna Nucleo
 familiare. Nell'Excel restano ferme solo le righe
-d'intestazione. Toccando il nome si apre la scheda del socio per modificarla. Chi non vede la voce nel menu
+d'intestazione. Il pulsante viola con la busta, **File per VOXmail (mailing list)**, scarica il file da importare
+in VOXmail per le newsletter: tutti i soci della stagione con un'email, anche se in pagina c'è una ricerca, una riga
+per indirizzo (una famiglia con la stessa email ha una riga sola). Se qualcuno ha l'email scritta male, l'avviso in
+alto lo nomina: correggila nella sua scheda e riscarica il file. Come importarlo è spiegato in `docs/VOXMAIL.md`.
+Toccando il nome si apre la scheda del socio per modificarla. Chi non vede la voce nel menu
 chiede al superadmin di dargli il permesso «Elenco soci» in Gestione › Ruoli e permessi.
 
 Nel **Riepilogo**, in alto, ci sono le cifre di tutti i soci. Subito sotto, i pulsanti grandi **TUTTI**, **DON BOSCO**
