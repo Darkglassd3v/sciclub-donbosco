@@ -201,7 +201,11 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   «Colonne» (pulsanti Su/Giù, annuncio `aria-live`) e ricordati in `localStorage` (`sciclub-elenco-colonne`,
   array ordinato; la colonna del socio è sempre la prima). Il nome porta a `index.html?socio=<id>`
   (`openFromAddress()`, solo un id valido). L'Excel dei soci, prima nel Riepilogo, si scarica da qui, tutto o
-  solo il filtrato, e i pulsanti li vede solo chi ha anche `riepilogo`.
+  solo il filtrato, e i pulsanti li vede solo chi ha anche `riepilogo`. Dalla 3.27.0 accanto c'è il pulsante viola
+  `#btnVoxmail` (`downloadVoxmail()`, `docs/VOXMAIL.md`): sempre tutti i `members` della stagione, raggruppati per
+  email in minuscolo, col capofamiglia da `householdOf` e le attività del nucleo unite con « + »; `downloadExcel()`
+  senza titolo, con l'opzione `avviso` per il messaggio finale. Gli indirizzi scritti male restano fuori e sono
+  nominati in un avviso `is-warning`. Prova: `elenco-voxmail.js`.
 - Pagina Soci: testata con il nome e i pulsanti Scarica (il PDF, `scheda-COGNOME-NOME-TESSERA.pdf`) ed Elimina; quattro
   sezioni (Anagrafica, Tessera, Gite e corsi, Pagamento). Le voci del listino sono righe radio
   grandi, nell'ordine del modulo di carta del tesseramento (`prices.position`), e così i campi:

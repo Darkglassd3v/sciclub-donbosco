@@ -1,7 +1,7 @@
 # Mailing list con VOXmail
 
 Lo Sci Club invia le sue comunicazioni via email con VOXmail (voxmail.it). Questa guida spiega come VOXmail
-organizza i destinatari, come deve essere fatto il file da importare e come prepararlo partendo dal gestionale.
+organizza i destinatari, come deve essere fatto il file da importare e come scaricarlo dal gestionale.
 Le informazioni su VOXmail vengono dal suo manuale ufficiale (fonti in fondo), consultato il 4/12/2026.
 
 ## Come VOXmail organizza i destinatari
@@ -74,20 +74,26 @@ Per scrivere solo a una parte dei soci, per esempio a chi ha l'abbonamento della
 3. Dal menu delle operazioni scegliere «Aggiungi a» e il gruppo, per esempio «Gite della domenica», poi «aggiorna
    selezionati».
 
-## Preparare il file dal gestionale, oggi
+## Preparare il file dal gestionale
 
-Finché non c'è un pulsante dedicato, il file si ottiene dalla pagina **Elenco soci** (serve il permesso del
-Riepilogo):
+Dalla versione 3.27.0 il file si scarica dalla pagina **Elenco soci** con il pulsante viola con la busta, **File per
+VOXmail (mailing list)**, accanto ai due pulsanti Excel. Lo vede solo chi ha il permesso del Riepilogo, perché il
+file contiene gli indirizzi email.
 
-1. «Colonne»: scegliere Email e, se servono, Abbonamento, Corso, Presciistica e Sci club.
-2. «Scarica quello che vedi (Excel)».
-3. Aprire il file e cancellare la **prima riga**, quella del titolo («Soci della stagione …»), così la prima riga
-   diventa quella delle intestazioni.
-4. Ordinare per Email, cancellare le righe senza email e quelle con un indirizzo ripetuto, poi salvare.
+Il file `voxmail-soci-2026-27-AAAA-MM-GG.xlsx` (foglio «VOXmail») è già pronto per l'importazione:
 
-Al 4/12/2026 i soci iscritti alla stagione sono 212: 138 hanno un'email, con 131 indirizzi diversi, perché alcune
-famiglie condividono lo stesso indirizzo. I soci delle stagioni passate (circa 5.500, dal vecchio foglio Google) non
-hanno email registrate.
+- contiene sempre **tutti i soci della stagione**, anche se in pagina c'è una ricerca o il filtro per sci club;
+- la prima riga ha le intestazioni Email, Nome, Cognome, Stagione, Abbonamento, Corso, Presciistica e Sci club,
+  senza righe di titolo sopra;
+- ogni indirizzo compare una volta sola, scritto in minuscolo. Una famiglia che condivide l'indirizzo ha una riga
+  sola, con il nome del capofamiglia e gli abbonamenti, i corsi e la presciistica di tutti, uniti con « + »: chi
+  scrive agli iscritti di un corso raggiunge anche il genitore del bambino;
+- i soci senza email non ci sono. Quelli con un indirizzo scritto male non ci sono e vengono nominati nell'avviso
+  giallo in alto, così si corregge l'indirizzo nella loro scheda e si riscarica il file.
+
+Al 4/12/2026 i soci iscritti alla stagione con un'email sono 142, con 134 indirizzi diversi, perché alcune famiglie
+condividono lo stesso indirizzo; tutti gli indirizzi sono validi. I soci delle stagioni passate (circa 5.500, dal
+vecchio foglio Google) non hanno email registrate.
 
 ## Privacy
 

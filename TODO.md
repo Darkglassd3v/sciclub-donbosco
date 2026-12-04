@@ -17,20 +17,6 @@
 
 ## Richieste nuove
 
-- [ ] **File per VOXmail in Elenco soci (4/12/2026, in corso sul ramo `release/v3.27.0`).** Piano confermato
-  dall'utente: pulsante viola con la busta «File per VOXmail (mailing list)» accanto agli Excel (permesso riepilogo),
-  tutta la stagione, una riga per indirizzo valido, famiglie unite col capofamiglia. Fatto: guida `docs/VOXMAIL.md`,
-  prova rossa `test-browser/elenco-voxmail.js` (4a0119c), codice in `web/elenco.html` e `web/shared.js` (opzione
-  `avviso` di `downloadExcel`), prova verde. Da fare, in ordine:
-  1. esito della suite intera `bash test-browser/esegui.sh` (lanciata prima del compact);
-  2. `/ecc:code-review` del ramo e correzione di ogni rilievo;
-  3. guardare la pagina nel Chrome dell'utente (claude-in-chrome; se l'estensione non si collega, dirlo) a 1280 e a
-     390 px, tema chiaro e scuro;
-  4. `docs/VOXMAIL.md`: sostituire «Preparare il file dal gestionale, oggi» con il pulsante; `docs/GUIDA_VOLONTARI.md`
-     (Elenco soci) e `PROJECT-CONTEXT.md`;
-  5. rilascio v3.27.0 (PR, CI verde, merge senza squash, tag dopo il merge verificato, `versione.json`), poi togliere
-     questa voce.
-
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
 - [ ] **Bot Telegram: volontari da attivare** (pubblicato il 26/11/2026, @sciclubdonboscoasti_bot, `docs/TELEGRAM.md`).
