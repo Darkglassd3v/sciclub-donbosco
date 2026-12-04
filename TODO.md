@@ -17,6 +17,11 @@
 
 ## Richieste nuove
 
+- [ ] **File per VOXmail in Elenco soci (4/12/2026, piano in attesa di conferma).** Guida e procedura manuale di oggi
+  in `docs/VOXMAIL.md`. Proposta: pulsante «File per VOXmail» accanto ai due Excel (stesso permesso del Riepilogo),
+  un indirizzo per riga, prima riga con le intestazioni, colonne Email, Nome, Cognome, Stagione, Abbonamento, Corso,
+  Presciistica, Sci club; poi `/tdd-workflow`, `/ecc:code-review` e rilascio v3.27.0.
+
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
 - [ ] **Bot Telegram: volontari da attivare** (pubblicato il 26/11/2026, @sciclubdonboscoasti_bot, `docs/TELEGRAM.md`).
