@@ -5,6 +5,7 @@
 //   ce l'aveva.
 // - Cambiare il sesso conta come modifica da salvare.
 // - Il salvataggio manda sex «M» o «F», e null se non è scelto; «Nuovo socio» lo svuota.
+// - Il riepilogo prima del salvataggio mostra il sesso dopo la data di nascita, «non scritto» in rosso se manca.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
   const PRICE_LIST = [{ category: "TESSERA", name: "TESSERA ORDINARIA - REALE MUTUA NEVE", price: 40, min_role: "utente" }];
@@ -28,6 +29,8 @@
     document.querySelector("#finestraDomanda [data-si]")?.click();
     await wait(600);
   };
+  const summaryRow = () => [...document.querySelectorAll("#finestraDomanda tr")].map((tr) => tr.textContent.replace(/\s+/g, " ").trim())
+    .find((t) => t.startsWith("Sesso")) || "manca la riga Sesso";
   const chosen = () => document.querySelector("input[name=sessoCF]:checked")?.value || "nessuno";
 
   window.addEventListener("load", () => setTimeout(async () => {
@@ -42,6 +45,8 @@
       document.querySelector("input[name=sessoCF][value=M]").click();
       test("modificata", modified(), "cambiare il sesso non conta come modifica");
       const saving = save();
+      for (let i = 0; i < 30 && !el("finestraDomanda")?.open; i++) await wait(100);
+      test("riepilogo", summaryRow() === "Sesso M", summaryRow());
       await yes();
       await saving;
       test("salvato", written.at(-1)?.sex === "M", JSON.stringify(written.at(-1)?.sex));
@@ -58,6 +63,10 @@
       el("f_data_nascita").value = "1990-02-02";
       [...el("f_tipologia_tessera").querySelectorAll("input")][0].click();
       const emptyOne = save();
+      for (let i = 0; i < 30 && !el("finestraDomanda")?.open; i++) await wait(100);
+      test("riepilogoVuoto", summaryRow() === "Sesso non scritto" && !![...document.querySelectorAll("#finestraDomanda tr")]
+        .find((tr) => tr.textContent.trim().startsWith("Sesso"))?.querySelector("td.manca"),
+        summaryRow());
       await yes();
       await emptyOne;
       test("nonSceltoNull", written.at(-1) && "sex" in written.at(-1) && written.at(-1).sex === null, `${written.length} salvataggi, ultimo ${JSON.stringify(written.at(-1)?.sex)}`);
