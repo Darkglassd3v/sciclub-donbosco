@@ -233,6 +233,8 @@
     // Dalla 3.12: lo sci club affiliato da cui arriva il socio, vuoto per i nostri.
     ["club", "Sci club", (s) => s.club?.name],
     ["presciistica", "Presciistica", (s) => s.preski_label],
+    // Dalla 3.28: il sesso scelto nella scheda del socio (members.sex), M o F.
+    ["sesso", "Sesso", (s) => s.sex],
     ["nascita", "Data di nascita", (s) => dataIt(s.birth_date)],
     ["luogo", "Luogo di nascita", (s) => s.birth_place],
     ["codice", "Codice fiscale", (s) => s.tax_code],
@@ -256,6 +258,7 @@
     ["ANAGRAFICA", "0B6E69", [
       ["Cognome", (s) => s.last_name],
       ["Nome", (s) => s.first_name],
+      ["Sesso", (s) => s.sex],
       ["Data di nascita", (s) => dataIt(s.birth_date)],
       ["Luogo di nascita", (s) => s.birth_place],
       ["Provincia di nascita", (s) => s.birth_province],
@@ -342,7 +345,7 @@
       const [rows, passes, cards, clubRows] = await Promise.all([
         allRows(() => sb
           .from("members")
-          .select("id, last_name, first_name, birth_date, birth_place, birth_province, tax_code, name_key, payer_id, "
+          .select("id, last_name, first_name, sex, birth_date, birth_place, birth_province, tax_code, name_key, payer_id, "
             + "phone, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, notes, "
             + "club:affiliated_clubs(name)")
           .not("enrolled_at", "is", null)
@@ -632,7 +635,8 @@
   /* Il file per la mailing list di VOXmail (dal 4/12/2026, docs/VOXMAIL.md): sempre tutti i soci della stagione, una
    * riga per indirizzo valido, in minuscolo. VOXmail legge i nomi delle colonne dalla prima riga: niente titolo sopra.
    * Una famiglia con lo stesso indirizzo ha una riga sola, col nome del capofamiglia e le attività di tutti, così chi
-   * scrive agli iscritti di un corso raggiunge anche il genitore del bambino. */
+   * scrive agli iscritti di un corso raggiunge anche il genitore del bambino. Dalla 3.28 il sesso (del capofamiglia),
+   * per scrivere «Caro» o «Cara» nelle newsletter. */
   async function downloadVoxmail() {
     const byEmail = new Map();
     const invalid = [];
@@ -656,6 +660,7 @@
         ["Email", (r) => r.email],
         ["Nome", (r) => r.head.first_name],
         ["Cognome", (r) => r.head.last_name],
+        ["Sesso", (r) => r.head.sex],
         ["Stagione", () => seasonLabel],
         ["Abbonamento", (r) => all(r, (s) => s.passes)],
         ["Corso", (r) => all(r, courseOf)],

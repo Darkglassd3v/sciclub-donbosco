@@ -42,6 +42,7 @@ Colonne consigliate per i soci:
 | --- | --- | --- |
 | Email | indirizzo email | obbligatoria |
 | Nome, Cognome | dati contatti | per scrivere «Ciao Mario» nelle newsletter |
+| Sesso | dato contatto | M o F, per scrivere «Caro» o «Cara» |
 | Stagione | dato contatto | per sapere in quale stagione il socio era iscritto |
 | Abbonamento | dato contatto | per scrivere solo a chi ha l'abbonamento del martedì, del sabato o della domenica |
 | Corso, Presciistica | dati contatti | per scrivere solo agli iscritti a un corso o alla presciistica |
@@ -51,8 +52,8 @@ Colonne consigliate per i soci:
 
 La prima volta, una sola volta:
 
-1. In «Impostazioni» › «Dati contatti» creare i campi Nome, Cognome, Stagione, Abbonamento, Corso, Presciistica e
-   Sci club, tutti di tipo testo.
+1. In «Impostazioni» › «Dati contatti» creare i campi Nome, Cognome, Sesso, Stagione, Abbonamento, Corso,
+   Presciistica e Sci club, tutti di tipo testo.
 2. Creare il gruppo della stagione, per esempio «Soci 2026/27».
 
 A ogni aggiornamento della lista:
@@ -83,11 +84,12 @@ file contiene gli indirizzi email.
 Il file `voxmail-soci-2026-27-AAAA-MM-GG.xlsx` (foglio «VOXmail») è già pronto per l'importazione:
 
 - contiene sempre **tutti i soci della stagione**, anche se in pagina c'è una ricerca o il filtro per sci club;
-- la prima riga ha le intestazioni Email, Nome, Cognome, Stagione, Abbonamento, Corso, Presciistica e Sci club,
-  senza righe di titolo sopra;
+- la prima riga ha le intestazioni Email, Nome, Cognome, Sesso, Stagione, Abbonamento, Corso, Presciistica e Sci
+  club, senza righe di titolo sopra;
 - ogni indirizzo compare una volta sola, scritto in minuscolo. Una famiglia che condivide l'indirizzo ha una riga
-  sola, con il nome del capofamiglia e gli abbonamenti, i corsi e la presciistica di tutti, uniti con « + »: chi
-  scrive agli iscritti di un corso raggiunge anche il genitore del bambino;
+  sola, con il nome e il sesso del capofamiglia e gli abbonamenti, i corsi e la presciistica di tutti, uniti con
+  « + »: chi scrive agli iscritti di un corso raggiunge anche il genitore del bambino;
+- il Sesso (dalla versione 3.28.0) è M o F, quello scelto nella scheda del socio; vuoto se non è scelto;
 - i soci senza email non ci sono. Quelli con un indirizzo scritto male non ci sono e vengono nominati nell'avviso
   giallo in alto, così si corregge l'indirizzo nella loro scheda e si riscarica il file.
 

@@ -7,8 +7,10 @@
 // - Una famiglia con lo stesso indirizzo ha una riga sola, col nome del capofamiglia anche se un familiare viene
 //   prima per numero di tessera, e con abbonamenti, corsi e presciistica di tutti, uniti con « + ».
 // - Prima riga con le intestazioni, nessuna riga di titolo sopra (VOXmail legge i nomi delle colonne dalla prima
-//   riga): Email, Nome, Cognome, Stagione, Abbonamento, Corso, Presciistica, Sci club. Foglio «VOXmail», file
+//   riga): Email, Nome, Cognome, Sesso, Stagione, Abbonamento, Corso, Presciistica, Sci club. Foglio «VOXmail», file
 //   voxmail-soci-2026-27-AAAA-MM-GG.xlsx.
+// - Dalla 3.28 la colonna Sesso (M o F, quello del capofamiglia nelle famiglie, vuota se non è scelto nella scheda),
+//   per scrivere «Caro» o «Cara» nelle newsletter.
 const SHEETS = [];
 const letters = (c) => String.fromCharCode(65 + c);
 window.XLSX = { utils: {
@@ -26,15 +28,15 @@ FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
 FAKE.risposta = (t, r) => {
   if (t === "members") return [
     { id: "a", last_name: "ROSSI", first_name: "ANNA", card_number: "10", card_type: "ORDINARIA", course_type: "CORSO SCI ADULTI",
-      course_day: "SABATO", email: " Anna@Example.it ", club: { name: "SCI CLUB MONCALVO" } },
+      course_day: "SABATO", email: " Anna@Example.it ", club: { name: "SCI CLUB MONCALVO" }, sex: "F" },
     { id: "b", last_name: "BIANCHI", first_name: "LUCA", card_number: "2", card_type: "ORDINARIA", email: "non-valida" },
     { id: "c", last_name: "VERDI", first_name: "ELIA", card_number: "100", card_type: "ORDINARIA", course_type: "CORSO SCI BABY",
-      course_day: null, email: "verdi@example.it" },
+      course_day: null, email: "verdi@example.it", sex: "M" },
     { id: "d", last_name: "ZETA", first_name: "ZOE", card_number: "50", card_type: "ORDINARIA", email: null },
     // Familiare di VERDI con lo stesso indirizzo (scritto diverso) e un numero di tessera più basso del capofamiglia.
     { id: "e", last_name: "ALFA", first_name: "ALDO", card_number: "1", card_type: null, member_insurance: "BASE", payer_id: "c",
       course_type: "CORSO SNOWBOARD", course_day: "DOMENICA", preski_type: "CORSO PRESCIISTICA",
-      preski_label: "CORSO PRESCIISTICA + REALE MUTUA NEVE", email: "VERDI@example.it" },
+      preski_label: "CORSO PRESCIISTICA + REALE MUTUA NEVE", email: "VERDI@example.it", sex: "F" },
   ];
   if (t === "prices") return [{ name: "TESSERA ORDINARIA - REALE MUTUA NEVE", price: 20, insurance: "BASE", min_role: "utente" }];
   if (t === "affiliated_clubs") return [{ name: "SCI CLUB MONCALVO" }];
@@ -62,12 +64,12 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   await new Promise((ok) => setTimeout(ok, 300));
   const [rows = []] = SHEETS[SHEETS.length - 1] || [];
   const [head = [], ...data] = rows;
-  test("intestazioni", head.join("|") === "Email|Nome|Cognome|Stagione|Abbonamento|Corso|Presciistica|Sci club", head.join("|") || "nessun foglio");
+  test("intestazioni", head.join("|") === "Email|Nome|Cognome|Sesso|Stagione|Abbonamento|Corso|Presciistica|Sci club", head.join("|") || "nessun foglio");
   test("righe", data.length === 2, `${data.length} righe: ${data.map((d) => d[0]).join(", ")}`);
   const row = (email) => data.find((d) => d[0] === email) || [];
-  test("rossi", row("anna@example.it").join("|") === "anna@example.it|ANNA|ROSSI|2026/27|10 VIAGGI SABATO + 5 VIAGGI DOMENICA|CORSO SCI ADULTI (SABATO)||SCI CLUB MONCALVO",
+  test("rossi", row("anna@example.it").join("|") === "anna@example.it|ANNA|ROSSI|F|2026/27|10 VIAGGI SABATO + 5 VIAGGI DOMENICA|CORSO SCI ADULTI (SABATO)||SCI CLUB MONCALVO",
     row("anna@example.it").join("|") || "riga di anna@example.it mancante");
-  test("famiglia", row("verdi@example.it").join("|") === "verdi@example.it|ELIA|VERDI|2026/27|STAGIONALE + 5 VIAGGI MARTEDI"
+  test("famiglia", row("verdi@example.it").join("|") === "verdi@example.it|ELIA|VERDI|M|2026/27|STAGIONALE + 5 VIAGGI MARTEDI"
     + "|CORSO SCI BABY + CORSO SNOWBOARD (DOMENICA)|CORSO PRESCIISTICA + REALE MUTUA NEVE|", row("verdi@example.it").join("|") || "riga della famiglia VERDI mancante");
   test("senzaEmailFuori", !data.some((d) => /non-valida|BIANCHI|ZETA/.test(d.join("|"))), data.map((d) => d.join("|")).join(" ; "));
   test("foglio", SHEET_NAMES[SHEET_NAMES.length - 1] === "VOXmail", SHEET_NAMES.join(","));

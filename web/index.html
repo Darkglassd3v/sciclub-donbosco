@@ -279,9 +279,10 @@
         <div id="avvisoCF" class="avviso-cf" role="status" hidden></div>
       </div>
       <div class="column is-4"><label class="label" for="f_data_nascita">Data di nascita</label><input class="input" type="date" id="f_data_nascita"></div>
-      <!-- Il sesso serve solo al codice fiscale (proporlo, o rifarne la data illeggibile): non si salva. -->
+      <!-- Dalla 3.28 il sesso si salva (members.sex) e si sceglie a mano, senza ricavarlo dal codice fiscale: serve
+           anche al codice fiscale (proporlo, o accorgersi che quello scritto non torna con la scheda). -->
       <div class="column is-4">
-        <span class="label" id="l_sesso">Sesso <small>(per proporre o correggere il codice fiscale)</small></span>
+        <span class="label" id="l_sesso">Sesso <small>(serve anche per il codice fiscale)</small></span>
         <div class="sesso" role="radiogroup" aria-labelledby="l_sesso">
           <label class="scelta"><input type="radio" name="sessoCF" value="M"><span>M</span></label>
           <label class="scelta"><input type="radio" name="sessoCF" value="F"><span>F</span></label>
@@ -877,7 +878,7 @@
     showTaxCodeNotice(el("avvisoCF"), field, outcome, checkDuplicates);
   }
 
-  /** I dati della scheda per il codice fiscale. Il sesso lo indica chi compila e non si salva. */
+  /** I dati della scheda per il codice fiscale. Il sesso è quello scelto nella scheda (members.sex). */
   function taxCodeData() {
     return {
       cognome: el("f_cognome").value,
@@ -1277,8 +1278,7 @@
    * dopo l'apertura e non l'ha scritto nessuno.
    */
   function signature() {
-    // Il sesso (bottoni M/F) non si salva: serve solo alla proposta del codice fiscale.
-    const fields = [...el("memberForm").elements].filter((c) => c.name !== "sessoCF").map((c) =>
+    const fields = [...el("memberForm").elements].map((c) =>
       c.type === "radio" || c.type === "checkbox" ? c.checked
         : c.id === "f_numero_tessera" && c.value === proposedNumber ? "" : c.value);
     return JSON.stringify([fields, newPasses.length, [...passesToRemove]]);
@@ -1677,8 +1677,8 @@
       el("zonaTogli").hidden = !(member.enrolled_at && access.permissions.includes("gestione"));
       restoreRemove();
 
-      // Il sesso non si salva: aperto un altro socio, non deve restare quello di prima.
-      document.querySelectorAll("input[name=sessoCF]").forEach((r) => { r.checked = false; });
+      // Il sesso salvato; senza, nessuno dei due bottoni (non resta quello del socio aperto prima).
+      document.querySelectorAll("input[name=sessoCF]").forEach((r) => { r.checked = r.value === member.sex; });
       checkTaxCode();
       proposedNumber = null;
       el("notaTessera").hidden = true;
@@ -1982,6 +1982,8 @@
       ["Codice fiscale", el("f_codice_fiscale").value.trim().toUpperCase()],
       ["Luogo di nascita", birthPlace(el("f_luogo_nascita").value, el("f_provincia_nascita").value)],
       ["Data di nascita", el("f_data_nascita").value ? dataIt(el("f_data_nascita").value) : ""],
+      // Dalla 3.28 si salva: non scelto si legge «non scritto» in rosso, come gli altri dati che mancano.
+      ["Sesso", document.querySelector("input[name=sessoCF]:checked")?.value || ""],
       // Solo se scelto (dalla 3.12): vuoto è un socio nostro, non un dato mancante.
       ...(el("f_club").value ? [["Sci club di provenienza", el("f_club").selectedOptions[0].textContent]] : []),
       // Solo se scritta: la leggono tutti i volontari, chi salva la ricontrolla.
@@ -2018,6 +2020,7 @@
       birth_province: el("f_provincia_nascita").value.trim().toUpperCase() || null,
       tax_code: el("f_codice_fiscale").value.trim().toUpperCase() || null,
       birth_date: el("f_data_nascita").value || null,
+      sex: document.querySelector("input[name=sessoCF]:checked")?.value || null,
       address: el("f_indirizzo").value.trim().toUpperCase() || null,
       city: el("f_citta").value.trim().toUpperCase() || null,
       province: el("f_provincia").value.trim().toUpperCase() || null,
