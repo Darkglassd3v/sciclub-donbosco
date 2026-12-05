@@ -1,8 +1,10 @@
 <!doctype html>
 <!-- Reel della gita del 1° dicembre 2026 a Cervinia (storia A, «La giornata»; vedi SPEC.md): 24 s, 1080×1920, muto.
      Ordine deciso dall'utente il 3/12: due paesaggi (panorama col titolo, funivia), lo sciatore che saluta in pista,
-     due paesaggi (il sole sulle creste, le ombre della seggiovia), la prima foto di tutti insieme, un paesaggio (la
-     seggiovia), le ultime foto di gruppo col ringraziamento e il finale «Seguici». Riprese e paesaggi si uniscono con
+     due paesaggi (il sole sulle creste, le ombre della seggiovia), la prima foto di tutti insieme, un paesaggio (le
+     Alpi dalla funivia), le ultime foto di gruppo col ringraziamento e il finale «Seguici». Dal 6/12 la funivia e
+     le Alpi sono la ripresa in 4K del Pixel (funivia-pxl.mp4), all'inizio e alla fine, al posto delle due riprese
+     WhatsApp meno belle (i cavi nel panorama e la seggiovia sulle piste). Riprese e paesaggi si uniscono con
      dissolvenze di 0,4 s; le foto di gruppo entrano col lampo di uno scatto.
      Foto e video sono in assets/media/, fuori da git: li prepara prepara-media.sh. -->
 <html lang="it">
@@ -24,9 +26,9 @@
       <div class="scena" id="apertura" style="z-index: 1" data-composition-id="apertura" data-composition-src="compositions/apertura.html"
         data-start="0" data-duration="2.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
 
-      <!-- La funivia è nel panorama da 6 s: i cavi e la cabina attraversano il cielo. -->
-      <video id="funivia" class="clip ripresa" src="assets/media/panorama.mp4" muted playsinline
-        data-start="2.5" data-duration="2.4" data-media-start="6" data-track-index="1" style="z-index: 2"></video>
+      <!-- La funivia, inizio della ripresa del Pixel: il sole, i cavi e il bordo della cabina sopra le Alpi. -->
+      <video id="funivia" class="clip ripresa" src="assets/media/funivia-pxl.mp4" muted playsinline
+        data-start="2.5" data-duration="2.4" data-media-start="0" data-track-index="1" style="z-index: 2"></video>
       <!-- Lo sciatore che saluta: il gruppo in pista sotto il Cervino, uno alza le braccia. -->
       <video id="gruppo-pista" class="clip ripresa" src="assets/media/gruppo-pista.mp4" muted playsinline
         data-start="4.5" data-duration="2.9" data-media-start="4.5" data-track-index="1" style="z-index: 3"></video>
@@ -37,8 +39,9 @@
 
       <div class="scena" id="insieme" style="z-index: 6" data-composition-id="insieme" data-composition-src="compositions/insieme.html"
         data-start="11" data-duration="1.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <video id="seggiovia" class="clip ripresa" src="assets/media/seggiovia.mp4" muted playsinline
-        data-start="12.5" data-duration="2" data-media-start="0" data-track-index="1" style="z-index: 7"></video>
+      <!-- Le Alpi, fine della ripresa del Pixel: il panorama ampio con i cavi che scendono. -->
+      <video id="alpi" class="clip ripresa" src="assets/media/funivia-pxl.mp4" muted playsinline
+        data-start="12.5" data-duration="2" data-media-start="9" data-track-index="1" style="z-index: 7"></video>
 
       <div class="scena" id="gruppo" style="z-index: 8" data-composition-id="gruppo" data-composition-src="compositions/gruppo.html"
         data-start="14.5" data-duration="4.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
@@ -51,7 +54,7 @@
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
       const dissolvenze = [["#funivia", 2.5, 0.4], ["#gruppo-pista", 4.5, 0.4], ["#sole", 7, 0.4],
-        ["#seggiovia-ombra", 8.5, 0.4], ["#seggiovia", 12.5, 0.4], ["#f05-seguici", 19, 0.5]];
+        ["#seggiovia-ombra", 8.5, 0.4], ["#alpi", 12.5, 0.4], ["#f05-seguici", 19, 0.5]];
       dissolvenze.forEach(([sel, at, dur]) =>
         tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.inOut" }, at));
       window.__timelines["main"] = tl;

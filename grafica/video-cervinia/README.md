@@ -17,7 +17,8 @@ bash prepara-media.sh
 ```
 
 Lo script porta le riprese a 1080 × 1920 a 30 fotogrammi al secondo, senza audio, e le foto 3:4 a tutta larghezza
-con il cielo prolungato in alto.
+con il cielo prolungato in alto. La ripresa dalla funivia fatta col Pixel (`PXL_20261201_114237080.mp4`, 4K HDR)
+viene convertita in SDR, così i colori sono gli stessi dei video WhatsApp.
 
 ## Comandi
 
