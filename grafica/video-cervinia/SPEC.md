@@ -37,8 +37,8 @@ ORDINE (deciso dall'utente il 3/12): due paesaggi, lo sciatore che saluta, due p
 SHOTS:
   0,0-2,9   apertura: panorama.mp4 da 0 s. La camera si allarga e scopre il Cervino. Si legge
             «CERVINIA» dal fotogramma 0 (è la copertina) e «1 DICEMBRE 2026» dal 0,2 s.
-  2,5-4,9   panorama.mp4 da 6 s, in dissolvenza: i cavi della funivia e la cabina attraversano il
-            cielo. Niente testo.
+  2,5-4,9   funivia-pxl.mp4 da 0 s, in dissolvenza: dalla cabina della funivia, il sole, i cavi e le
+            Alpi innevate. Niente testo. (Dal 6/12 la ripresa del Pixel, al posto del panorama da 6 s.)
   4,5-7,4   gruppo-pista.mp4 da 4,5 s, in dissolvenza: il gruppo in pista sotto il Cervino, lo
             sciatore che alza le braccia e saluta.
   7,0-8,9   sole.jpg (paesaggio tagliato in 9:16), in dissolvenza; la camera si allarga piano
@@ -46,7 +46,8 @@ SHOTS:
   8,5-11,0  seggiovia-ombra.mp4 da 3,2 s, in dissolvenza: le ombre delle seggiole sulla neve, poi
             una seggiola passa vicina.
   11,0-12,9 gruppo-1: la prima foto di tutti insieme, entra con lo scatto; spinta lenta.
-  12,5-14,5 seggiovia.mp4 da 0 s, in dissolvenza: le seggiole arrivano verso di noi.
+  12,5-14,5 funivia-pxl.mp4 da 9 s, in dissolvenza: le Alpi dall'alto, con i cavi che scendono.
+            (Dal 6/12 la fine della ripresa del Pixel, al posto della seggiovia sulle piste.)
   14,5-19,4 gruppo-2, gruppo-3 ogni 0,5 s in dissolvenza, poi gruppo-4 fermo; entra con lo scatto.
             «GRAZIE A TUTTI!» entra a 15,5 s nel cielo sopra il gruppo e resta da solo 3,5 s, fino
             alla dissolvenza verso il finale.
@@ -59,9 +60,9 @@ BANNED:  il fondo scuro con piccoli elementi nel mezzo; bagliori, particelle, gr
          o sopra i 168 px (fasce coperte da Instagram); lo specchio della neve visibile sopra i
          1800 px.
 QA:      0,7 s (copertina: titolo e data leggibili e staccati, la cima del Cervino non coperta);
-         2,7 s (dissolvenza verso la funivia); 6,0 s (lo sciatore saluta); 7,2 s e 8,7 s
+         2,7 s (dissolvenza verso la funivia del Pixel); 6,0 s (lo sciatore saluta); 7,2 s e 8,7 s
          (dissolvenze del sole); 11,03 s (lampo della prima foto di gruppo); 12,7 s (dissolvenza
-         verso la seggiovia); 14,53 s (lampo); 16,5 s (ringraziamento leggibile, nessuno coperto);
+         verso le Alpi del Pixel); 14,53 s (lampo); 16,5 s (ringraziamento leggibile, nessuno coperto);
          19,25 s (dissolvenza verso il finale); 23,8 s (finale completo, nessun testo fuori dalla
          fascia leggibile).
 ```
