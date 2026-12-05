@@ -3103,6 +3103,16 @@ do $$ begin
   exception when check_violation then null;
   end;
 end $$;
+-- 3.28, security review: la nota del socio ha nel database lo stesso limite della scheda (500 caratteri), perché
+-- dalla 3.24 la leggono tutti i volontari in Cerca socio e nel pannello gite.
+do $$ begin
+  update public.members set notes = repeat('a', 500) where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
+  begin
+    update public.members set notes = repeat('a', 501) where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
+    raise exception 'ASSERZIONE: la tabella accetta una nota di 501 caratteri';
+  exception when check_violation then null;
+  end;
+end $$;
 delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
 FINE
 
