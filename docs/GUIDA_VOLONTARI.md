@@ -34,7 +34,8 @@ alto, così puoi continuare a scrivere.
    nuovo**. Se avevi aperto un altro socio, premi **Chiudi scheda** accanto al
    suo nome.
 3. Scrivi almeno **Cognome** e **Nome**; il **telefono** è facoltativo. Il **codice fiscale** serve
-   per l'assicurazione: senza, il socio non è assicurato. Se scrivi città di
+   per l'assicurazione: senza, il socio non è assicurato. Premi sempre **M** o **F**: il sesso si salva nella
+   scheda e serve anche al controllo del codice fiscale. Se scrivi città di
    nascita, data di nascita e premi **M** o **F**, il modulo propone il codice:
    controllalo sulla tessera sanitaria e premi **Usa il codice proposto**. Per
    una città da cui non è mai arrivato nessun socio non lo propone: scrivilo a
@@ -102,11 +103,13 @@ sempre il socio. La colonna **Sci club** dice chi arriva dallo Sci Club Moncalvo
 scarica i soci mostrati, con numero di tessera, cognome, nome e solo le colonne scelte; **Scarica tutti (Excel
 completo)** ha tutte le colonne e un foglio a parte per ogni sci club. In fondo ci sono anche **Nucleo familiare**
 (nome e tessera del capofamiglia, uguale per tutta la famiglia; «non tesserato» se quest'anno non lo è), **Ruolo**
-(Capofamiglia o A carico) e **Note**: per vedere una famiglia intera usa il filtro di Excel sulla colonna Nucleo
+(Capofamiglia o A carico) e **Note**; dopo il nome c'è il **Sesso** (M o F), che si può scegliere anche fra le
+**Colonne**. Per vedere una famiglia intera usa il filtro di Excel sulla colonna Nucleo
 familiare. Nell'Excel restano ferme solo le righe
 d'intestazione. Il pulsante viola con la busta, **File per VOXmail (mailing list)**, scarica il file da importare
 in VOXmail per le newsletter: tutti i soci della stagione con un'email, anche se in pagina c'è una ricerca, una riga
-per indirizzo (una famiglia con la stessa email ha una riga sola). Se qualcuno ha l'email scritta male, l'avviso in
+per indirizzo (una famiglia con la stessa email ha una riga sola), con il sesso per scrivere «Caro» o «Cara».
+Se qualcuno ha l'email scritta male, l'avviso in
 alto lo nomina: correggila nella sua scheda e riscarica il file. Come importarlo è spiegato in `docs/VOXMAIL.md`.
 Toccando il nome si apre la scheda del socio per modificarla. Chi non vede la voce nel menu
 chiede al superadmin di dargli il permesso «Elenco soci» in Gestione › Ruoli e permessi.
@@ -197,7 +200,9 @@ ordine (tessera dal più alto, cognome, da pagare dal più alto); la scelta rest
 ## Se il codice fiscale è sbagliato
 
 Il modulo lo dice e propone quello giusto: controlla con il socio e premi
-**Usa il codice proposto**.
+**Usa il codice proposto**. Per proporlo gli serve il sesso: se nella scheda non è scelto, premi **M** o **F**.
+Dal 5/12/2026 il sesso dei soci con un codice fiscale giusto è già scritto; per quelli con un codice scritto
+male, o con una data di nascita che non torna, va scelto a mano aprendo la scheda.
 
 ## Se qualcosa non va
 

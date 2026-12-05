@@ -205,7 +205,16 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   `#btnVoxmail` (`downloadVoxmail()`, `docs/VOXMAIL.md`): sempre tutti i `members` della stagione, raggruppati per
   email in minuscolo, col capofamiglia da `householdOf` e le attività del nucleo unite con « + »; `downloadExcel()`
   senza titolo, con l'opzione `avviso` per il messaggio finale. Gli indirizzi scritti male restano fuori e sono
-  nominati in un avviso `is-warning`. Prova: `elenco-voxmail.js`.
+  nominati in un avviso `is-warning`. Prova: `elenco-voxmail.js`. Dalla 3.28.0 il file ha anche la colonna
+  Sesso (`members.sex` del capofamiglia), l'Excel completo la colonna Sesso dopo Nome e le colonne a scelta la
+  voce «Sesso» (`elenco-sesso.js`).
+- Sesso del socio (dalla 3.28.0): `members.sex`, `'M'`, `'F'` o null (vincolo `members_sex_valid`). Sono i bottoni
+  M/F della scheda (`input[name=sessoCF]`), scelti a mano e mai ricavati dal codice fiscale da un trigger: un sesso
+  scelto a parte permette a `taxCodeOutcome()` di accorgersi di un codice sbagliato e a `computeTaxCode()` di
+  proporre quello giusto. Il 5/12/2026 una migrazione una tantum (`supabase/migration/2026-12-05-sesso.sql`, fuori
+  da git) l'ha scritto dal codice fiscale per tutti i soci, archivio compreso, solo dove il codice era scritto bene e
+  la sua data tornava con `birth_date`, con i trigger di `members` spenti (niente `updated_at` nuovo). Prova:
+  `scheda-sesso.js`.
 - Pagina Soci: testata con il nome e i pulsanti Scarica (il PDF, `scheda-COGNOME-NOME-TESSERA.pdf`) ed Elimina; quattro
   sezioni (Anagrafica, Tessera, Gite e corsi, Pagamento). Le voci del listino sono righe radio
   grandi, nell'ordine del modulo di carta del tesseramento (`prices.position`), e così i campi:
