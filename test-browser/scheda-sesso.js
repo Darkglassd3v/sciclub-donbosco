@@ -22,7 +22,12 @@
     return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const yes = async () => { await wait(300); document.querySelector("#finestraDomanda [data-si]")?.click(); await wait(600); };
+  // La conferma del salvataggio arriva dopo le letture della scheda: si aspetta che sia aperta, poi «Salva».
+  const yes = async () => {
+    for (let i = 0; i < 30 && !el("finestraDomanda")?.open; i++) await wait(100);
+    document.querySelector("#finestraDomanda [data-si]")?.click();
+    await wait(600);
+  };
   const chosen = () => document.querySelector("input[name=sessoCF]:checked")?.value || "nessuno";
 
   window.addEventListener("load", () => setTimeout(async () => {
@@ -47,13 +52,15 @@
 
       resetForm();
       test("nuovoVuoto", chosen() === "nessuno", chosen());
+      // Il numero di tessera proposto arriva dopo «Nuovo socio»: arrivato durante la conferma, la farebbe ripetere.
+      await wait(400);
       el("f_cognome").value = "BIANCHI"; el("f_nome").value = "LUCA"; el("f_telefono").value = "333";
       el("f_data_nascita").value = "1990-02-02";
       [...el("f_tipologia_tessera").querySelectorAll("input")][0].click();
       const emptyOne = save();
       await yes();
       await emptyOne;
-      test("nonSceltoNull", written.at(-1) && "sex" in written.at(-1) && written.at(-1).sex === null, JSON.stringify(written.at(-1)?.sex));
+      test("nonSceltoNull", written.at(-1) && "sex" in written.at(-1) && written.at(-1).sex === null, `${written.length} salvataggi, ultimo ${JSON.stringify(written.at(-1)?.sex)}`);
     } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
   }, 500));

@@ -182,6 +182,12 @@ alter table public.members drop constraint if exists members_course_day_valid;
 alter table public.members add constraint members_course_day_valid
   check (course_day in ('SABATO', 'DOMENICA'));
 
+-- Dalla 3.28 il sesso del socio, scelto a mano nella scheda: M, F o vuoto se non si sa. Non si ricava dal codice
+-- fiscale: scelto a parte, permette alla scheda di accorgersi di un codice sbagliato e di proporre quello giusto.
+alter table public.members add column if not exists sex             text;
+alter table public.members drop constraint if exists members_sex_valid;
+alter table public.members add constraint members_sex_valid check (sex in ('M', 'F'));
+
 comment on column public.members.balance is 'Colonna generata: sempre total - paid. Non scrivibile.';
 comment on column public.members.payer_id is 'Capofamiglia che paga per questo socio. NULL = socio indipendente.';
 comment on column public.members.legacy_id is 'ID della riga nel Google Sheet 1.x (colonna 24). Solo tracciabilità.';
