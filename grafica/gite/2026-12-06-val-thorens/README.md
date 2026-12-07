@@ -1,6 +1,6 @@
 # Reel della gita del 6 dicembre 2026 a Val Thorens (bozza)
 
-Reel per Instagram e Facebook, 1080 × 1920, 20,5 s, 30 fotogrammi al secondo, muto: la musica si sceglie in Instagram
+Reel per Instagram e Facebook, 1080 × 1920, 21 s, 30 fotogrammi al secondo, muto: la musica si sceglie in Instagram
 al momento della pubblicazione. È costruito con HyperFrames, con le stesse scene e le stesse regole di stile del Reel di
 Cervinia (`../2026-12-01-cervinia`). Ordine, tempi e passaggi sono in `SPEC.md`; i controlli fatti e i punti deboli in
 `REVIEW.md`.
@@ -19,7 +19,7 @@ bash prepara-media.sh
 ```
 
 Lo script converte la ripresa del Pixel da HDR a SDR (stessi colori del Reel di Cervinia), porta le foto di gruppo
-3:4 a tutta larghezza con il cielo prolungato in alto e il selfie a 1920 px di altezza, senza tagli.
+3:4 a tutta larghezza con il cielo prolungato in alto e il selfie, orizzontale, a 1920 px di altezza senza deformarlo.
 
 ## Comandi
 

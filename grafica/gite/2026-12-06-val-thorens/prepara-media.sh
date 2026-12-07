@@ -7,6 +7,8 @@
 #   dalla pista, il rifugio sulla cresta e la discesa dietro al gruppo. La copia «~2» è solo i suoi primi 10 s.
 # - Foto di gruppo (1200×1600, 3:4): portate a 1080×1440 senza tagliare nessuno ai lati. Sopra, 360 px di cielo prolungando la
 #   prima riga della foto; sotto, 120 px specchiati, coperti dai pulsanti di Instagram.
+# - Selfie (1600×1200, orizzontale 4:3): portato a 1920 px di altezza, quindi 2560 di larghezza, senza deformarlo;
+#   nel video la camera lo scorre da sinistra a destra.
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
@@ -24,6 +26,5 @@ foto() { # originale, nome
 foto "16.43.35" gruppo-1
 foto "16.43.50" gruppo-3
 foto "16.43.56" gruppo-6
-# Il selfie: portato a 1920 px di altezza senza tagli (1440 di larghezza); nel video la camera lo scorre.
-ffmpeg -nostdin -v error -y -i "$SRC/WhatsApp Image 2026-12-06 at 16.43.59.jpeg" -vf "scale=1440:1920:flags=lanczos" -q:v 2 "$OUT/selfie.jpg"
+ffmpeg -nostdin -v error -y -i "$SRC/WhatsApp Image 2026-12-06 at 16.43.59.jpeg" -vf "scale=-2:1920:flags=lanczos" -q:v 2 "$OUT/selfie.jpg"
 ls -1 "$OUT" | wc -l
