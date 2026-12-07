@@ -4,12 +4,12 @@
 # fuori da git perché ritraggono i soci. Prima di trattare una foto si guardano le sue dimensioni: arrivano verticali
 # 3:4, orizzontali 4:3 e verticali 9:16.
 # - Ripresa del Pixel (PXL_…, 4K verticale, HDR HLG in BT.2020 a 10 bit): convertita in SDR BT.709 con il
-#   tonemapping mobius, come a Cervinia, e ridotta a 1080×1920, 30 fps, senza audio. Nel video ne resta solo la
-#   discesa dietro al gruppo.
+#   tonemapping mobius, come a Cervinia, e ridotta a 1080×1920, 30 fps, senza audio. Nel video ne restano due
+#   tratti: l'inizio (il rifugio e l'orizzonte) e la discesa dietro al gruppo.
 # - Paesaggi verticali 3:4 (1536×2048, senza persone in primo piano): portati a 1920 px di altezza e tagliati ai lati
 #   a 1080 px, dal punto indicato. Il paesaggio verticale 9:16 (1152×2048) è solo ridotto.
-# - Paesaggi orizzontali 4:3 (2048×1536) e selfie (1600×1200): portati a 1920 px di altezza senza deformarli; nel
-#   video la camera li scorre di lato.
+# - Paesaggi orizzontali 4:3 (2048×1536): portati a 1920 px di altezza senza deformarli; nel video la camera li
+#   scorre di lato.
 # - Foto di gruppo (1200×1600, 3:4): portata a 1080×1440 senza tagliare nessuno ai lati. Sopra, 360 px di cielo
 #   prolungando la prima riga della foto; sotto, 120 px specchiati, coperti dai pulsanti di Instagram.
 set -euo pipefail
@@ -32,7 +32,6 @@ verticale "2026-12-07 at 16.25.15" vetta 300
 ffmpeg -nostdin -v error -y -i "$SRC/WhatsApp Image 2026-12-07 at 16.25.16.jpeg" -vf "scale=1080:1920:flags=lanczos" -q:v 2 "$OUT/seggiovia.jpg"
 alta "2026-12-07 at 16.25.16 (2)" panorama
 alta "2026-12-07 at 16.25.16 (1)" creste
-alta "2026-12-06 at 16.43.59" selfie
 ffmpeg -nostdin -v error -y -i "$SRC/WhatsApp Image 2026-12-06 at 16.43.56.jpeg" \
   -vf "scale=1080:1440:flags=lanczos,pad=1080:1920:0:360,fillborders=top=360:mode=smear,fillborders=bottom=120:mode=mirror" \
   -q:v 2 "$OUT/gruppo.jpg"
