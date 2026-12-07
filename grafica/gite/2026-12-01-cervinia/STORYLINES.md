@@ -1,6 +1,6 @@
 # Reel della gita del 1° dicembre 2026 a Cervinia: tre storie possibili
 
-Materiale disponibile nella cartella `1-12-26-cervinia/` (copiato in `assets/` solo dopo la scelta):
+Materiale disponibile nella cartella `originali/` (copiato in `assets/` solo dopo la scelta):
 
 - **10 foto** verticali, 1200×1600: un panorama col Cervino, il sole sulla pista, la foto di gruppo col Cervino
   (4 scatti quasi uguali, con pose diverse) e lo sciatore in azzurro in pista (4 scatti quasi uguali).

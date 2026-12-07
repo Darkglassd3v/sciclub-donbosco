@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Il selfie con tutto il gruppo dietro (2 s, poi 0,4 s sotto la dissolvenza verso la valle): entra come uno scatto,
+     con un lampo bianco e la camera che si assesta. La foto è alta 1920 px e larga 1440 (prepara-media.sh): la camera
+     scorre da sinistra a destra, dal sorriso in primo piano al gruppo davanti alla scritta, così nessuno resta tagliato
+     fuori. Prolungare il cielo in alto, come nelle altre foto, qui disegnava righe verticali sulle case. -->
+<html lang="it">
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #084C8D; }
+        #insieme-cam { position: absolute; inset: 0; transform-origin: 50% 55%; }
+        #insieme-scorre { position: absolute; left: 0; top: 0; width: 1440px; height: 1920px; }
+        #insieme-scorre img { position: absolute; left: 0; top: 0; width: 1440px; height: 1920px; object-fit: cover; }
+        #insieme-lampo { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 10; }
+      </style>
+      <div id="root" data-composition-id="insieme" data-width="1080" data-height="1920">
+        <div id="insieme-cam" data-layout-allow-overflow>
+          <div id="insieme-scorre" data-layout-allow-overflow>
+            <img id="insieme-foto" class="clip" src="assets/media/selfie.jpg" alt="" data-start="0" data-duration="2.4" data-track-index="0" style="z-index: 1" />
+          </div>
+        </div>
+        <div id="insieme-lampo" data-layout-ignore></div>
+      </div>
+      <script>
+        const tl = gsap.timeline({ paused: true });
+        // Lo scatto: lampo bianco che si spegne e camera che si assesta
+        tl.fromTo("#insieme-lampo", { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0);
+        tl.fromTo("#insieme-cam", { scale: 1.1 }, { scale: 1, duration: 0.35, ease: "power3.out" }, 0);
+        // Dal sorriso al gruppo: 360 px verso sinistra, fino alla fine della scena
+        tl.fromTo("#insieme-scorre", { x: 0 }, { x: -360, duration: 2.4, ease: "power1.inOut" }, 0);
+        window.__timelines["insieme"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepara foto e video della gita del 1° dicembre 2026 a Cervinia per il Reel verticale 1080×1920.
-# Gli originali (WhatsApp) sono in ../../1-12-26-cervinia; il risultato va in assets/media/, fuori da git perché
-# ritrae i soci.
+# Gli originali (WhatsApp e Pixel) sono in originali/; il risultato va in assets/media/. Entrambe le cartelle restano
+# fuori da git perché ritraggono i soci.
 # - Video: ruotati come li mostra il telefono, ingranditi a coprire 1080×1920 (lanczos), 30 fps, senza audio.
 # - Foto (1200×1600, 3:4): portate a 1080×1440 senza tagliare nessuno ai lati. Sopra, 360 px di cielo prolungando la
 #   prima riga della foto (il cielo è uniforme); sotto, 120 px specchiati, coperti dai pulsanti di Instagram (lo
@@ -14,7 +14,7 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
-SRC="../../1-12-26-cervinia"
+SRC="originali"
 OUT="assets/media"
 mkdir -p "$OUT"
 video() { # originale, nome

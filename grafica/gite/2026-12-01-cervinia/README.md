@@ -9,10 +9,11 @@ Ordine, tempi, passaggi e regole di stile sono in `SPEC.md`; i controlli fatti e
 ## Materiale
 
 Foto e video della gita mostrano i soci, quindi restano fuori da git: gli originali sono nella cartella
-`1-12-26-cervinia/` in cima al repository, le copie pronte per il video in `assets/media/` (ignorata). Per rifarle:
+`originali/` di questa cartella, le copie pronte per il video in `assets/media/`; entrambe sono ignorate da git. Per
+rifare le copie:
 
 ```bash
-cd grafica/video-cervinia
+cd grafica/gite/2026-12-01-cervinia
 bash prepara-media.sh
 ```
 
@@ -22,7 +23,7 @@ viene convertita in SDR, così i colori sono gli stessi dei video WhatsApp.
 
 ## Comandi
 
-Dalla cartella `grafica/video-cervinia`:
+Dalla cartella `grafica/gite/2026-12-01-cervinia`:
 
 | Cosa | Comando |
 | --- | --- |
