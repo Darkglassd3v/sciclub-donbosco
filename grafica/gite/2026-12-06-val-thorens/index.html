@@ -1,10 +1,11 @@
 <!doctype html>
-<!-- Bozza del Reel della gita del 6 dicembre 2026 a Val Thorens (vedi SPEC.md): 21 s, 1080×1920, muto. Stessa
-     struttura del Reel di Cervinia (../2026-12-01-cervinia): il panorama col titolo, il rifugio sulla cresta, la discesa
-     dietro al gruppo, il selfie con tutti dietro, la valle, le foto di gruppo davanti alla scritta VAL THORENS col
-     ringraziamento e il finale «Seguici». Le riprese sono tutte della stessa ripresa del Pixel (pista.mp4); si
-     uniscono con dissolvenze di 0,4 s, le foto entrano col lampo di uno scatto.
-     Foto e video sono in assets/media/, fuori da git: li prepara prepara-media.sh. -->
+<!-- Reel della gita del 6 dicembre 2026 a Val Thorens (vedi SPEC.md): 24,5 s, 1080×1920, muto. Stessa struttura e
+     stesse regole di stile del Reel di Cervinia (../2026-12-01-cervinia). Dal 7/12, su richiesta dell'utente, è fatto
+     soprattutto di foto: della ripresa del Pixel resta solo la discesa dietro al gruppo, e alla fine c'è una sola foto
+     di tutti insieme, che resta a lungo col ringraziamento.
+     Ordine: la valle col titolo, la vetta, la discesa, la seggiovia, il selfie con tutti dietro, il panorama, la foto
+     di gruppo, il finale «Seguici». Foto e riprese si uniscono con dissolvenze di 0,4 s; selfie e foto di gruppo
+     entrano col lampo di uno scatto. Foto e video sono in assets/media/, fuori da git: li prepara prepara-media.sh. -->
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
@@ -15,41 +16,51 @@
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: #084C8D; }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
       .scena { position: absolute; inset: 0; }
-      /* Le riprese sono già 1080×1920 (prepara-media.sh): riempiono lo schermo senza tagli. */
+      /* Riprese e foto verticali sono già 1080×1920 (prepara-media.sh): riempiono lo schermo senza tagli. */
       .ripresa { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      /* Le foto orizzontali sono alte 1920 px e larghe 2560: la camera le scorre di lato. */
+      .larga { position: absolute; left: 0; top: 0; width: 2560px; height: 1920px; object-fit: cover; }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="21" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="24.5" data-width="1080" data-height="1920">
       <div class="scena" id="apertura" style="z-index: 1" data-composition-id="apertura" data-composition-src="compositions/apertura.html"
         data-start="0" data-duration="2.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
 
-      <!-- Il rifugio sulla cresta, con gli sciatori che salgono verso di lui. -->
-      <video id="cresta" class="clip ripresa" src="assets/media/pista.mp4" muted playsinline
-        data-start="2.5" data-duration="2.4" data-media-start="9" data-track-index="1" style="z-index: 2"></video>
-      <!-- La discesa dietro al gruppo, sotto le rocce. -->
+      <!-- L'arrivo in vetta: la stazione della funivia, il picco e gli sciatori. -->
+      <img id="vetta" class="clip ripresa" src="assets/media/vetta.jpg" alt=""
+        data-start="2.5" data-duration="2.4" data-track-index="1" style="z-index: 2" data-layout-allow-overflow />
+      <!-- La discesa dietro al gruppo, sotto le rocce: l'unico tratto della ripresa del Pixel. -->
       <video id="discesa" class="clip ripresa" src="assets/media/pista.mp4" muted playsinline
-        data-start="4.5" data-duration="2.5" data-media-start="18.5" data-track-index="1" style="z-index: 3"></video>
+        data-start="4.5" data-duration="2.9" data-media-start="18.5" data-track-index="1" style="z-index: 3"></video>
+      <!-- La seggiovia sopra il paese, con gli sci in primo piano. -->
+      <img id="seggiovia" class="clip ripresa" src="assets/media/seggiovia.jpg" alt=""
+        data-start="7" data-duration="2" data-track-index="1" style="z-index: 4" data-layout-allow-overflow />
 
-      <div class="scena" id="insieme" style="z-index: 4" data-composition-id="insieme" data-composition-src="compositions/insieme.html"
-        data-start="7" data-duration="2.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <!-- La valle dall'alto, con le ombre delle creste. -->
-      <video id="valle" class="clip ripresa" src="assets/media/pista.mp4" muted playsinline
-        data-start="9.5" data-duration="2" data-media-start="6.5" data-track-index="1" style="z-index: 5"></video>
+      <div class="scena" id="insieme" style="z-index: 5" data-composition-id="insieme" data-composition-src="compositions/insieme.html"
+        data-start="9" data-duration="2.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <!-- Il panorama sulle Alpi, con la valle: la camera lo scorre verso destra. -->
+      <img id="panorama" class="clip larga" src="assets/media/panorama.jpg" alt=""
+        data-start="11.5" data-duration="2" data-track-index="1" style="z-index: 6" data-layout-allow-overflow />
 
-      <div class="scena" id="gruppo" style="z-index: 6" data-composition-id="gruppo" data-composition-src="compositions/gruppo.html"
-        data-start="11.5" data-duration="4.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
-      <div class="scena" id="f05-seguici" style="z-index: 7" data-composition-id="f05-seguici" data-composition-src="compositions/seguici.html"
-        data-start="16" data-duration="5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div class="scena" id="gruppo" style="z-index: 7" data-composition-id="gruppo" data-composition-src="compositions/gruppo.html"
+        data-start="13.5" data-duration="6.4" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div class="scena" id="f05-seguici" style="z-index: 8" data-composition-id="f05-seguici" data-composition-src="compositions/seguici.html"
+        data-start="19.5" data-duration="5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
     </div>
     <script>
-      // Dissolvenze: ogni ripresa entra sopra la precedente, che dura 0,4 s in più (0,5 s per il finale).
-      // Le foto entrano invece col lampo di uno scatto, dentro le scene insieme e gruppo.
+      // Dissolvenze: ogni foto o ripresa entra sopra la precedente, che dura 0,4 s in più (0,5 s per il finale).
+      // Selfie e foto di gruppo entrano invece col lampo di uno scatto, dentro le scene insieme e gruppo.
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
-      const dissolvenze = [["#cresta", 2.5, 0.4], ["#discesa", 4.5, 0.4], ["#valle", 9.5, 0.4], ["#f05-seguici", 16, 0.5]];
+      const dissolvenze = [["#vetta", 2.5, 0.4], ["#discesa", 4.5, 0.4], ["#seggiovia", 7, 0.4],
+        ["#panorama", 11.5, 0.4], ["#f05-seguici", 19.5, 0.5]];
       dissolvenze.forEach(([sel, at, dur]) =>
         tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.inOut" }, at));
+      // Camera sulle foto: la vetta si avvicina piano, la seggiovia si allarga, il panorama scorre verso la valle.
+      tl.fromTo("#vetta", { scale: 1 }, { scale: 1.06, duration: 2.4, ease: "none" }, 2.5);
+      tl.fromTo("#seggiovia", { scale: 1.08 }, { scale: 1, duration: 2, ease: "none" }, 7);
+      tl.fromTo("#panorama", { x: -600 }, { x: -1200, duration: 2, ease: "none" }, 11.5);
       window.__timelines["main"] = tl;
     </script>
   </body>

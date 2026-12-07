@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Apertura (0–2,5 s, poi 0,4 s sotto la dissolvenza verso la cresta): il panorama dalla pista, la camera si allarga e scopre la valle. «VAL THORENS» è già sullo schermo al
+<!-- Apertura (0–2,5 s, poi 0,4 s sotto la dissolvenza verso la cresta): la valle con la funivia, la camera si allarga e la scopre. «VAL THORENS» è già sullo schermo al
      fotogramma 0 (è la copertina del Reel); la data arriva su un tassello giallo inclinato come il cartellino della
      quota nelle grafiche del club. Testi nella fascia leggibile del Reel (sotto i 168 px coperti da Instagram). -->
 <html lang="it" data-composition-variables='[{"id":"titolo","type":"string","label":"Titolo","default":"Val Thorens"},{"id":"data","type":"string","label":"Data della gita","default":"6 dicembre 2026"}]'>
@@ -11,7 +11,7 @@
         @font-face { font-family: "Barlow"; font-weight: 700; src: url("assets/fonts/barlow-700.woff2") format("woff2"); }
         #root { position: absolute; inset: 0; overflow: hidden; background: #084C8D; }
         #apertura-cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
-        #apertura-cam video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+        #apertura-cam img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
         #apertura-testi { position: absolute; left: 72px; top: 190px; }
         #apertura-titolo { font: 800 250px/0.86 "Barlow Condensed", sans-serif; letter-spacing: -0.01em; color: #fff;
           text-transform: uppercase; text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
@@ -21,8 +21,8 @@
       </style>
       <div id="root" data-composition-id="apertura" data-width="1080" data-height="1920">
         <div id="apertura-cam" data-layout-allow-overflow>
-          <video id="apertura-panorama" class="clip" src="assets/media/pista.mp4" muted playsinline
-            data-start="0" data-duration="2.9" data-media-start="3.5" data-track-index="0"></video>
+          <img id="apertura-valle" class="clip" src="assets/media/valle.jpg" alt=""
+            data-start="0" data-duration="2.9" data-track-index="0" />
         </div>
         <div id="apertura-testi">
           <div id="apertura-titolo" data-var-text="titolo">Val<br />Thorens</div>
