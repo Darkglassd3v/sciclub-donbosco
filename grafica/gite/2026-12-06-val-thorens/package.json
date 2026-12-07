@@ -1,0 +1,11 @@
+{
+  "name": "gita-val-thorens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "media": "bash prepara-media.sh",
+    "dev": "npx --yes hyperframes@0.9.37 preview",
+    "check": "npx --yes hyperframes@0.9.37 check",
+    "render": "npx --yes hyperframes@0.9.37 render -f 30 -o renders/val-thorens-6-12-bozza.mp4"
+  }
+}
