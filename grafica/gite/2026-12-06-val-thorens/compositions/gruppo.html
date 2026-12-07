@@ -1,8 +1,9 @@
 <!doctype html>
-<!-- Le foto di gruppo davanti alla scritta VAL THORENS (4,5 s, poi 0,4 s sotto la dissolvenza verso il finale): la scena entra come
-     uno scatto, con un lampo bianco e la camera che si assesta; il secondo scatto passa dopo 0,5 s in dissolvenza di
-     0,2 s (le pose cambiano), poi l'ultimo resta fermo. A 1 s «Grazie a tutti!» entra nel cielo sopra il
-     gruppo e resta 3,5 s da solo, fino alla dissolvenza. Il selfie con tutti dietro è a metà video (compositions/insieme.html). -->
+<!-- La foto di tutti insieme davanti alla scritta VAL THORENS (6 s, poi 0,4 s sotto la dissolvenza verso il finale):
+     una sola foto, che resta a lungo (richiesta dell'utente del 7/12). Entra come uno scatto, con un lampo bianco e la
+     camera che si assesta, poi una spinta lenta verso il gruppo, piccolo nella foto. A 1 s «Grazie a tutti!» entra nel
+     cielo sopra il sole e resta fino alla dissolvenza. Il selfie con tutti dietro è a metà video
+     (compositions/insieme.html). -->
 <html lang="it" data-composition-variables='[{"id":"grazie-1","type":"string","label":"Ringraziamento, prima riga","default":"Grazie"},{"id":"grazie-2","type":"string","label":"Ringraziamento, seconda riga","default":"a tutti!"}]'>
   <head><meta charset="UTF-8" /></head>
   <body>
@@ -19,12 +20,10 @@
       </style>
       <div id="root" data-composition-id="gruppo" data-width="1080" data-height="1920">
         <div id="gruppo-cam" data-layout-allow-overflow>
-          <img id="gruppo-2" class="clip" src="assets/media/gruppo-1.jpg" alt="" data-start="0" data-duration="0.7" data-track-index="0" style="z-index: 1" />
-          <img id="gruppo-3" class="clip" src="assets/media/gruppo-3.jpg" alt="" data-start="0.5" data-duration="0.7" data-track-index="0" style="z-index: 2" />
-          <img id="gruppo-4" class="clip" src="assets/media/gruppo-6.jpg" alt="" data-start="1" data-duration="3.9" data-track-index="0" style="z-index: 3" />
+          <img id="gruppo-foto" class="clip" src="assets/media/gruppo.jpg" alt="" data-start="0" data-duration="6.4" data-track-index="0" style="z-index: 1" />
         </div>
         <div id="gruppo-lampo" data-layout-ignore></div>
-        <div id="gruppo-grazie" class="clip" data-start="1" data-duration="3.9" data-track-index="1">
+        <div id="gruppo-grazie" class="clip" data-start="1" data-duration="5.4" data-track-index="1">
           <div id="gruppo-grazie-testo"><span data-var-text="grazie-1">Grazie</span><br /><span data-var-text="grazie-2">a tutti!</span></div>
         </div>
       </div>
@@ -34,10 +33,7 @@
         tl.fromTo("#gruppo-lampo", { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0);
         tl.fromTo("#gruppo-cam", { scale: 1.1 }, { scale: 1, duration: 0.35, ease: "power3.out" }, 0);
         // Il gruppo è piccolo nella foto: la spinta lenta arriva a 1.15, verso il centro del gruppo
-        tl.to("#gruppo-cam", { scale: 1.15, duration: 4.55, ease: "none" }, 0.35);
-        // Ogni scatto entra in dissolvenza sul precedente
-        ["#gruppo-3", "#gruppo-4"].forEach((sel, i) =>
-          tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.inOut" }, 0.5 + i * 0.5));
+        tl.to("#gruppo-cam", { scale: 1.15, duration: 6.05, ease: "none" }, 0.35);
         tl.fromTo("#gruppo-grazie-testo", { opacity: 0, scale: 1.4, filter: "blur(12px)" },
           { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.47, ease: "power4.out" }, 1);
         window.__timelines["gruppo"] = tl;
