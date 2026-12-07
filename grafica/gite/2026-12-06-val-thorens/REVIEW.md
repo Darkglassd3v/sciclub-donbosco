@@ -7,12 +7,14 @@
   - Le foto arrivate il 7/12 sono paesaggi. Delle sei ne restano quattro: la valle per l'apertura, la vetta, la
     seggiovia e il panorama, più le creste sotto il velo del finale. La valle verticale e quella orizzontale, come i
     due panorami delle creste, sono quasi uguali: ne resta una per coppia.
-  - Della ripresa del Pixel resta solo la discesa dietro al gruppo, 2,9 s: è l'unico tratto con persone.
-  - Paesaggi e persone si alternano: due paesaggi, la discesa, la seggiovia, il selfie, il panorama, la foto di gruppo.
+  - Della ripresa del Pixel restano due tratti di 2,9 s: la discesa dietro al gruppo e, dopo la seggiovia, l'inizio
+    (il rifugio sulla cresta con gli sciatori, poi l'orizzonte al sole).
+  - Ordine: due paesaggi, la discesa, la seggiovia, l'inizio della ripresa, il panorama, la foto di gruppo.
 - **Una sola foto di gruppo (richiesta dell'utente del 7/12):** l'ultimo dei 6 scatti quasi uguali resta 6 s, con il
   ringraziamento per 5 s. La spinta lenta arriva a 1.15, perché il gruppo è piccolo nella foto.
-- **Selfie:** è orizzontale (4:3); alto 1920 px resta largo 2560, senza deformarlo, e la camera lo scorre dal sorriso
-  al gruppo e alla scritta. Nella prima bozza era stato stirato in altezza: l'utente l'ha notato il 7/12.
+- **Selfie tolto (richiesta dell'utente del 7/12):** al suo posto, a metà video, c'è l'inizio della ripresa del Pixel.
+  Nella prima bozza il selfie, orizzontale 4:3, era stato anche stirato in altezza: da qui la regola di leggere le
+  dimensioni di ogni originale prima di trattarlo.
 - **Tagli dei paesaggi verticali 3:4:** la vetta è tagliata da 300 px per tenere il picco, il cartello e gli sciatori;
   la valle al centro.
 
@@ -20,15 +22,14 @@
 
 - **Misurato:** `check` passa con 0 errori, 0 problemi di impaginazione e 9 testi su 9 con contrasto WCAG AA. Il video
   dura 24,5 s, 1080 × 1920. Le dimensioni di ogni originale sono state lette con `ffprobe` prima di trattarlo.
-- **Solo guardato:** i fotogrammi a 0,03, 1,5, 2,7, 3,8, 4,7, 6,0, 7,2, 8,5, 9,03, 10,5, 11,7, 12,8, 13,53, 15,
-  17,5, 19,4, 19,75 e 24,3 s.
+- **Solo guardato:** i fotogrammi a 0,03, 1,5, 2,7, 3,8, 4,7, 6,0, 7,2, 8,5, 9,2, 9,6, 10,2, 10,8, 11,4, 11,7,
+  12,5, 13,53, 15, 17,5, 19,4, 19,75 e 24,3 s.
 - **Audio:** il video è muto; la musica si sceglie in Instagram.
 
 ## Punti deboli
 
-- **Un solo posto per le persone in foto:** selfie e foto di gruppo sono tutti davanti alla scritta. Una foto del
-  gruppo in pista o al pranzo darebbe più varietà.
-- **Selfie:** in 9:16 si vede meno di metà della foto alla volta; lo scorrimento è veloce (1480 px in 2,2 s).
+- **Poche persone da vicino:** a parte la foto di gruppo, le persone si vedono solo da lontano (vetta, discesa,
+  rifugio). Una foto del gruppo in pista o al pranzo darebbe più varietà.
 - **Panorama:** il cielo occupa più di metà dell'inquadratura e in basso si vede l'ombra di chi scatta.
 
 ## Avvisi tenuti di proposito

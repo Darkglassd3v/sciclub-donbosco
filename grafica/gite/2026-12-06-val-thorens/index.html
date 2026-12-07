@@ -1,11 +1,11 @@
 <!doctype html>
 <!-- Reel della gita del 6 dicembre 2026 a Val Thorens (vedi SPEC.md): 24,5 s, 1080×1920, muto. Stessa struttura e
      stesse regole di stile del Reel di Cervinia (../2026-12-01-cervinia). Dal 7/12, su richiesta dell'utente, è fatto
-     soprattutto di foto: della ripresa del Pixel resta solo la discesa dietro al gruppo, e alla fine c'è una sola foto
-     di tutti insieme, che resta a lungo col ringraziamento.
-     Ordine: la valle col titolo, la vetta, la discesa, la seggiovia, il selfie con tutti dietro, il panorama, la foto
-     di gruppo, il finale «Seguici». Foto e riprese si uniscono con dissolvenze di 0,4 s; selfie e foto di gruppo
-     entrano col lampo di uno scatto. Foto e video sono in assets/media/, fuori da git: li prepara prepara-media.sh. -->
+     soprattutto di foto: della ripresa del Pixel restano due tratti, la discesa dietro al gruppo e l'inizio, e alla fine
+     c'è una sola foto di tutti insieme, che resta a lungo col ringraziamento. Il selfie è stato tolto su richiesta dell'utente.
+     Ordine: la valle col titolo, la vetta, la discesa, la seggiovia, l'inizio della ripresa (il rifugio e l'orizzonte),
+     il panorama, la foto di gruppo, il finale «Seguici». Foto e riprese si uniscono con dissolvenze di 0,4 s; la foto
+     di gruppo entra col lampo di uno scatto. Foto e video sono in assets/media/, fuori da git: li prepara prepara-media.sh. -->
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
@@ -30,15 +30,16 @@
       <!-- L'arrivo in vetta: la stazione della funivia, il picco e gli sciatori. -->
       <img id="vetta" class="clip ripresa" src="assets/media/vetta.jpg" alt=""
         data-start="2.5" data-duration="2.4" data-track-index="1" style="z-index: 2" data-layout-allow-overflow />
-      <!-- La discesa dietro al gruppo, sotto le rocce: l'unico tratto della ripresa del Pixel. -->
+      <!-- La discesa dietro al gruppo, sotto le rocce. -->
       <video id="discesa" class="clip ripresa" src="assets/media/pista.mp4" muted playsinline
         data-start="4.5" data-duration="2.9" data-media-start="18.5" data-track-index="1" style="z-index: 3"></video>
       <!-- La seggiovia sopra il paese, con gli sci in primo piano. -->
       <img id="seggiovia" class="clip ripresa" src="assets/media/seggiovia.jpg" alt=""
-        data-start="7" data-duration="2" data-track-index="1" style="z-index: 4" data-layout-allow-overflow />
+        data-start="7" data-duration="2.4" data-track-index="1" style="z-index: 4" data-layout-allow-overflow />
 
-      <div class="scena" id="insieme" style="z-index: 5" data-composition-id="insieme" data-composition-src="compositions/insieme.html"
-        data-start="9" data-duration="2.9" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <!-- L'inizio della ripresa del Pixel: il rifugio sulla cresta con gli sciatori, poi l'orizzonte al sole. -->
+      <video id="inizio" class="clip ripresa" src="assets/media/pista.mp4" muted playsinline
+        data-start="9" data-duration="2.9" data-media-start="0" data-track-index="1" style="z-index: 5"></video>
       <!-- Il panorama sulle Alpi, con la valle: la camera lo scorre verso destra. -->
       <img id="panorama" class="clip larga" src="assets/media/panorama.jpg" alt=""
         data-start="11.5" data-duration="2" data-track-index="1" style="z-index: 6" data-layout-allow-overflow />
@@ -50,11 +51,11 @@
     </div>
     <script>
       // Dissolvenze: ogni foto o ripresa entra sopra la precedente, che dura 0,4 s in più (0,5 s per il finale).
-      // Selfie e foto di gruppo entrano invece col lampo di uno scatto, dentro le scene insieme e gruppo.
+      // La foto di gruppo entra invece col lampo di uno scatto, dentro la scena gruppo.
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
       const dissolvenze = [["#vetta", 2.5, 0.4], ["#discesa", 4.5, 0.4], ["#seggiovia", 7, 0.4],
-        ["#panorama", 11.5, 0.4], ["#f05-seguici", 19.5, 0.5]];
+        ["#inizio", 9, 0.4], ["#panorama", 11.5, 0.4], ["#f05-seguici", 19.5, 0.5]];
       dissolvenze.forEach(([sel, at, dur]) =>
         tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.inOut" }, at));
       // Camera sulle foto: la vetta si avvicina piano, la seggiovia si allarga, il panorama scorre verso la valle.

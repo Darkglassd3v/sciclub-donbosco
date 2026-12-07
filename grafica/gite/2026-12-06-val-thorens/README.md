@@ -5,8 +5,8 @@ al momento della pubblicazione. È costruito con HyperFrames, con le stesse scen
 Cervinia (`../2026-12-01-cervinia`). Ordine, tempi e passaggi sono in `SPEC.md`; i controlli fatti e i punti deboli in
 `REVIEW.md`.
 
-È fatto soprattutto di foto, come chiesto dall'utente il 7/12: della ripresa del Pixel resta solo la discesa dietro al
-gruppo, e alla fine c'è una sola foto di tutti insieme, che resta a lungo. Altro materiale si mette in `originali/`.
+È fatto soprattutto di foto, come chiesto dall'utente il 7/12: della ripresa del Pixel restano l'inizio e la discesa
+dietro al gruppo, e alla fine c'è una sola foto di tutti insieme, che resta a lungo. Altro materiale si mette in `originali/`.
 
 ## Materiale
 
@@ -19,8 +19,8 @@ bash prepara-media.sh
 ```
 
 Lo script converte la ripresa del Pixel da HDR a SDR (stessi colori del Reel di Cervinia) e tratta ogni foto secondo
-le sue proporzioni, senza deformarla: i paesaggi verticali tagliati ai lati, quelli orizzontali e il selfie alti 1920
-px perché la camera li scorra, la foto di gruppo a tutta larghezza con il cielo prolungato in alto.
+le sue proporzioni, senza deformarla: i paesaggi verticali tagliati ai lati, quelli orizzontali alti 1920 px perché la
+camera li scorra, la foto di gruppo a tutta larghezza con il cielo prolungato in alto.
 
 ## Comandi
 
