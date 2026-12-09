@@ -11,10 +11,10 @@ const path = require("path");
 // comune.js definisce funzioni pure in cima e tocca il browser solo dentro
 // protectPage(): si può caricare qui senza finta finestra.
 const source = fs.readFileSync(path.join(__dirname, "comune.js"), "utf8");
-const { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+const { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
         passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken } =
   (0, eval)(`(() => { ${source}
-    return { pieces, cardNumbers, pieceFilter, nameKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+    return { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
              passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken }; })()`);
 
 // --- Ricerca ---------------------------------------------------------------
@@ -122,6 +122,31 @@ assert.strictEqual(whatsappNumber("12"), null);
 assert.strictEqual(callNumber("380 340 9158"), "3803409158");
 assert.strictEqual(callNumber("+39 380 340 9158"), "+393803409158");
 assert.strictEqual(callNumber("123"), null);
+
+// Ricerca per numero di telefono (dalla 3.30.0, 9/12/2026): chi riceve una chiamata da un numero sconosciuto lo scrive
+// com'è e trova il socio. phoneKey() dà le cifre senza 00 e senza 39 davanti, come telegram_phone_key() di schema.sql,
+// o "" se il testo non è un telefono: solo cifre e separatori, almeno 6 cifre.
+assert.strictEqual(phoneKey("333 123 4567"), "3331234567");
+assert.strictEqual(phoneKey("+39 333 123 4567"), "3331234567");
+assert.strictEqual(phoneKey("0039 333.123.4567"), "3331234567");
+assert.strictEqual(phoneKey("393331234567"), "3331234567");
+assert.strictEqual(phoneKey("0141-123456"), "0141123456");
+assert.strictEqual(phoneKey("(0141) 12 34 56"), "0141123456");
+assert.strictEqual(phoneKey("0141/123456"), "0141123456");
+// Un cellulare di dieci cifre che comincia per 39 resta intero; un numero estero tiene il suo prefisso.
+assert.strictEqual(phoneKey("3931234567"), "3931234567");
+assert.strictEqual(phoneKey("+41 79 123 45 67"), "41791234567");
+// Meno di 6 cifre è un numero di tessera; con lettere è un nome.
+assert.strictEqual(phoneKey("21"), "");
+assert.strictEqual(phoneKey("12345"), "");
+assert.strictEqual(phoneKey("rossi 333123"), "");
+assert.strictEqual(phoneKey(""), "");
+assert.strictEqual(phoneKey(null), "");
+// La stessa funzione serve all'Elenco soci (web/shared.js): le due copie devono restare uguali.
+const phoneKeySource = (t) => (t.match(/^function phoneKey\([\s\S]*?^}/m) || [])[0];
+assert.ok(phoneKeySource(source), "phoneKey() manca in ricerca/comune.js");
+assert.strictEqual(phoneKeySource(fs.readFileSync(path.join(__dirname, "..", "web", "shared.js"), "utf8")), phoneKeySource(source),
+  "phoneKey() diversa in web/shared.js e ricerca/comune.js");
 
 // Senza numero non compare nessun pulsante.
 assert.strictEqual(contactsHtml(null), "");

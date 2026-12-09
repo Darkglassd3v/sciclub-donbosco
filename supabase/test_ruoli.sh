@@ -2802,6 +2802,14 @@ begin
   assert (select count(*) from public.telegram_phone_search('dangelo')) = 1, 'telegram: «dangelo» non trova D''ANGELO';
   assert (select count(*) from public.telegram_phone_search('')) = 0, 'telegram: la ricerca vuota restituisce soci';
   assert (select count(*) from public.telegram_phone_search('a')) = 0, 'telegram: una lettera sola restituisce soci';
+  -- Di chi è un numero (dalla 3.30.0): scritto in qualunque forma, anche solo un pezzo di almeno 6 cifre.
+  assert (select string_agg(first_name, ',') from public.telegram_phone_search('+39 333 111 1111')) = 'PRIMO',
+         'telegram: «+39 333 111 1111» non trova il socio con quel numero';
+  assert (select string_agg(first_name, ',') from public.telegram_phone_search('0039 333.111.1111')) = 'PRIMO',
+         'telegram: «0039 333.111.1111» non trova il socio con quel numero';
+  assert (select string_agg(last_name, ',') from public.telegram_phone_search('2222222')) = 'D''ANGELO',
+         'telegram: un pezzo del numero non trova il socio';
+  assert (select count(*) from public.telegram_phone_search('33311')) = 0, 'telegram: cinque cifre cercate come telefono';
 end $$;
 set role authenticated;
 do $$ begin
