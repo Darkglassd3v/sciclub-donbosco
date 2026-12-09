@@ -130,12 +130,12 @@ async function testoAbilitata(scritto, db) {
     const numero = `<b>${esc(chiave.length >= 9 ? telefonoDaChiamare(nome) : chiave)}</b>`;
     if (!soci.length) return `Nessun socio ha il numero ${numero}.`;
     return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n\n")
-      + (soci.length === 5 ? "\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
+      + (soci.length === 5 ? "\n\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
   }
   if (nome.replace(/[^\p{L}]/gu, "").length < 2) return "Scrivi almeno 2 lettere del cognome, per esempio: /telefono rossi";
   const soci = await db.cerca(nome);
   if (!soci.length) return `Nessun socio trovato per «${esc(nome)}».`;
-  return { testo: soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
+  return { testo: soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
     cancella: true };
 }
 

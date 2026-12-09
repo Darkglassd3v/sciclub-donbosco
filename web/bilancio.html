@@ -494,8 +494,7 @@
     entriesById = new Map(seasonEntries.map((m) => [m.id, m]));
     withReceipt = new Set(receipts.data.map((r) => r.entry_id));
     drawRefunds(balances.data, refunds.data);
-    const seasonStart = String(seasonValue).slice(0, 10);
-    seasonRefunds = refunds.data.filter((r) => r.refund_date >= seasonStart);
+    seasonRefunds = refunds.data.filter((r) => r.refund_date >= seasonStart());
     balancesById = new Map(balances.data.map((b) => [b.person_id, b]));
     // «Mostra la persona»: chi ha spese anticipate o rimborsi nella stagione, in ordine alfabetico, tenendo la scelta.
     const shownPerson = el("filtroPersona").value;
@@ -522,8 +521,7 @@
     lastRefunds = new Map();
     for (const r of refunds) if (!lastRefunds.has(r.person_id)) lastRefunds.set(r.person_id, r);
     // Anche chi è in pari ma ha avuto un rimborso in questa stagione: altrimenti il suo «Annulla» sparirebbe.
-    const seasonStart = String(seasonValue).slice(0, 10);
-    const refundedNow = (id) => lastRefunds.has(id) && lastRefunds.get(id).refund_date >= seasonStart;
+    const refundedNow = (id) => lastRefunds.has(id) && lastRefunds.get(id).refund_date >= seasonStart();
     // Il credito che avanza da un rimborso si scala dalle spese ancora da rimborsare (dalla 3.17.2): si deve solo la
     // differenza, mai meno di zero. I numeri del database restano quelli; la differenza la fa la pagina.
     const net = (b) => Math.max(num(b.owed) - num(b.credit), 0);
@@ -539,7 +537,11 @@
       + "Registra un rimborso</button></li>").join("");
   }
 
+  /** Il primo giorno della stagione (AAAA-MM-GG), per i rimborsi, che non hanno la stagione. */
+  const seasonStart = () => String(seasonValue).slice(0, 10);
   const sign = (m) => (m.kind === "USCITA" ? -1 : 1);
+  /** Somma con segno, in centesimi: 0,30 − 0,10 − 0,20 coi decimali del computer non fa 0 e diventava «− € 0,00». */
+  const net = (list) => Math.round(list.reduce((s, m) => s + sign(m) * num(m.amount) * 100, 0)) / 100;
   const signed = (amount) => `<td class="num ${amount < 0 ? "uscita" : "entrata"}" data-etichetta="Importo">`
     + `${amount < 0 ? "−" : "+"} ${fmt(Math.abs(amount))}</td>`;
 
@@ -554,7 +556,8 @@
     // I rimborsi non hanno una voce e non sono movimenti del conto: solo con una persona e tutte le voci.
     const refunds = personId && !category ? seasonRefunds.filter((r) => r.person_id === personId) : [];
     if (!rows.length && !refunds.length) {
-      el("elencoMovimenti").innerHTML = `<tr><td colspan="7" class="vuota">Nessun movimento registrato nella stagione in corso.</td></tr>`;
+      const why = category || personId ? "Nessun movimento per questa scelta." : "Nessun movimento registrato nella stagione in corso.";
+      el("elencoMovimenti").innerHTML = `<tr><td colspan="7" class="vuota">${why}</td></tr>`;
       return;
     }
     const byPost = new Map();
@@ -584,10 +587,10 @@
         <tr${inside}>
           <td data-etichetta="Data">${new Date(m.entry_date + "T00:00").toLocaleDateString("it-IT")}</td>
           <td data-etichetta="Voce">${esc(m.category)}</td>
-          <td data-etichetta="Descrizione">${esc(m.description)}${notes(m)}</td>
+          <td data-etichetta="Descrizione">${esc(m.description)}${notes(m, Boolean(postId))}</td>
           <td class="num" data-etichetta="Quantità">${num(m.quantity).toLocaleString("it-IT")}</td>
           <td class="num" data-etichetta="Prezzo">${fmt(m.unit_price)}</td>
-          ${signed(sign(m) * num(m.amount))}
+          ${signed(net([m]))}
           <td class="azioni" data-id="${m.id}">${withReceipt.has(m.id)
             ? '<button type="button" class="button is-small is-link is-light" data-azione="fattura">Apri la fattura</button>'
             : '<button type="button" class="button is-small is-light" data-azione="allega">Allega la fattura</button>'}${deleteButton()}</td>
@@ -599,7 +602,6 @@
     const open = openPosts.has(postId), post = postsById.get(postId);
     const categories = new Set(group.map((m) => m.category));
     const receipts = group.filter((m) => withReceipt.has(m.id)).length;
-    const net = group.reduce((s, m) => s + sign(m) * num(m.amount), 0);
     return `
         <tr class="riga-post">
           <td data-etichetta="Data">${dataIt(group[0].entry_date)}</td>
@@ -607,7 +609,7 @@
           <td data-etichetta="Descrizione" colspan="3"><b>${esc(post ? postLabel(post) : "Post di Social")}</b>
             <span class="nota">${group.length} movimenti dal ${dataIt(group.at(-1).entry_date)} al ${dataIt(group[0].entry_date)}
               · fatture allegate: ${receipts} su ${group.length}</span></td>
-          ${signed(net)}
+          ${signed(net(group))}
           <td class="azioni"><button type="button" class="button is-small is-light" data-post="${esc(postId)}" aria-expanded="${open}">`
       + `${open ? "Nascondi i movimenti" : `Mostra i ${group.length} movimenti`}</button></td>
         </tr>` + group.map((m) => entryRow(m, postId, open)).join("");
@@ -625,7 +627,7 @@
 
   /** Totale netto dei movimenti mostrati: entrate meno uscite. */
   function totalRow(category, rows) {
-    const total = rows.reduce((s, m) => s + sign(m) * num(m.amount), 0);
+    const total = net(rows);
     return `
       <tr class="riga-totale">
         <td colspan="5">${category ? `Totale ${esc(category)}` : "Totale movimenti"}</td>
@@ -640,10 +642,10 @@
    * tutte le stagioni), così le due cifre non si contraddicono.
    */
   function personTotals(personId, rows, refunds) {
-    const sum = (list) => list.reduce((s, x) => s + num(x.amount), 0);
+    const sum = (list) => Math.round(list.reduce((s, x) => s + num(x.amount) * 100, 0)) / 100;
     const balance = balancesById.get(personId);
     const spent = sum(rows), received = sum(refunds) + sum(rows.filter((m) => m.refunded_on && !m.refund_id));
-    const left = balance ? num(balance.owed) - num(balance.credit) : spent - received;
+    const left = Math.round(((balance ? num(balance.owed) - num(balance.credit) : spent - received)) * 100) / 100;
     let leftLabel = "In pari";
     if (left > 0) leftLabel = "Ancora da avere";
     if (left < 0) leftLabel = "Credito per le prossime spese";
@@ -700,10 +702,10 @@
     if (done) el("dlgRimborso").close();
   }
 
-  /** Il post collegato e lo stato della spesa anticipata, sotto la descrizione. */
-  function notes(m) {
+  /** Il post collegato e lo stato della spesa anticipata, sotto la descrizione; dentro un gruppo il post lo dice già il gruppo. */
+  function notes(m, inPost = false) {
     const post = m.social_event_id && postsById.get(m.social_event_id);
-    const linked = m.social_event_id
+    const linked = m.social_event_id && !inPost
       ? `<span class="nota">Collegato a: ${esc(post ? postLabel(post) : "un post di Social")}</span>` : "";
     const advance = !m.advanced_by ? ""
       : m.refunded_on ? `<span class="nota rimborsata">Rimborsata il ${esc(dataIt(m.refunded_on))} a ${esc(m.advanced_by)}</span>`
