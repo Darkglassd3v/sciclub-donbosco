@@ -244,6 +244,37 @@ opportunità è salito a 96. Confronto fra 14–19/11 (prima) e 21–22/11 (dopo
   «Continua». A quel punto l'età riparte da 18–65+ e va rimessa; per un attimo i luoghi mostrano «Tutti i
   luoghi» e poi tornano a Asti (+45 km): si ricontrollano prima di pubblicare.
 
+## Reel della gita di Val Thorens contro gli altri post (9/12/2026)
+
+Dati di Meta Business Suite › Insights › Contenuti, ultimi 28 giorni (11/11–8/12), letti 19 ore dopo la
+pubblicazione del Reel. «Organiche» vuol dire visualizzazioni totali meno quelle dalle inserzioni.
+
+| Post | Visualizzazioni | di cui organiche | Interazioni (dalle inserzioni) | Follow |
+|---|---|---|---|---|
+| Reel «Domenica da sogno a Val Thorens» (8/12, non sponsorizzato) | 1.969 | 1.969 | 41 (0) | 1 |
+| Post «Giovedì 10 dicembre si replica» (7/12) | 295 | 295 | 12 (0) | 0 |
+| Post della serata del 25/11 (20/11) | 590 | 590 | 21 (0) | 0 |
+| Post del profilo TikTok (16/11) | 447 | 447 | 17 (0) | 0 |
+| Post della gita del 13/12 al Sestriere (sponsorizzato) | 68.710 | 1.124 | 39 (10) | 3 |
+| Post della gita del 6/12 a Val Thorens (sponsorizzato) | 53.876 | 578 | 22 (1) | 2 |
+| Post della gita del 1/12 a Cervinia (sponsorizzato) | 35.726 | 613 | 27 (8) | 0 |
+| Reel della presentazione della stagione (sponsorizzato) | 95.075 | 462 | 32 (8) | 4 |
+
+- Il Reel di Val Thorens ha da solo 3–6 volte le visualizzazioni organiche degli altri post e il maggior numero di
+  condivisioni (8). Meta lo segnala come il Reel con più visualizzazioni, copertura e interazioni fra i recenti.
+- Quasi tutto viene da Instagram: 1.897 visualizzazioni su 1.969, 1.396 account raggiunti, 36 interazioni su 41.
+  Il 79% del tempo di visione viene dai follower, il 21% dai consigli. Il pubblico è soprattutto 25–34 anni
+  (circa il 60%).
+- Il tempo di visione medio è di 4 s su Instagram e 7 s su Facebook, su un video di 24 s: la maggior parte delle
+  persone vede solo l'apertura.
+- Le campagne di copertura hanno portato decine di migliaia di visualizzazioni ma poche interazioni e pochissimi follow
+  dalle inserzioni (al massimo 4 follow, sul Reel della presentazione, per 94.613 visualizzazioni pagate): con la
+  copertura Meta cerca chi costa meno, non chi interagisce (vedi sopra).
+- Decisione consigliata: il Reel di una gita già fatta non porta iscrizioni a una data, ma è il contenuto che
+  racconta meglio il club. Se si sponsorizza, si usa l'obiettivo **Interazioni** (o visite al profilo), solo su
+  Instagram, Asti 35 km, 25–44 anni, pochi euro al giorno per 5–7 giorni; non la copertura, e non il pulsante
+  «Promuovi» dei post.
+
 ## Obiettivo e budget
 
 - Per far crescere like e commenti sulla pagina: obiettivo **Interazioni**, luogo della
