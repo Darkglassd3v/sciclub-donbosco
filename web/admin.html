@@ -416,7 +416,7 @@
         ["Nome", (s) => s.first_name],
         ["Quota", (s) => num(s.total), euro],
         ["Già versato", (s) => num(s.paid), euro],
-        ["Da pagare dal socio", (s) => num(s.balance), euro],
+        ["Da pagare", (s) => num(s.balance), euro],
         ["Da incassare dal nucleo", (s) => s.householdBalance, euro],
       ], { titolo: title, blocca: { righe: 2 }, foglio: `Pagamenti ${season.replace("/", "-")}` });
     } catch (error) {

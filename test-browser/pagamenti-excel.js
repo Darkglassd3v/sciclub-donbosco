@@ -5,9 +5,10 @@
 //   ricerca e «Ordina per».
 // - Una riga per socio, il capofamiglia e sotto i familiari a carico. Colonne: Nucleo familiare (cognome e nome del
 //   capofamiglia), Ruolo (Capofamiglia o A carico, vuoto per chi paga solo per sé), Numero tessera, Cognome, Nome,
-//   Quota, Già versato, Da pagare dal socio, Da incassare dal nucleo (solo sulla riga del capofamiglia, così la
+//   Quota, Già versato, Da pagare, Da incassare dal nucleo (solo sulla riga del capofamiglia, così la
 //   somma della colonna non conta due volte lo stesso nucleo).
-// - Importi come numeri, sommabili in Excel, scritti in euro; un saldo sotto zero si legge «a credito € 30,00».
+// - Importi come numeri, sommabili in Excel, scritti in euro; un saldo sotto zero si legge «a credito € 30,00», e la
+//   colonna è larga quanto il testo che Excel mostra (stretta, mostrerebbe «####»).
 // - In cima una riga col titolo: stagione, filtro, ricerca, quando è stato scaricato, totale da incassare e totale a
 //   credito, come i riquadri della pagina. Foglio «Pagamenti 2026-27», file pagamenti-stagione-2026-27-AAAA-MM-GG.xlsx
 //   (con «-ricerca» se c'è una ricerca); restano ferme le due righe d'intestazione.
@@ -24,7 +25,10 @@
     },
     decode_cell: (a) => ({ c: a.charCodeAt(0) - 65, r: Number(a.slice(1)) - 1 }),
     encode_cell: ({ r, c }) => letters(c) + (r + 1),
-    book_new: () => ({}), book_append_sheet: (book, sheet, name) => SHEET_NAMES.push(name) }, writeFile() {} };
+    book_new: () => ({}), book_append_sheet: (book, sheet, name) => SHEET_NAMES.push(name) },
+    // Il testo che Excel mostra per un numero formattato: qui volutamente lungo, per vedere che la colonna lo segue.
+    SSF: { format: (numFmt, v) => (v < 0 ? `a credito € ${-v},00`.padEnd(30, ".") : `€ ${v},00`) },
+    writeFile() {} };
   const SHEET_NAMES = [];
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
 
@@ -58,7 +62,7 @@
     const [rows = [], sheet = {}] = SHEETS[0] || [];
     const [[title = ""] = [], head = [], ...data] = rows;
     test("titolo", /^Situazione dei pagamenti della stagione 2026\/27 · solo nuclei da incassare o a credito · scaricata il \d{2}\/\d{2}\/\d{4} alle \d{2}:\d{2} · da incassare € 120,00 · a credito € 30,00$/.test(title), title);
-    test("colonne", head.join("|") === "Nucleo familiare|Ruolo|Numero tessera|Cognome|Nome|Quota|Già versato|Da pagare dal socio|Da incassare dal nucleo",
+    test("colonne", head.join("|") === "Nucleo familiare|Ruolo|Numero tessera|Cognome|Nome|Quota|Già versato|Da pagare|Da incassare dal nucleo",
       head.join("|"));
     const expected = [
       ["ROSSI MARIO", "Capofamiglia", "3", "ROSSI", "MARIO", 200, 100, 100, 120],
@@ -69,6 +73,9 @@
     const format = (address) => sheet[address]?.s?.numFmt || "";
     test("euro", ["F3", "G3", "H5", "I5"].every((a) => /€/.test(format(a))) && /a credito/.test(format("H5")) && !format("C3"),
       `F3 ${format("F3")}, H5 ${format("H5")}, C3 ${format("C3")}`);
+    // Larga quanto il testo formattato più lungo (30 caratteri × 1,3 + 3), non quanto il numero.
+    const width = (c) => sheet["!cols"]?.[c]?.wch || 0;
+    test("larghezza", width(7) >= 42 && width(8) >= 42, `H ${width(7)}, I ${width(8)}`);
     test("file", /^pagamenti-stagione-2026-27-\d{4}-\d{2}-\d{2}\.xlsx$/.test(saved[0]?.[1] || "") && SHEET_NAMES[0] === "Pagamenti 2026-27"
       && JSON.stringify(saved[0]?.[2]) === JSON.stringify({ righe: 2 }), `${saved[0]?.[1]}, foglio ${SHEET_NAMES[0]}, blocco ${JSON.stringify(saved[0]?.[2])}`);
 

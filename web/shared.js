@@ -962,8 +962,13 @@ async function downloadExcel(rows, nome, columns, { gruppi: groups = null, blocc
         const cell = sheet[XLSX.utils.encode_cell({ r, c })];
         if (cell) { cell.z = numFmt; cell.s = { ...cell.s, numFmt }; }
       }
-      // La colonna è misurata sul numero (120), ma si legge il testo formattato («a credito € 1.234,00»).
-      sheet["!cols"][c] = { wch: Math.max(sheet["!cols"][c]?.wch || 0, 24) };
+      // La colonna era misurata sul numero (120), ma si legge il testo formattato («a credito € 1.234,00»):
+      // stretta, Excel mostrerebbe «####». Stessa misura di columnWidths() per i dati (corpo 14, fattore 1,3).
+      const longest = Math.max(0, ...people.map((s) => {
+        const v = columns[c][1](s);
+        return (typeof v === "number" ? XLSX.SSF.format(numFmt, v) : String(v ?? "")).length;
+      }));
+      sheet["!cols"][c] = { wch: Math.max(sheet["!cols"][c]?.wch || 0, Math.min(50, Math.ceil(longest * 1.3) + 3)) };
     });
     return sheet;
   };
