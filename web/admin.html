@@ -168,6 +168,7 @@
       </div>
       <label class="checkbox"><input type="checkbox" id="soloInsoluti" checked> Solo nuclei da incassare o a credito</label>
       <button class="button is-link is-outlined" onclick="loadData()">Aggiorna</button>
+      <button type="button" class="button is-link" onclick="downloadSituation()">Scarica la situazione (Excel)</button>
     </div>
   </div>
 
@@ -176,7 +177,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261119velo"></script>
+<script src="shared.js?v=20261209excel"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -294,9 +295,11 @@
     return rows;
   }
 
-  function render() {
+  /**
+   * I nuclei mostrati: quelli trovati dalla ricerca, nell'ordine di «Ordina per». Li usano la pagina e l'Excel.
+   */
+  function shownHouseholds() {
     const [all, householdHead, familyMembers] = lastOnes;
-
     // Con centinaia di nuclei si scorreva a mano: una famiglia si trova per
     // il nome di chiunque ne faccia parte, in qualsiasi ordine. Un termine di sole
     // cifre è il suo numero di tessera esatto, senza zeri davanti (dalla 3.20).
@@ -309,7 +312,12 @@
           return termini.every((t) => (/^\d+$/.test(t) ? cardOf(p.card_number) === cardOf(t) : nome.includes(t)));
         }))
       : all;
-    const nuclei = sortHouseholds(found, householdHead, familyMembers);
+    return { termini, nuclei: sortHouseholds(found, householdHead, familyMembers) };
+  }
+
+  function render() {
+    const [all, householdHead, familyMembers] = lastOnes;
+    const { termini, nuclei } = shownHouseholds();
     // I riquadri seguono la ricerca, come «Nuclei»: le famiglie mostrate.
     // Da incassare e a credito separati: sommati, il credito di uno abbasserebbe il debito degli altri.
     const balances = nuclei.map((n) => parseFloat(n.household_balance || 0));
@@ -364,6 +372,58 @@
     container.querySelectorAll("button[data-storico]").forEach((button) => {
       button.addEventListener("click", () => openHistory(button.dataset.storico));
     });
+  }
+
+  /**
+   * L'Excel della situazione dei pagamenti, da stampare (dalla 3.29, richiesta del 9/12/2026): i nuclei mostrati, nello
+   * stesso ordine, una riga per socio. «Da incassare dal nucleo» sta solo sulla riga del capofamiglia: ripetuto sui
+   * familiari, la somma della colonna conterebbe più volte lo stesso nucleo. Stagione, filtro, ricerca e totali sono
+   * nel titolo dentro il file: stampato o copiato, dice ancora cosa è.
+   */
+  async function downloadSituation() {
+    const [, householdHead, familyMembers] = lastOnes;
+    const { nuclei } = shownHouseholds();
+    const query = el("cercaNucleo").value.trim();
+    const rows = nuclei.filter((n) => householdHead[n.head_id]).flatMap((household) => {
+      const dependant = familyMembers.filter((f) => f.payer_id === household.head_id);
+      const nucleus = `${household.last_name} ${household.first_name}`;
+      return [householdHead[household.head_id], ...dependant].map((person, i) => ({ ...person, nucleus,
+        role: dependant.length ? (i ? "A carico" : "Capofamiglia") : "", householdBalance: i ? "" : num(household.household_balance) }));
+    });
+    const balances = nuclei.map((n) => num(n.household_balance));
+    // Come i riquadri della pagina: da incassare e a credito separati.
+    const toCollect = balances.filter((x) => x > 0).reduce((a, b) => a + b, 0);
+    const inCredit = -balances.filter((x) => x < 0).reduce((a, b) => a + b, 0);
+    const euro = '"€ "#,##0.00;"a credito € "#,##0.00;"€ "0.00';
+    setLoading(true);
+    try {
+      const { data: seasonValue, error } = await sb.rpc("current_season");
+      if (error) throw error;
+      const year = new Date(seasonValue).getFullYear();
+      const season = `${year}/${String(year + 1).slice(2)}`;
+      const now = new Date();
+      const title = `Situazione dei pagamenti della stagione ${season}`
+        + (el("soloInsoluti").checked ? " · solo nuclei da incassare o a credito" : " · tutti i nuclei")
+        + (query ? ` · ricerca «${query}»` : "")
+        + ` · scaricata il ${now.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" })}`
+        + ` alle ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
+        + ` · da incassare ${fmt(toCollect)} · a credito ${fmt(inCredit)}`;
+      await downloadExcel(rows, `pagamenti-stagione-${season.replace("/", "-")}${query ? "-ricerca" : ""}`, [
+        ["Nucleo familiare", (s) => s.nucleus],
+        ["Ruolo", (s) => s.role],
+        ["Numero tessera", (s) => s.card_number],
+        ["Cognome", (s) => s.last_name],
+        ["Nome", (s) => s.first_name],
+        ["Quota", (s) => num(s.total), euro],
+        ["Già versato", (s) => num(s.paid), euro],
+        ["Da pagare", (s) => num(s.balance), euro],
+        ["Da incassare dal nucleo", (s) => s.householdBalance, euro],
+      ], { titolo: title, blocca: { righe: 2 }, foglio: `Pagamenti ${season.replace("/", "-")}` });
+    } catch (error) {
+      showToast("Errore: " + errorMessage(error), "is-danger");
+    } finally {
+      setLoading(false);
+    }
   }
 
   /**

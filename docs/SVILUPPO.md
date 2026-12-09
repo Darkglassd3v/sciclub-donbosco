@@ -471,3 +471,10 @@ le lancia il deploy.
   si annulla solo l'ultima lista di ogni tipo. La colonna policy_number si toglie (backup prima).
 - Modifica di totale e pagato (rimborsi) da Pagamenti, tesoriere e admin, con il motivo obbligatorio;
   storico scritto dal database. Nel form Soci casella "Totale manuale".
+- Excel della situazione dei pagamenti (dalla 3.29.0): pulsante «Scarica la situazione (Excel)» in Pagamenti
+  (`downloadSituation()` in `admin.html`), per chi apre la pagina (permesso `pagamenti`). Scarica i nuclei mostrati
+  (`shownHouseholds()`: stessa ricerca e stesso ordine della pagina, e segue «Solo nuclei da incassare o a credito»),
+  una riga per socio; «Da incassare dal nucleo» sta solo sulla riga del capofamiglia, così la somma della colonna non
+  conta due volte lo stesso nucleo. Gli importi sono numeri con il formato in euro, dato dal terzo elemento delle
+  colonne di `downloadExcel()` (sotto zero si legge «a credito»). Titolo con stagione, filtro, ricerca, data e totali.
+  Prova: `pagamenti-excel.js`.

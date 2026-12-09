@@ -197,6 +197,12 @@ Le famiglie sono in ordine di **numero di tessera**, dal più basso: in cima chi
 numero più basso della famiglia. Chi non ha ancora un numero è in fondo. Con **Ordina per** si sceglie un altro
 ordine (tessera dal più alto, cognome, da pagare dal più alto); la scelta resta su quel computer.
 
+Per stampare la situazione dei pagamenti premi **Scarica la situazione (Excel)**. Il file contiene le famiglie che
+vedi, nello stesso ordine, con una riga per persona: quota, già versato e da pagare, e sulla riga del capofamiglia
+quanto resta da incassare dalla famiglia. In cima ci sono la stagione, la data e i totali da incassare e a credito.
+Per avere anche le famiglie in regola togli prima la spunta da «Solo nuclei da incassare o a credito»; con una ricerca
+scritta, il file contiene solo le famiglie trovate.
+
 ## Se il codice fiscale è sbagliato
 
 Il modulo lo dice e propone quello giusto: controlla con il socio e premi
