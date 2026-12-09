@@ -208,6 +208,16 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   nominati in un avviso `is-warning`. Prova: `elenco-voxmail.js`. Dalla 3.28.0 il file ha anche la colonna
   Sesso (`members.sex` del capofamiglia), l'Excel completo la colonna Sesso dopo Nome e le colonne a scelta la
   voce «Sesso» (`elenco-sesso.js`).
+- Ricerca per numero di telefono (dalla 3.30.0): `phoneKey()`, uguale in `web/shared.js` e `ricerca/comune.js`
+  (`test-ricerca.js` controlla che le due copie coincidano), dà le cifre senza `00` e senza `39` davanti, come
+  `telegram_phone_key()`, oppure "" se il testo ha lettere o meno di 6 cifre (allora è un numero di tessera).
+  Elenco soci (`applySearch()`) confronta le cifre di `members.phone` con «contiene», anche per il capofamiglia
+  non tesserato (l'`in()` a parte legge anche `phone`); Cerca socio (`search()`) filtra sul server con
+  `ilike("phone", "%cifre%")`: al 9/12/2026 4.900 telefoni su 4.902 sono salvati come sole cifre
+  (`normalize_member_text()`). Il bot usa la stessa regola in `telegram_phone_search()` (CTE `numero`) e in
+  `chiaveTelefono()` di `logica.js`; accanto a ogni telefono il link `https://wa.me/<prefisso e numero>`
+  (`telefonoConWhatsApp()`). Prove: `elenco-telefono.js`, `test-reale/cerca-telefono.js`, `test-logica.mjs`,
+  `test_ruoli.sh`.
 - Sesso del socio (dalla 3.28.0): `members.sex`, `'M'`, `'F'` o null (vincolo `members_sex_valid`). Sono i bottoni
   M/F della scheda (`input[name=sessoCF]`), scelti a mano e mai ricavati dal codice fiscale da un trigger: un sesso
   scelto a parte permette a `taxCodeOutcome()` di accorgersi di un codice sbagliato e a `computeTaxCode()` di

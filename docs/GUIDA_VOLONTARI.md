@@ -96,7 +96,11 @@ tesserati della stagione in ordine di numero di tessera, con in alto quanti sono
 a carico e i **numeri di tessera liberi**. Come nei Pagamenti, ogni famiglia resta unita: una fascia azzurra col
 nome del capofamiglia, poi lui e i familiari con la scritta «a carico». Si cerca per cognome, nome, codice
 fiscale o numero di tessera (scrivendo «40» si trova la tessera 40, non la 4 né la 140): si vede la famiglia
-intera, con in giallo la persona trovata. Con **Colonne** si scelgono i dati da
+intera, con in giallo la persona trovata. Si cerca anche per **numero di telefono**, per esempio quando chiama un
+numero che non si conosce: lo si scrive com'è («333 123 4567», «+39 333 1234567»; basta anche un pezzo di almeno 6
+cifre) e compare la famiglia di chi ha quel numero. Un numero con meno di 6 cifre resta un numero di tessera. La
+pagina **Cerca socio** e il bot Telegram cercano il telefono allo stesso modo, anche fra chi quest'anno non è
+iscritto; il bot, accanto a ogni telefono, ha il link **WhatsApp** che apre la chat. Con **Colonne** si scelgono i dati da
 vedere (telefono, email, data di nascita...) e il loro ordine, coi pulsanti **Su** e **Giù**; la prima colonna è
 sempre il socio. La colonna **Sci club** dice chi arriva dallo Sci Club Moncalvo (vuota per i nostri soci). Il menu
 **Sci club** mostra solo i soci di un club, o solo i nostri (DON BOSCO). **Scarica quello che vedi (Excel)**

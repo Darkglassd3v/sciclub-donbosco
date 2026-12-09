@@ -145,8 +145,8 @@
     <h2>Ricerca e colonne</h2>
     <div class="comandi">
       <div class="field">
-        <label class="label" for="cercaSoci">Cerca per cognome, nome, codice fiscale o numero tessera</label>
-        <input id="cercaSoci" class="input" type="search" autocomplete="off" placeholder="Cognome, nome, codice fiscale o numero tessera di un componente del nucleo">
+        <label class="label" for="cercaSoci">Cerca per cognome, nome, codice fiscale, numero tessera o telefono</label>
+        <input id="cercaSoci" class="input" type="search" autocomplete="off" placeholder="Cognome, nome, codice fiscale, numero tessera o telefono di un componente del nucleo">
       </div>
       <!-- Dal 26/11/2026: solo i soci di uno sci club affiliato, o solo i nostri (DON BOSCO, senza club). -->
       <div class="field">
@@ -202,7 +202,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261209excel"></script>
+<script src="shared.js?v=20261209telefono"></script>
 <script>
   // Elenco dei soci della stagione (richieste del 18/11/2026): in ordine di tessera, con i numeri liberi, a pagine,
   // con la ricerca della pagina Soci e le colonne scelte (e ordinate) da chi lo usa. Nello stile dei Pagamenti: i
@@ -367,7 +367,7 @@
       // shortcut: un solo in() con tutti gli id (0 il 18/11/2026); con centinaia di capofamiglia fuori elenco l'indirizzo
       // della richiesta si allunga troppo, allora va letto a blocchi.
       const outside = missing.length
-        ? await allRows(() => sb.from("members").select("id, last_name, first_name, tax_code, name_key").in("id", missing).order("id"))
+        ? await allRows(() => sb.from("members").select("id, last_name, first_name, tax_code, name_key, phone").in("id", missing).order("id"))
         : [];
       households = buildHouseholds(outside);
       householdOf = new Map(households.flatMap((h) => h.people.map((s) => [s.id, h])));
@@ -444,13 +444,18 @@
    * La ricerca della pagina Soci: ogni parola deve stare in cognome, nome o codice fiscale, oppure nella chiave
    * del nome (nameKey(), così «DANGELO» trova «D'ANGELO»). Una parola di sole cifre è il numero di tessera esatto,
    * senza contare gli zeri davanti («4» non trova la 40, «040» la trova): un pezzo di numero o di codice fiscale darebbe
-   * decine di soci (dalla 3.19). Come nei Pagamenti si vede il nucleo intero di chi è
-   * trovato, anche cercando il capofamiglia non tesserato. Sui soci già letti, senza altre richieste.
+   * decine di soci (dalla 3.19). Un numero di telefono scritto com'è, con almeno 6 cifre (phoneKey()), trova chi
+   * ce l'ha, anche solo un pezzo e anche salvato col 39 davanti (dalla 3.30.0: una chiamata da un numero sconosciuto).
+   * Come nei Pagamenti si vede il nucleo intero di chi è trovato, anche cercando il capofamiglia non tesserato. Sui
+   * soci già letti, senza altre richieste.
    */
   function applySearch() {
-    const words = el("cercaSoci").value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const phone = phoneKey(el("cercaSoci").value);
+    const words = phone ? [] : el("cercaSoci").value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const searching = Boolean(phone || words.length);
     const card = (n) => String(n ?? "").trim().replace(/^0+(?=\d)/, "");
     const matches = (s) => {
+      if (phone) return String(s.phone ?? "").replace(/\D/g, "").includes(phone);
       const text = `${s.last_name || ""} ${s.first_name || ""} ${s.tax_code || ""}`.toUpperCase();
       const key = s.name_key || nameKey(`${s.last_name || ""} ${s.first_name || ""}`);
       return words.every((w) => /^\d+$/.test(w) ? card(s.card_number) === card(w)
@@ -465,8 +470,8 @@
     // Solo i nuclei veri, di almeno due persone: chi è tesserato da solo non è un nucleo familiare (27/11/2026).
     el("numNuclei").textContent = ofClub.filter((h) => h.people.length >= 2).length;
     el("numFamiliari").textContent = people.filter((s) => s.payer_id).length;
-    found = new Set(words.length ? people.filter(matches).map((s) => s.id) : []);
-    shownHouseholds = !words.length ? ofClub
+    found = new Set(searching ? people.filter(matches).map((s) => s.id) : []);
+    shownHouseholds = !searching ? ofClub
       : ofClub.filter((h) => h.people.some((s) => found.has(s.id)) || (!h.headListed && h.head && matches(h.head)));
     const ids = new Set(shownHouseholds.flatMap((h) => h.people.map((s) => s.id)));
     shown = members.filter((s) => ids.has(s.id));

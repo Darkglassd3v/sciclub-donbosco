@@ -174,6 +174,9 @@ r = (await rispondi({ chat: 42, testo: "/telefono 0039 333.111.1111" }, db)).tes
 assert.match(r, /^Il numero <b>\+393331111111<\/b> è di:/);
 r = (await rispondi({ chat: 42, testo: "0141/123456" }, { ...db, cerca: async () => [] })).testo;
 assert.match(r, /Nessun socio ha il numero <b>\+390141123456<\/b>/);
+// Solo un pezzo del numero: la risposta lo ripete com'è, non come un numero intero col +39 davanti.
+r = (await rispondi({ chat: 42, testo: "111 1111" }, db)).testo;
+assert.match(r, /^Il numero <b>1111111<\/b> è di:/, "un pezzo di numero non diventa un numero intero col +39");
 r = (await rispondi({ chat: 42, testo: "12345" }, db)).testo;
 assert.match(r, /almeno 2 lettere/);
 r = (await rispondi({ chat: 42, testo: "/start" }, db)).testo;

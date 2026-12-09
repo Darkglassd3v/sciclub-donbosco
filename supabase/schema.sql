@@ -4935,6 +4935,9 @@ $$;
 -- Il telefono di un socio: ogni parola (almeno 2 lettere in tutto) deve stare nel cognome o nel nome, anche senza
 -- apostrofi né accenti (name_key), come la ricerca della pagina Soci. Senza telefono suo, quello di chi paga per
 -- lui. Prima gli iscritti di quest'anno; al massimo 5.
+-- Dalla 3.30.0 anche al contrario, di chi è un numero: se la ricerca è un telefono (solo cifre e separatori, almeno
+-- 6 cifre senza 00 e 39 davanti, telegram_phone_key()) trova chi ha quel numero, anche solo un pezzo. Come phoneKey()
+-- di web/shared.js e ricerca/comune.js.
 create or replace function public.telegram_phone_search(query text)
 returns table (card_number text, last_name text, first_name text, phone text, payer_name text, payer_phone text, enrolled boolean)
 language sql
@@ -4944,14 +4947,19 @@ set search_path = ''
 as $$
   with parole as (select public.norm_name(w) as w
                     from regexp_split_to_table(btrim(coalesce(query, '')), '\s+') as w
-                   where public.norm_name(w) <> '')
+                   where public.norm_name(w) <> ''),
+       numero as (select public.telegram_phone_key(query) as k
+                   where btrim(coalesce(query, '')) ~ '^\+?[0-9[:space:]./()-]+$'
+                     and length(public.telegram_phone_key(query)) >= 6)
   select m.card_number, m.last_name, m.first_name, m.phone,
          nullif(btrim(coalesce(p.last_name, '') || ' ' || coalesce(p.first_name, '')), ''), p.phone,
          m.enrolled_at is not null
     from public.members m
     left join public.members p on p.id = m.payer_id
-   where (select coalesce(sum(length(w)), 0) from parole) >= 2
-     and not exists (select 1 from parole where position(parole.w in m.name_key) = 0)
+   where case when exists (select 1 from numero)
+              then position((select k from numero) in regexp_replace(coalesce(m.phone, ''), '[^0-9]', '', 'g')) > 0
+              else (select coalesce(sum(length(w)), 0) from parole) >= 2
+                   and not exists (select 1 from parole where position(parole.w in m.name_key) = 0) end
    order by (m.enrolled_at is null), m.last_name, m.first_name
    limit 5;
 $$;

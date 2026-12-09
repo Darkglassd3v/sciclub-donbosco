@@ -77,11 +77,11 @@
   <p class="prossima-tessera" id="prossimaTessera" hidden></p>
 
   <div class="cerca">
-    <label for="q">Ricerca per cognome, nome o numero tessera</label>
+    <label for="q">Ricerca per cognome, nome, numero tessera o telefono</label>
     <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
-           placeholder="Cognome, nome o numero tessera">
+           placeholder="Cognome, nome, numero tessera o telefono">
     <p class="suggerimento" id="suggerimento">
-      È sufficiente inserire le prime lettere del cognome o del nome, oppure il numero tessera.
+      È sufficiente inserire le prime lettere del cognome o del nome, oppure il numero tessera o il numero di telefono.
       Più termini restringono i risultati.
     </p>
   </div>
@@ -95,7 +95,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="comune.js?v=20261203note"></script>
+<script src="comune.js?v=20261209telefono"></script>
 <script>
 (() => {
   "use strict";
@@ -121,10 +121,13 @@
   // -------------------------------------------------------------------------
 
   async function search(searchedText) {
-    const parts = pieces(searchedText), numbers = cardNumbers(searchedText);
-    if (!parts.length && !numbers.length) return null;
+    // Un numero di telefono (dalla 3.30.0) cerca chi ce l'ha, anche solo un pezzo: i telefoni sono salvati in cifre.
+    const phone = phoneKey(searchedText);
+    const parts = phone ? [] : pieces(searchedText), numbers = phone ? [] : cardNumbers(searchedText);
+    if (!phone && !parts.length && !numbers.length) return null;
 
     let query = sb.from("members").select(FIELDS);
+    if (phone) query = query.ilike("phone", `%${phone}%`);
     // Filtri concatenati = AND: ogni pezzo deve trovare posto in cognome o nome,
     // ogni numero è il numero tessera ("rossi 33" è Rossi con la tessera 33).
     for (const p of parts) {
@@ -225,7 +228,7 @@
       const searchedText = e.target.value;
       clearTimeout(waiting);
       // Il campo svuotato conta come una ricerca nuova: quella ancora in viaggio non ridisegna.
-      if (!pieces(searchedText).length && !cardNumbers(searchedText).length) { lastOne++; clear(); return; }
+      if (!phoneKey(searchedText) && !pieces(searchedText).length && !cardNumbers(searchedText).length) { lastOne++; clear(); return; }
 
       waiting = setTimeout(async () => {
         const mine = ++lastOne;

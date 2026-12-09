@@ -1017,6 +1017,19 @@ function nameKey(t) {
   return String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
 }
 
+/**
+ * Il numero di telefono scritto in una ricerca (dalla 3.30.0): le cifre senza 00 e senza 39 davanti, come
+ * telegram_phone_key() di schema.sql, così «+39 333 123 4567» e «0039 3331234567» sono «3331234567». "" se il testo
+ * non è un telefono: lettere, o meno di 6 cifre (un numero di tessera). Uguale a phoneKey() in ricerca/comune.js.
+ */
+function phoneKey(text) {
+  const written = String(text ?? "").trim();
+  if (!/^\+?[\d\s.\-/()]+$/.test(written)) return "";
+  const digits = written.replace(/\D/g, "").replace(/^00/, "");
+  const key = /^39\d{9,10}$/.test(digits) ? digits.slice(2) : digits;
+  return key.length >= 6 ? key : "";
+}
+
 /** Testo scritto dagli utenti, pronto per innerHTML. */
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
