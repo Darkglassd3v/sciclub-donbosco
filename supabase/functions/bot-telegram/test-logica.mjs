@@ -56,7 +56,7 @@ assert.match(r, /22, 25, 26/);
 r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
 assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "rossi"]);
 assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>/);
-assert.match(r, /ROSSI LUCA · nessun telefono, paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>/);
+assert.match(r, /ROSSI LUCA \(non iscritto quest'anno\)\nnessun telefono, paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>/);
 assert.match(r, /non iscritto quest'anno/);
 
 // Nome scritto senza comando: vale come /telefono. Nessun risultato e testo troppo corto.

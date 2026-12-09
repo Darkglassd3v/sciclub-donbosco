@@ -47,21 +47,23 @@ export function chiaveTelefono(testo) {
 }
 
 /**
- * Il telefono da toccare per chiamare e, accanto, il link che apre la chat WhatsApp (richiesta del 9/12/2026):
+ * Il telefono su una riga sua con la cornetta, da toccare per chiamare, e sotto il link che apre la chat WhatsApp
+ * (richieste del 9 e del 10/12/2026): «WHATSAPP» in maiuscolo fra due tondi verdi, perché si capisca che va toccato.
  * wa.me vuole il prefisso internazionale senza + né 00. Un numero inutilizzabile resta com'è, senza link.
  */
 function telefonoConWhatsApp(telefono) {
   const numero = telefonoDaChiamare(telefono);
-  const whatsapp = /^\+\d{8,15}$/.test(numero) ? ` · <a href="https://wa.me/${numero.slice(1)}">WhatsApp</a>` : "";
-  return `<b>${esc(numero)}</b>${whatsapp}`;
+  const whatsapp = /^\+\d{8,15}$/.test(numero) ? `\n<a href="https://wa.me/${numero.slice(1)}">🟢 WHATSAPP 🟢</a>` : "";
+  return `\n📞 <b>${esc(numero)}</b>${whatsapp}`;
 }
 
 function rigaSocio(s) {
   const nome = `${esc(s.last_name)} ${esc(s.first_name)}`.trim();
   const tessera = s.card_number ? `${esc(s.card_number)} · ` : "";
-  const telefono = s.phone ? telefonoConWhatsApp(s.phone)
-    : s.payer_phone ? `nessun telefono, paga ${esc(s.payer_name)}: ${telefonoConWhatsApp(s.payer_phone)}` : "nessun telefono";
-  return `${tessera}${nome} · ${telefono}${s.enrolled ? "" : " (non iscritto quest'anno)"}`;
+  const iscritto = s.enrolled ? "" : " (non iscritto quest'anno)";
+  if (s.phone) return `${tessera}${nome}${iscritto}${telefonoConWhatsApp(s.phone)}`;
+  if (s.payer_phone) return `${tessera}${nome}${iscritto}\nnessun telefono, paga ${esc(s.payer_name)}:${telefonoConWhatsApp(s.payer_phone)}`;
+  return `${tessera}${nome}${iscritto} · nessun telefono`;
 }
 
 /**
@@ -127,13 +129,13 @@ async function testoAbilitata(scritto, db) {
     // Un pezzo di numero (meno di 9 cifre) resta com'è: col +39 davanti sembrerebbe un numero intero, e sbagliato.
     const numero = `<b>${esc(chiave.length >= 9 ? telefonoDaChiamare(nome) : chiave)}</b>`;
     if (!soci.length) return `Nessun socio ha il numero ${numero}.`;
-    return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n")
+    return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n\n")
       + (soci.length === 5 ? "\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
   }
   if (nome.replace(/[^\p{L}]/gu, "").length < 2) return "Scrivi almeno 2 lettere del cognome, per esempio: /telefono rossi";
   const soci = await db.cerca(nome);
   if (!soci.length) return `Nessun socio trovato per «${esc(nome)}».`;
-  return { testo: soci.map(rigaSocio).join("\n") + (soci.length === 5 ? "\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
+  return { testo: soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
     cancella: true };
 }
 
