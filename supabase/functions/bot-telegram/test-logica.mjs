@@ -191,6 +191,11 @@ r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
 assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
 assert.match(r, /paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
 assert.match(r, /🟢<\/a>\n\n\S/, "manca la riga vuota fra un socio e l'altro");
+// Con 5 soci l'avviso finale sta staccato dall'ultimo «WHATSAPP» (review del 10/12/2026).
+const cinque = { ...db, cerca: async () => Array.from({ length: 5 }, (_, i) => ({ card_number: String(i + 1), last_name: "ROSSI",
+  first_name: `N${i}`, phone: "3331111111", enrolled: true })) };
+assert.match((await rispondi({ chat: 42, testo: "rossi" }, cinque)).testo, /🟢<\/a>\n\n\(solo i primi 5/);
+assert.match((await rispondi({ chat: 42, testo: "3331111111" }, cinque)).testo, /🟢<\/a>\n\n\(solo i primi 5/);
 const estero = { ...db, cerca: async () => [{ card_number: "5", last_name: "BIANCHI", first_name: "ANNA", phone: "0041 79 123 45 67", enrolled: true }] };
 assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">🟢 WHATSAPP 🟢<\/a>/);
 // Un numero inutilizzabile non ha il link: aprirebbe WhatsApp a vuoto.

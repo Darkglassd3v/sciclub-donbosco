@@ -99,6 +99,10 @@
     shown = rowTexts();
     test("conVoce", shown.length === 2 && /Pullman/.test(shown[0]) && /Totale Pullman[^0-9]*60,00/.test(shown[1]),
       `righe «${shown.join(" / ")}»`);
+    // Persona e voce senza movimenti insieme: non «nessun movimento nella stagione», che sarebbe falso (review).
+    choose("filtroVoce", "Maestri");
+    shown = rowTexts();
+    test("sceltaVuota", shown.length === 1 && /Nessun movimento per questa scelta/i.test(shown[0]), `righe «${shown.join(" / ")}»`);
     choose("filtroVoce", "");
 
     test("cifreInAlto", kpis() === before, `prima «${before}», dopo «${kpis()}»`);

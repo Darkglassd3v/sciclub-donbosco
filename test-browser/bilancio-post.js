@@ -15,6 +15,7 @@
     { id: "P1", kind: "evento", title: "GITA VAL THORENS", event_date: "2026-12-06" },
     { id: "P2", kind: "evento", title: "PRESCIISTICA", event_date: "2026-10-16" },
     { id: "P3", kind: "evento", title: "SESTRIERE", event_date: "2026-10-04" },
+    { id: "P4", kind: "evento", title: "CENA SOCIALE", event_date: "2026-09-20" },
   ];
   const entry = (id, entry_date, kind, category, amount, post) => ({ id, season: SEASON, entry_date, kind, category,
     description: `Movimento ${id}`, quantity: 1, unit_price: amount, amount, social_event_id: post, advanced_by_id: null,
@@ -27,6 +28,10 @@
     entry("C1", "2026-10-20", "USCITA", "Pubblicità", 30, "P2"),
     entry("C2", "2026-10-14", "ENTRATA", "Contributo", 100, "P2"),
     entry("D1", "2026-10-01", "USCITA", "Pubblicità", 5, "P3"),
+    // Si annullano: 0,30 − 0,10 − 0,20 fa −2,8e-17 coi decimali del computer, e la riga diceva «− € 0,00» (review).
+    entry("Z1", "2026-09-20", "ENTRATA", "Contributo", 0.3, "P4"),
+    entry("Z2", "2026-09-15", "USCITA", "Altro", 0.1, "P4"),
+    entry("Z3", "2026-09-10", "USCITA", "Altro", 0.2, "P4"),
   ];
   FAKE.rpc.ledger_social_events = POSTS;
   FAKE.risposta = (t) => {
@@ -52,12 +57,14 @@
     test("casella", box?.type === "checkbox" && box.checked && /post/i.test(text(box.closest("label"))), "manca o non è attiva");
 
     let ids = shownIds();
-    test("compatto", ids.join(",") === "G,B1,G,D1,TOT", `righe ${ids.join(",")}`);
+    test("compatto", ids.join(",") === "G,B1,G,D1,G,TOT", `righe ${ids.join(",")}`);
     const g1 = text(groupRow("GITA VAL THORENS"));
     test("gruppo", /3 movimenti/.test(g1) && /fatture allegate[^0-9]*2 su 3/i.test(g1) && /Pubblicità/.test(g1)
       && /−\s*€?\s*30,00/.test(g1), `riga «${g1}»`);
     const g2 = text(groupRow("PRESCIISTICA"));
     test("piuVoci", /Più voci/.test(g2) && /\+\s*€?\s*70,00/.test(g2), `riga «${g2}»`);
+    const g4 = text(groupRow("CENA SOCIALE"));
+    test("zero", /\+\s*€?\s*0,00/.test(g4) && !/−/.test(g4), `riga «${g4}»`);
     test("chiuso", ["A1", "A2", "A3"].every((id) => rowOf(id) && !rowOf(id).getClientRects().length)
       && toggle("GITA VAL THORENS")?.getAttribute("aria-expanded") === "false"
       && /Mostra i 3 movimenti/.test(text(toggle("GITA VAL THORENS"))), `pulsante «${text(toggle("GITA VAL THORENS"))}»`);
@@ -66,13 +73,15 @@
 
     toggle("GITA VAL THORENS")?.click();
     ids = shownIds();
-    test("aperto", ids.join(",") === "G,A1,A2,A3,B1,G,D1,TOT" && toggle("GITA VAL THORENS")?.getAttribute("aria-expanded") === "true"
+    test("aperto", ids.join(",") === "G,A1,A2,A3,B1,G,D1,G,TOT" && toggle("GITA VAL THORENS")?.getAttribute("aria-expanded") === "true"
       && /Nascondi/.test(text(toggle("GITA VAL THORENS"))), `righe ${ids.join(",")}`);
+    // La riga del gruppo dice già il post: le sue righe non lo ripetono.
+    test("senzaRipetere", !/Collegato a/.test(text(rowOf("A1"))), `riga «${text(rowOf("A1"))}»`);
     test("azioniDentro", !!rowOf("A1")?.querySelector('[data-azione="fattura"]') && !!rowOf("A3")?.querySelector('[data-azione="allega"]')
       && !!rowOf("A2")?.querySelector('[data-azione="chiedi"]'), "mancano i pulsanti nelle righe del gruppo");
 
     choose("filtroVoce", "");
-    test("restaAperto", shownIds().join(",") === "G,A1,A2,A3,B1,G,D1,TOT", `righe ${shownIds().join(",")}`);
+    test("restaAperto", shownIds().join(",") === "G,A1,A2,A3,B1,G,D1,G,TOT", `righe ${shownIds().join(",")}`);
 
     if (innerWidth <= 600) {
       const outside = [...document.querySelectorAll(".tabella-movimenti *")]
@@ -90,7 +99,7 @@
 
     if (box) { box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); }
     ids = shownIds();
-    test("senzaGruppi", ids.join(",") === "A1,A2,B1,A3,C1,C2,D1,TOT", `righe ${ids.join(",")}`);
+    test("senzaGruppi", ids.join(",") === "A1,A2,B1,A3,C1,C2,D1,Z1,Z2,Z3,TOT" && /Collegato a/.test(text(rowOf("A1"))), `righe ${ids.join(",")}`);
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 120)})`; } }, 900));
 }
