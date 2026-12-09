@@ -23,6 +23,12 @@ Prima: eseguire supabase/verifica.sql, controlli 20-24 tutti OK.
 - [ ] Aggiungere un'USCITA (es. Pullman, 1 x 400): uscite +400, banca attuale -400.
 - [ ] Quantità 0 o prezzo negativo: rifiutati con messaggio in pagina (nessun alert del browser).
 - [ ] Eliminare un movimento: conferma in pagina (no confirm() del browser), sparisce e i totali tornano indietro.
+- [ ] «Mostra la persona» (dalla 3.31.0): scelta una persona, le sue spese anticipate, una riga «Rimborso ricevuto»
+      per ogni rimborso della stagione e in fondo spese anticipate, ricevuto dal club e ancora da avere (o credito),
+      uguale al riquadro in alto. Saldo, entrate e uscite non cambiano.
+- [ ] «Raggruppa per post collegato» (dalla 3.31.0): i movimenti dello stesso post sono una riga su fondo azzurro con
+      quanti sono, le fatture allegate e il netto; «Mostra i N movimenti» li apre, ognuno con le sue azioni. Tolta la
+      spunta torna una riga per movimento; il «Totale movimenti» è lo stesso.
 
 ## Chiusura stagione (stagione.html)
 - [ ] Il pulsante apre un dialog nativo, non un confirm() del browser.

@@ -71,6 +71,18 @@
     .per-persona .ultimo-rimborso { flex-basis: 100%; color: var(--testo-soft); }
     .per-persona .ultimo-rimborso .button { flex-basis: auto; margin-left: 8px; }
     .filtro-voce { max-width: 22rem; }
+    /* Sopra l'elenco: voce, persona e raggruppamento per post (dalla 3.31.0), a capo quando non ci stanno. */
+    .filtri { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
+    .filtri .field { margin: 0; flex: 1 1 14rem; }
+    /* Il post con più movimenti: una riga sola su fondo azzurro, come la fascia dei nuclei nei Pagamenti; le sue
+     * righe, aperte, rientrano. Il [hidden] serve sul telefono, dove le schede di brand.css mettono display: block. */
+    .tabella-movimenti tr.riga-post td { background: var(--blu-light); color: var(--blu-dark); }
+    .tabella-movimenti tr.riga-post .nota { color: var(--blu-dark); }
+    .tabella-movimenti tr.nel-post td:first-child { padding-left: 1.75rem; }
+    .tabella-movimenti tr.nel-post td { background: var(--riga-alt); }
+    .tabella-movimenti tr[hidden] { display: none; }
+    /* Il rimborso ricevuto da una persona: non è un'entrata né un'uscita del conto, quindi senza segno né colore. */
+    .tabella-movimenti .rimborso { font-weight: 600; }
     /* Sul telefono (schede di brand.css) la descrizione con le sue note va a capo sotto l'etichetta e i pulsanti
      * della riga vanno a capo: «Da rimborsare a …» col suo pulsante ed Elimina uscivano dalla scheda (18/11/2026). */
     @media (max-width: 600px) {
@@ -238,9 +250,17 @@
       <p class="importo-anteprima" aria-live="polite">Importo: <b id="mImporto">€ 0,00</b></p>
     </form>
 
-    <div class="field filtro-voce mt-5">
-      <label class="label" for="filtroVoce">Mostra la voce</label>
-      <div class="select is-fullwidth"><select id="filtroVoce"><option value="">Tutte le voci</option></select></div>
+    <div class="filtri mt-5">
+      <div class="field filtro-voce">
+        <label class="label" for="filtroVoce">Mostra la voce</label>
+        <div class="select is-fullwidth"><select id="filtroVoce"><option value="">Tutte le voci</option></select></div>
+      </div>
+      <!-- Dalla 3.31.0: le spese anticipate di una persona e i rimborsi che ha ricevuto, coi totali della stagione. -->
+      <div class="field filtro-voce">
+        <label class="label" for="filtroPersona">Mostra la persona</label>
+        <div class="select is-fullwidth"><select id="filtroPersona"><option value="">Tutte le persone</option></select></div>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="raggruppaPost" checked>Raggruppa per post collegato</label>
     </div>
     <div class="tabella-scorrevole mt-3">
       <table class="tabella-movimenti a-schede">
@@ -316,6 +336,9 @@
   let withReceipt = new Set(); // i movimenti che hanno la fattura
   let refundPerson = null;     // a chi va il rimborso della finestra «Registra un rimborso»
   let lastRefunds = new Map(); // l'ultimo rimborso di ogni persona, da annullare se sbagliato
+  let seasonRefunds = [];      // i rimborsi della stagione, per «Mostra la persona»
+  let balancesById = new Map(); // quanto deve ancora avere ogni persona (ledger_refund_balance)
+  const openPosts = new Set(); // i post raggruppati aperti: restano aperti quando l'elenco si ridisegna
   const NEW_PERSON = "__nuova";
   const MAX_RECEIPT = 2 * 1024 * 1024;
 
@@ -333,6 +356,8 @@
     el("mAnticipata").addEventListener("change", choosePerson);
     el("pSalva").addEventListener("click", savePerson);
     el("filtroVoce").addEventListener("change", drawEntries);
+    el("filtroPersona").addEventListener("change", drawEntries);
+    el("raggruppaPost").addEventListener("change", drawEntries);
     el("kDaRimborsarePersone").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-rimborso]");
       if (btn) openRefund(btn.dataset.rimborso);
@@ -469,6 +494,15 @@
     entriesById = new Map(seasonEntries.map((m) => [m.id, m]));
     withReceipt = new Set(receipts.data.map((r) => r.entry_id));
     drawRefunds(balances.data, refunds.data);
+    seasonRefunds = refunds.data.filter((r) => r.refund_date >= seasonStart());
+    balancesById = new Map(balances.data.map((b) => [b.person_id, b]));
+    // «Mostra la persona»: chi ha spese anticipate o rimborsi nella stagione, in ordine alfabetico, tenendo la scelta.
+    const shownPerson = el("filtroPersona").value;
+    const active = new Set([...seasonEntries.map((m) => m.advanced_by_id), ...seasonRefunds.map((r) => r.person_id)].filter(Boolean));
+    const choices = [...active].map((id) => [id, balancesById.get(id)?.person || ""])
+      .sort((a, b) => a[1].localeCompare(b[1], "it"));
+    el("filtroPersona").replaceChildren(new Option("Tutte le persone", ""), ...choices.map(([id, name]) => new Option(name, id)));
+    el("filtroPersona").value = active.has(shownPerson) ? shownPerson : "";
     // Le voci della stagione per «Mostra la voce», tenendo quella scelta.
     const chosen = el("filtroVoce").value;
     const categories = [...new Set(seasonEntries.map((m) => m.category))].sort((a, b) => a.localeCompare(b, "it"));
@@ -487,8 +521,7 @@
     lastRefunds = new Map();
     for (const r of refunds) if (!lastRefunds.has(r.person_id)) lastRefunds.set(r.person_id, r);
     // Anche chi è in pari ma ha avuto un rimborso in questa stagione: altrimenti il suo «Annulla» sparirebbe.
-    const seasonStart = String(seasonValue).slice(0, 10);
-    const refundedNow = (id) => lastRefunds.has(id) && lastRefunds.get(id).refund_date >= seasonStart;
+    const refundedNow = (id) => lastRefunds.has(id) && lastRefunds.get(id).refund_date >= seasonStart();
     // Il credito che avanza da un rimborso si scala dalle spese ancora da rimborsare (dalla 3.17.2): si deve solo la
     // differenza, mai meno di zero. I numeri del database restano quelli; la differenza la fa la pagina.
     const net = (b) => Math.max(num(b.owed) - num(b.credit), 0);
@@ -504,36 +537,126 @@
       + "Registra un rimborso</button></li>").join("");
   }
 
-  /** I movimenti della stagione, tutti o solo della voce scelta in «Mostra la voce», col loro totale. */
+  /** Il primo giorno della stagione (AAAA-MM-GG), per i rimborsi, che non hanno la stagione. */
+  const seasonStart = () => String(seasonValue).slice(0, 10);
+  const sign = (m) => (m.kind === "USCITA" ? -1 : 1);
+  /** Somma con segno, in centesimi: 0,30 − 0,10 − 0,20 coi decimali del computer non fa 0 e diventava «− € 0,00». */
+  const net = (list) => Math.round(list.reduce((s, m) => s + sign(m) * num(m.amount) * 100, 0)) / 100;
+  const signed = (amount) => `<td class="num ${amount < 0 ? "uscita" : "entrata"}" data-etichetta="Importo">`
+    + `${amount < 0 ? "−" : "+"} ${fmt(Math.abs(amount))}</td>`;
+
+  /**
+   * I movimenti della stagione, tutti o della voce e della persona scelte, col loro totale. Dalla 3.31.0 i movimenti
+   * dello stesso post (almeno due) stanno in una riga sola che si apre; con una persona ci sono anche i rimborsi che
+   * ha ricevuto e, al posto del totale, quanto ha anticipato, quanto ha ricevuto e quanto deve ancora avere.
+   */
   function drawEntries() {
-    const category = el("filtroVoce").value;
-    const rows = category ? seasonEntries.filter((m) => m.category === category) : seasonEntries;
-    if (!rows.length) {
-      el("elencoMovimenti").innerHTML = `<tr><td colspan="7" class="vuota">Nessun movimento registrato nella stagione in corso.</td></tr>`;
+    const category = el("filtroVoce").value, personId = el("filtroPersona").value;
+    const rows = seasonEntries.filter((m) => (!category || m.category === category) && (!personId || m.advanced_by_id === personId));
+    // I rimborsi non hanno una voce e non sono movimenti del conto: solo con una persona e tutte le voci.
+    const refunds = personId && !category ? seasonRefunds.filter((r) => r.person_id === personId) : [];
+    if (!rows.length && !refunds.length) {
+      const why = category || personId ? "Nessun movimento per questa scelta." : "Nessun movimento registrato nella stagione in corso.";
+      el("elencoMovimenti").innerHTML = `<tr><td colspan="7" class="vuota">${why}</td></tr>`;
       return;
     }
-    // Totale netto: entrate meno uscite.
-    const totalAmount = rows.reduce((s, m) => s + (m.kind === "USCITA" ? -1 : 1) * num(m.amount), 0);
-    el("elencoMovimenti").innerHTML = rows.map((m) => {
-      const isOutflow = m.kind === "USCITA";
-      return `
-        <tr>
+    const byPost = new Map();
+    if (el("raggruppaPost").checked) {
+      for (const m of rows) if (m.social_event_id) byPost.set(m.social_event_id, [...(byPost.get(m.social_event_id) || []), m]);
+    }
+    // Arrivano dal più recente: il gruppo prende il posto del suo movimento più recente.
+    const items = [];
+    for (const m of rows) {
+      const group = byPost.get(m.social_event_id);
+      if (!group || group.length < 2) items.push({ date: m.entry_date, html: entryRow(m) });
+      else if (group[0] === m) items.push({ date: m.entry_date, html: postRows(m.social_event_id, group) });
+    }
+    // I rimborsi (anche loro dal più recente) entrano prima del primo movimento più vecchio; l'ordine dei movimenti
+    // resta quello del database.
+    for (const r of refunds) {
+      const at = items.findIndex((i) => i.date < r.refund_date);
+      items.splice(at < 0 ? items.length : at, 0, { date: r.refund_date, html: refundRow(r) });
+    }
+    el("elencoMovimenti").innerHTML = items.map((i) => i.html).join("")
+      + (personId && !category ? personTotals(personId, rows, refunds) : totalRow(category, rows));
+  }
+
+  function entryRow(m, postId = null, open = false) {
+    const inside = postId ? ` class="nel-post" data-post="${esc(postId)}"${open ? "" : " hidden"}` : "";
+    return `
+        <tr${inside}>
           <td data-etichetta="Data">${new Date(m.entry_date + "T00:00").toLocaleDateString("it-IT")}</td>
           <td data-etichetta="Voce">${esc(m.category)}</td>
-          <td data-etichetta="Descrizione">${esc(m.description)}${notes(m)}</td>
+          <td data-etichetta="Descrizione">${esc(m.description)}${notes(m, Boolean(postId))}</td>
           <td class="num" data-etichetta="Quantità">${num(m.quantity).toLocaleString("it-IT")}</td>
           <td class="num" data-etichetta="Prezzo">${fmt(m.unit_price)}</td>
-          <td class="num ${isOutflow ? "uscita" : "entrata"}" data-etichetta="Importo">${isOutflow ? "−" : "+"} ${fmt(m.amount)}</td>
+          ${signed(net([m]))}
           <td class="azioni" data-id="${m.id}">${withReceipt.has(m.id)
             ? '<button type="button" class="button is-small is-link is-light" data-azione="fattura">Apri la fattura</button>'
             : '<button type="button" class="button is-small is-light" data-azione="allega">Allega la fattura</button>'}${deleteButton()}</td>
         </tr>`;
-    }).join("") + `
+  }
+
+  /** La riga di un post coi suoi movimenti: quanti, dal primo all'ultimo, le fatture allegate e il netto. */
+  function postRows(postId, group) {
+    const open = openPosts.has(postId), post = postsById.get(postId);
+    const categories = new Set(group.map((m) => m.category));
+    const receipts = group.filter((m) => withReceipt.has(m.id)).length;
+    return `
+        <tr class="riga-post">
+          <td data-etichetta="Data">${dataIt(group[0].entry_date)}</td>
+          <td data-etichetta="Voce">${categories.size === 1 ? esc(group[0].category) : "Più voci"}</td>
+          <td data-etichetta="Descrizione" colspan="3"><b>${esc(post ? postLabel(post) : "Post di Social")}</b>
+            <span class="nota">${group.length} movimenti dal ${dataIt(group.at(-1).entry_date)} al ${dataIt(group[0].entry_date)}
+              · fatture allegate: ${receipts} su ${group.length}</span></td>
+          ${signed(net(group))}
+          <td class="azioni"><button type="button" class="button is-small is-light" data-post="${esc(postId)}" aria-expanded="${open}">`
+      + `${open ? "Nascondi i movimenti" : `Mostra i ${group.length} movimenti`}</button></td>
+        </tr>` + group.map((m) => entryRow(m, postId, open)).join("");
+  }
+
+  /** Un rimborso ricevuto dalla persona scelta: non è un movimento del conto, quindi niente segno né Elimina. */
+  const refundRow = (r) => `
+        <tr class="riga-rimborso">
+          <td data-etichetta="Data">${dataIt(r.refund_date)}</td>
+          <td data-etichetta="Voce">Rimborso ricevuto</td>
+          <td data-etichetta="Descrizione" colspan="3">${r.method === "BONIFICO" ? "Con bonifico" : "In contanti"}</td>
+          <td class="num rimborso" data-etichetta="Importo">${fmt(r.amount)}</td>
+          <td></td>
+        </tr>`;
+
+  /** Totale netto dei movimenti mostrati: entrate meno uscite. */
+  function totalRow(category, rows) {
+    const total = net(rows);
+    return `
       <tr class="riga-totale">
         <td colspan="5">${category ? `Totale ${esc(category)}` : "Totale movimenti"}</td>
-        <td class="num ${totalAmount < 0 ? "uscita" : "entrata"}" data-etichetta="Totale">${fmt(totalAmount)}</td>
+        <td class="num ${total < 0 ? "uscita" : "entrata"}" data-etichetta="Totale">${fmt(total)}</td>
         <td></td>
       </tr>`;
+  }
+
+  /**
+   * Quanto ha anticipato la persona nella stagione, quanto ha ricevuto dal club (rimborsi e spese segnate a mano come
+   * rimborsate) e quanto deve ancora avere, o il credito: quest'ultimo come nel riquadro in alto (ledger_refund_balance,
+   * tutte le stagioni), così le due cifre non si contraddicono.
+   */
+  function personTotals(personId, rows, refunds) {
+    const sum = (list) => Math.round(list.reduce((s, x) => s + num(x.amount) * 100, 0)) / 100;
+    const balance = balancesById.get(personId);
+    const spent = sum(rows), received = sum(refunds) + sum(rows.filter((m) => m.refunded_on && !m.refund_id));
+    const left = Math.round(((balance ? num(balance.owed) - num(balance.credit) : spent - received)) * 100) / 100;
+    let leftLabel = "In pari";
+    if (left > 0) leftLabel = "Ancora da avere";
+    if (left < 0) leftLabel = "Credito per le prossime spese";
+    const line = (label, value) => `
+      <tr class="riga-totale">
+        <td colspan="5">${label}</td>
+        <td class="num" data-etichetta="${label}">${value}</td>
+        <td></td>
+      </tr>`;
+    return line("Spese anticipate nella stagione", fmt(spent)) + line("Ricevuto dal club nella stagione", fmt(received))
+      + line(leftLabel, left ? fmt(Math.abs(left)) : "");
   }
 
   const lastRefundNote = (r) => `<span class="ultimo-rimborso">Ultimo rimborso: ${fmt(r.amount)} il ${esc(dataIt(r.refund_date))}`
@@ -579,10 +702,10 @@
     if (done) el("dlgRimborso").close();
   }
 
-  /** Il post collegato e lo stato della spesa anticipata, sotto la descrizione. */
-  function notes(m) {
+  /** Il post collegato e lo stato della spesa anticipata, sotto la descrizione; dentro un gruppo il post lo dice già il gruppo. */
+  function notes(m, inPost = false) {
     const post = m.social_event_id && postsById.get(m.social_event_id);
-    const linked = m.social_event_id
+    const linked = m.social_event_id && !inPost
       ? `<span class="nota">Collegato a: ${esc(post ? postLabel(post) : "un post di Social")}</span>` : "";
     const advance = !m.advanced_by ? ""
       : m.refunded_on ? `<span class="nota rimborsata">Rimborsata il ${esc(dataIt(m.refunded_on))} a ${esc(m.advanced_by)}</span>`
@@ -600,6 +723,14 @@
 
   /** Le azioni di una riga: elimina, rimborso di una spesa anticipata, apri o allega la fattura. */
   function rowAction(e) {
+    const toggle = e.target.closest("button[data-post]");
+    if (toggle) {
+      const id = toggle.dataset.post;
+      if (!openPosts.delete(id)) openPosts.add(id);
+      drawEntries();
+      el("elencoMovimenti").querySelector(`button[data-post="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
     const btn = e.target.closest("button[data-azione]");
     if (!btn) return;
     const row = btn.closest("tr"), id = row.querySelector("td[data-id]").dataset.id, m = entriesById.get(id);

@@ -131,6 +131,24 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   stanno nel backup cifrato senza altre chiavi; si scrivono con `set_ledger_receipt()` e si
   leggono con `ledger_receipt()`, in base64, col permesso bilancio. Il piano gratuito ha 500 MB
   di database: tenerlo d'occhio. Nel backup Excel i PDF vanno nella cartella `fatture/`.
+- Quanto ha ricevuto una persona (dalla 3.31.0, richiesta del 10/12/2026): il rimborso non si scrive
+  come entrata del club, perché sbaglierebbe il saldo del doppio dell'importo, né come uscita, perché
+  la spesa anticipata lo è già. «Mostra la persona» (`#filtroPersona`, solo chi ha spese anticipate
+  o rimborsi nella stagione) mostra le sue spese e una riga «Rimborso ricevuto» per ogni
+  `ledger_refunds` con `refund_date` dall'inizio della stagione, senza segno né Elimina; in fondo
+  `personTotals()`: spese anticipate, ricevuto dal club (rimborsi e spese segnate a mano, cioè
+  `refunded_on` senza `refund_id`) e ancora da avere o credito, da `ledger_refund_balance` come nel
+  riquadro in alto. Con una voce scelta solo le spese di quella voce e il loro totale. Solo la pagina:
+  database e cifre in alto non cambiano. Prove: `bilancio-persona.js`, `test-reale/bilancio-persona.js`.
+- Movimenti raggruppati per post (dalla 3.31.0): con «Raggruppa per post collegato» (`#raggruppaPost`,
+  attivo) i movimenti dello stesso `social_event_id`, almeno due fra quelli mostrati, sono una riga
+  `tr.riga-post` al posto del più recente (`postRows()`: titolo, quanti, dal primo all'ultimo, fatture
+  allegate, netto) e le loro righe `tr.nel-post` nascoste; il pulsante `data-post` con `aria-expanded`
+  le apre e `openPosts` le tiene aperte quando l'elenco si ridisegna. Sul telefono `tr[hidden]` va
+  rimesso a `display: none`, perché le schede di brand.css mettono `display: block`. Al 10/12/2026 i 25
+  movimenti della stagione diventano 9 righe. Prove: `bilancio-post.js`, `test-reale/bilancio-post.js`.
+- In produzione il Bilancio ce l'hanno i ruoli admin e assicurazione, non il tesoriere (`role_grants`
+  al 10/12/2026): le prove reali del Bilancio girano col ruolo admin.
 
 ## Interfaccia: scelte da non disfare
 
@@ -215,8 +233,8 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   non tesserato (l'`in()` a parte legge anche `phone`); Cerca socio (`search()`) filtra sul server con
   `ilike("phone", "%cifre%")`: al 9/12/2026 4.900 telefoni su 4.902 sono salvati come sole cifre
   (`normalize_member_text()`). Il bot usa la stessa regola in `telegram_phone_search()` (CTE `numero`) e in
-  `chiaveTelefono()` di `logica.js`; accanto a ogni telefono il link `https://wa.me/<prefisso e numero>`
-  (`telefonoConWhatsApp()`). Prove: `elenco-telefono.js`, `test-reale/cerca-telefono.js`, `test-logica.mjs`,
+  `chiaveTelefono()` di `logica.js`; sotto ogni telefono il link `https://wa.me/<prefisso e numero>`
+  (`telefonoConWhatsApp()`: dal 10/12/2026 «📞 numero» su una riga e sotto «🟢 WHATSAPP 🟢»). Prove: `elenco-telefono.js`, `test-reale/cerca-telefono.js`, `test-logica.mjs`,
   `test_ruoli.sh`.
 - Sesso del socio (dalla 3.28.0): `members.sex`, `'M'`, `'F'` o null (vincolo `members_sex_valid`). Sono i bottoni
   M/F della scheda (`input[name=sessoCF]`), scelti a mano e mai ricavati dal codice fiscale da un trigger: un sesso

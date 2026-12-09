@@ -100,7 +100,8 @@ intera, con in giallo la persona trovata. Si cerca anche per **numero di telefon
 numero che non si conosce: lo si scrive com'è («333 123 4567», «+39 333 1234567»; basta anche un pezzo di almeno 6
 cifre) e compare la famiglia di chi ha quel numero. Un numero con meno di 6 cifre resta un numero di tessera. La
 pagina **Cerca socio** e il bot Telegram cercano il telefono allo stesso modo, anche fra chi quest'anno non è
-iscritto; il bot, accanto a ogni telefono, ha il link **WhatsApp** che apre la chat. Con **Colonne** si scelgono i dati da
+iscritto; il bot scrive ogni telefono su una riga con la cornetta 📞 (si tocca per chiamare) e sotto ha
+**🟢 WHATSAPP 🟢**, da toccare per aprire la chat. Con **Colonne** si scelgono i dati da
 vedere (telefono, email, data di nascita...) e il loro ordine, coi pulsanti **Su** e **Giù**; la prima colonna è
 sempre il socio. La colonna **Sci club** dice chi arriva dallo Sci Club Moncalvo (vuota per i nostri soci). Il menu
 **Sci club** mostra solo i soci di un club, o solo i nostri (DON BOSCO). **Scarica quello che vedi (Excel)**
