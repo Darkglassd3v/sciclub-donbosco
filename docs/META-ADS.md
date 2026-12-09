@@ -275,6 +275,43 @@ pubblicazione del Reel. «Organiche» vuol dire visualizzazioni totali meno quel
   Instagram, Asti 35 km, 25–44 anni, pochi euro al giorno per 5–7 giorni; non la copertura, e non il pulsante
   «Promuovi» dei post.
 
+## Campagna del Reel di Val Thorens (pubblicata il 9/12/2026)
+
+Impostazioni scelte, seguendo la decisione qui sopra:
+
+- Campagna «Reel Val Thorens 6/12 - Interazioni Instagram», creata duplicando «Presciistica 2026 - Carosello -
+  Interazioni Facebook e Instagram» (consigli di duplicazione deselezionati, «Attiva copie» spento). Dalla copia è
+  stato eliminato il gruppo Facebook; quello della campagna originale resta dov'era.
+- Gruppo «Asti 35 km - 25-44 - Instagram - Reel Val Thorens»: obiettivo Interazioni, «Sulla tua inserzione»,
+  «Massimizza le interazioni», «Volume più elevato»; budget giornaliero di 2 € dal 9/12 alle 9:46 al 16/12 alle
+  9:06 (Meta indica al massimo 3,50 € in un giorno e 14 € a settimana). Asti +35 km, 25–44 anni con «Usa come
+  suggerimento» spento, pubblico Advantage+ spento.
+- Posizionamenti solo Instagram: Feed, Stories, Esplora la home, Reels e Feed del profilo.
+- Inserzione «Reel Val Thorens 8/12 - post Instagram»: «Usa post esistente» con il Reel «Domenica da sogno a Val
+  Thorens», pulsante «Scopri di più» verso il profilo Instagram, miglioramenti spenti tranne «Commenti pertinenti».
+- Lo stesso giorno sono state spente tutte le altre campagne: quella del Sestriere (Meta chiede conferma perché la
+  considera «con prestazioni elevate») e le tre già completate di Val Thorens 6/12, Cervinia 1/12 e serata 25/11.
+
+Cose viste preparando e pubblicando:
+
+- La copia ereditava solo i posizionamenti del carosello, senza i Reels di Instagram. Il consiglio «Posizionamenti
+  di Instagram» nella sezione Posizionamenti aggiunge Feed, Stories e Reels senza toccare Facebook, Messenger,
+  Threads o Audience Network; «Posizionamenti Advantage+» invece li aprirebbe tutti.
+- Nel menu dell'età la lista si sposta mentre si sceglie: una volta è rimasto 45 invece di 44. Dopo ogni scelta si
+  rilegge il valore nel campo.
+- La data di fine non ha l'opzione «7 giorni»: si usa «Personalizzata». Il campo dell'ora non accetta l'ora scritta
+  a mano; si lascia quella proposta.
+- «Ritocchi di video» risultava ancora attivo nel riquadro «Controlla impostazioni predefinite» dell'inserzione,
+  accanto a «Commenti pertinenti», anche dopo aver spento i miglioramenti. Prima di pubblicare si controlla quel
+  riquadro (deve dire «1») e si spegne il resto da «Modifica».
+- Una bozza nata da copie spente non si pubblica finché non si accendono campagna e inserzione: lo fa il pulsante
+  «Attiva» nel riquadro «Questa campagna e 1 inserzione sono disattivate».
+- Il riepilogo prima di «Pubblica» mostra «Espansione della targetizzazione: Sì» anche con il pubblico Advantage+
+  spento e senza targetizzazione dettagliata: si controlla l'età reale nei risultati divisi per età.
+- Subito dopo la pubblicazione Meta propone di alzare il budget (da 2 € a 3 € al giorno): si risponde «Annulla».
+  Per qualche minuto le colonne dicono «Gruppi di inserzioni non attivi» e «Inserzioni non attive» mentre
+  l'inserzione è «In fase di elaborazione»: è la revisione di Meta, non va corretto nulla.
+
 ## Obiettivo e budget
 
 - Per far crescere like e commenti sulla pagina: obiettivo **Interazioni**, luogo della
