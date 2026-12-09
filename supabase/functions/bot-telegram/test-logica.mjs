@@ -1,7 +1,8 @@
 // Prove della logica del bot Telegram (node supabase/functions/bot-telegram/test-logica.mjs): comandi, chat non
 // abilitate, testi delle risposte. Il database e Telegram non ci sono: li sostituisce `db` finto.
 import assert from "node:assert/strict";
-import { rispondi, pulisci, telefonoDaChiamare } from "./logica.js";
+import { readFileSync } from "node:fs";
+import { rispondi, pulisci, telefonoDaChiamare, chiaveTelefono } from "./logica.js";
 
 const chiamate = [];
 const db = {
@@ -191,5 +192,14 @@ const estero = { ...db, cerca: async () => [{ card_number: "5", last_name: "BIAN
 assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">WhatsApp<\/a>/);
 // Un numero inutilizzabile non ha il link: aprirebbe WhatsApp a vuoto.
 assert.ok(!(await rispondi({ chat: 42, testo: "/telefono xx" }, sporco)).testo.includes("wa.me"), "link WhatsApp per un numero di una cifra");
+
+// Il bot riconosce un telefono come le pagine Elenco soci e Cerca socio (phoneKey() di ricerca/comune.js, uguale a
+// quella di web/shared.js): se una delle copie cambia, bot e pagine troverebbero soci diversi con lo stesso numero.
+const comune = readFileSync(new URL("../../../ricerca/comune.js", import.meta.url), "utf8");
+const phoneKey = (0, eval)(`(() => { ${comune.match(/^function phoneKey\([\s\S]*?^}/m)[0]}; return phoneKey; })()`);
+for (const t of ["333 123 4567", "+39 333 123 4567", "0039 333.123.4567", "393331234567", "3931234567", "0141/123456",
+  "(0141) 12 34 56", "+41 79 123 45 67", "111 1111", "12345", "rossi 333123", "", "+39", "00 39 333 1234567"]) {
+  assert.equal(chiaveTelefono(t), phoneKey(t), `«${t}»: il bot e le pagine non lo leggono allo stesso modo`);
+}
 
 console.log("bot telegram: logica a posto");

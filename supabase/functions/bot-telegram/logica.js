@@ -38,7 +38,7 @@ export function telefonoDaChiamare(telefono) {
  * Di chi è un numero (dalla 3.30.0): le cifre del telefono scritto, senza 00 e 39 davanti, come phoneKey() di
  * web/shared.js e telegram_phone_search() di schema.sql. "" se il testo non è un telefono: lettere, o meno di 6 cifre.
  */
-function chiaveTelefono(testo) {
+export function chiaveTelefono(testo) {
   const scritto = String(testo ?? "").trim();
   if (!/^\+?[\d\s.\-/()]+$/.test(scritto)) return "";
   const cifre = scritto.replace(/\D/g, "").replace(/^00/, "");
