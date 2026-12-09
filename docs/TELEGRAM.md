@@ -8,7 +8,13 @@ restano:
   come nella pagina Soci;
 - `/telefono COGNOME NOME` (o solo il cognome, o scritto senza comando): fino a 5 soci con tessera e telefono; chi
   non ha un telefono suo ha quello di chi paga per lui. Prima gli iscritti di quest'anno. I telefoni sono scritti in formato internazionale
-  (`+39…`, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare.
+  (`+39…`, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare. Dalla 3.30.0 accanto a ogni
+  telefono c'è il link **WhatsApp** (`https://wa.me/39…`, prefisso internazionale senza `+` né `00`) che apre la chat;
+- `/telefono NUMERO` (o il numero scritto senza comando, anche dopo il pulsante **Numero di telefono**; dalla 3.30.0):
+  di chi è un numero, per esempio dopo una chiamata da un numero sconosciuto. Il numero si scrive com'è («333 123
+  4567», «+39 333 1234567», «0039…»; basta anche un pezzo di almeno 6 cifre) e la risposta è «Il numero … è di:» con
+  gli stessi dati della ricerca per nome. Meno di 6 cifre non è un telefono. La ricerca è in `telegram_phone_search()`,
+  con la stessa regola di `phoneKey()` delle pagine Elenco soci e Cerca socio.
 
 Dopo **10 minuti** si cancellano da soli i messaggi del volontario (i cognomi cercati) e le risposte con i telefoni
 dei soci (dalla 3.15.3, i messaggi del volontario dalla 3.15.9): i telefoni non devono restare sui telefoni dei

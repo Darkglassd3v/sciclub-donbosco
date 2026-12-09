@@ -3,6 +3,7 @@
 //   /start, /aiuto   i comandi
 //   /liberi          i primi 10 numeri di tessera liberi
 //   /telefono NOME   il telefono di un socio (cognome, o cognome e nome); scrivere solo il nome vale lo stesso
+//   /telefono NUMERO di chi è un numero di telefono (dalla 3.30.0); scrivere solo il numero vale lo stesso
 // Una chat non abilitata riceve il pulsante «Condividi il mio numero» (dal 26/11/2026): se il numero condiviso è
 // di chi scrive ed è fra quelli abilitati (telegram_phones), la chat si abilita da sola. Altrimenti il bot dice solo
 // il numero della chat, da dare all'amministratore.
@@ -11,8 +12,10 @@
 export const MENU = ["Tessere libere", "Numero di telefono"];
 
 const AIUTO = "Tocca un pulsante qui sotto:\n• «Tessere libere»: i primi numeri di tessera liberi\n• «Numero di telefono»: "
-  + "il telefono di un socio, scrivendo poi cognome e nome\nOppure i comandi /liberi e /telefono COGNOME NOME.";
-const CHIEDI_NOME = "Scrivi il cognome del socio (e il nome, se serve), per esempio: rossi mario";
+  + "il telefono di un socio, scrivendo poi cognome e nome, oppure di chi è un numero, scrivendo il numero\n"
+  + "Oppure i comandi /liberi e /telefono COGNOME NOME (o /telefono NUMERO).";
+const CHIEDI_NOME = "Scrivi il cognome del socio (e il nome, se serve), per esempio: rossi mario\n"
+  + "Oppure scrivi un numero di telefono per sapere di chi è, per esempio: 333 123 4567";
 
 /** Testo per il parse_mode HTML di Telegram: i nomi dei soci non diventano tag. */
 export const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -31,11 +34,33 @@ export function telefonoDaChiamare(telefono) {
   return scritto;
 }
 
+/**
+ * Di chi è un numero (dalla 3.30.0): le cifre del telefono scritto, senza 00 e 39 davanti, come phoneKey() di
+ * web/shared.js e telegram_phone_search() di schema.sql. "" se il testo non è un telefono: lettere, o meno di 6 cifre.
+ */
+export function chiaveTelefono(testo) {
+  const scritto = String(testo ?? "").trim();
+  if (!/^\+?[\d\s.\-/()]+$/.test(scritto)) return "";
+  const cifre = scritto.replace(/\D/g, "").replace(/^00/, "");
+  const chiave = /^39\d{9,10}$/.test(cifre) ? cifre.slice(2) : cifre;
+  return chiave.length >= 6 ? chiave : "";
+}
+
+/**
+ * Il telefono da toccare per chiamare e, accanto, il link che apre la chat WhatsApp (richiesta del 9/12/2026):
+ * wa.me vuole il prefisso internazionale senza + né 00. Un numero inutilizzabile resta com'è, senza link.
+ */
+function telefonoConWhatsApp(telefono) {
+  const numero = telefonoDaChiamare(telefono);
+  const whatsapp = /^\+\d{8,15}$/.test(numero) ? ` · <a href="https://wa.me/${numero.slice(1)}">WhatsApp</a>` : "";
+  return `<b>${esc(numero)}</b>${whatsapp}`;
+}
+
 function rigaSocio(s) {
   const nome = `${esc(s.last_name)} ${esc(s.first_name)}`.trim();
   const tessera = s.card_number ? `${esc(s.card_number)} · ` : "";
-  const telefono = s.phone ? `<b>${esc(telefonoDaChiamare(s.phone))}</b>`
-    : s.payer_phone ? `nessun telefono, paga ${esc(s.payer_name)}: <b>${esc(telefonoDaChiamare(s.payer_phone))}</b>` : "nessun telefono";
+  const telefono = s.phone ? telefonoConWhatsApp(s.phone)
+    : s.payer_phone ? `nessun telefono, paga ${esc(s.payer_name)}: ${telefonoConWhatsApp(s.payer_phone)}` : "nessun telefono";
   return `${tessera}${nome} · ${telefono}${s.enrolled ? "" : " (non iscritto quest'anno)"}`;
 }
 
@@ -96,6 +121,15 @@ async function testoAbilitata(scritto, db) {
     return numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.";
   }
   if (cmd.startsWith("/") && cmd !== "/telefono") return `Comando sconosciuto.\n${AIUTO}`;
+  const chiave = chiaveTelefono(nome);
+  if (chiave) {
+    const soci = await db.cerca(nome);
+    // Un pezzo di numero (meno di 9 cifre) resta com'è: col +39 davanti sembrerebbe un numero intero, e sbagliato.
+    const numero = `<b>${esc(chiave.length >= 9 ? telefonoDaChiamare(nome) : chiave)}</b>`;
+    if (!soci.length) return `Nessun socio ha il numero ${numero}.`;
+    return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n")
+      + (soci.length === 5 ? "\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
+  }
   if (nome.replace(/[^\p{L}]/gu, "").length < 2) return "Scrivi almeno 2 lettere del cognome, per esempio: /telefono rossi";
   const soci = await db.cerca(nome);
   if (!soci.length) return `Nessun socio trovato per «${esc(nome)}».`;

@@ -1,7 +1,8 @@
 // Prove della logica del bot Telegram (node supabase/functions/bot-telegram/test-logica.mjs): comandi, chat non
 // abilitate, testi delle risposte. Il database e Telegram non ci sono: li sostituisce `db` finto.
 import assert from "node:assert/strict";
-import { rispondi, pulisci, telefonoDaChiamare } from "./logica.js";
+import { readFileSync } from "node:fs";
+import { rispondi, pulisci, telefonoDaChiamare, chiaveTelefono } from "./logica.js";
 
 const chiamate = [];
 const db = {
@@ -160,5 +161,45 @@ db.abilitaDaTelefono = async () => { throw new Error("database assente"); };
 await assert.rejects(rispondi({ chat: 9, mittente: 90, contatto: { telefono: "3331234567", utente: 90 } }, db));
 assert.deepEqual(chiamate.find(([c]) => c === "registra"), ["registra", 9, "(numero condiviso)", false], "tentativo non registrato");
 db.abilitaDaTelefono = abilitaPrima;
+
+// Di chi è un numero (dalla 3.30.0, 9/12/2026): chi riceve una chiamata da un numero sconosciuto lo scrive com'è,
+// anche dopo /telefono o dopo il pulsante «Numero di telefono»; la ricerca va al database col testo scritto e la
+// risposta dice di chi è il numero. Cinque cifre o meno non sono un telefono: restano la ricerca per nome.
+chiamate.length = 0;
+p = await rispondi({ chat: 42, testo: "+39 333 111 1111" }, db);
+assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "+39 333 111 1111"]);
+assert.match(p.testo, /^Il numero <b>\+393331111111<\/b> è di:\n21 · ROSSI MARIO/);
+assert.equal(p.cancella, true, "la risposta col numero e i nomi non si cancella");
+assert.ok(p.menu, "dopo la ricerca per numero i pulsanti spariscono");
+r = (await rispondi({ chat: 42, testo: "/telefono 0039 333.111.1111" }, db)).testo;
+assert.match(r, /^Il numero <b>\+393331111111<\/b> è di:/);
+r = (await rispondi({ chat: 42, testo: "0141/123456" }, { ...db, cerca: async () => [] })).testo;
+assert.match(r, /Nessun socio ha il numero <b>\+390141123456<\/b>/);
+// Solo un pezzo del numero: la risposta lo ripete com'è, non come un numero intero col +39 davanti.
+r = (await rispondi({ chat: 42, testo: "111 1111" }, db)).testo;
+assert.match(r, /^Il numero <b>1111111<\/b> è di:/, "un pezzo di numero non diventa un numero intero col +39");
+r = (await rispondi({ chat: 42, testo: "12345" }, db)).testo;
+assert.match(r, /almeno 2 lettere/);
+r = (await rispondi({ chat: 42, testo: "/start" }, db)).testo;
+assert.match(r, /di chi è/, "l'aiuto non dice che si può scrivere un numero");
+assert.match((await rispondi({ chat: 42, testo: "Numero di telefono" }, db)).testo, /numero/, "la domanda dopo il pulsante non dice del numero");
+
+// Link WhatsApp (richiesta del 9/12/2026): accanto a ogni telefono, wa.me col prefisso internazionale senza + né 00.
+r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
+assert.match(r, /21 · ROSSI MARIO · <b>\+393331111111<\/b> · <a href="https:\/\/wa\.me\/393331111111">WhatsApp<\/a>/);
+assert.match(r, /paga ROSSI MARIO: <b>\+393331111111<\/b> · <a href="https:\/\/wa\.me\/393331111111">WhatsApp<\/a>/);
+const estero = { ...db, cerca: async () => [{ card_number: "5", last_name: "BIANCHI", first_name: "ANNA", phone: "0041 79 123 45 67", enrolled: true }] };
+assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">WhatsApp<\/a>/);
+// Un numero inutilizzabile non ha il link: aprirebbe WhatsApp a vuoto.
+assert.ok(!(await rispondi({ chat: 42, testo: "/telefono xx" }, sporco)).testo.includes("wa.me"), "link WhatsApp per un numero di una cifra");
+
+// Il bot riconosce un telefono come le pagine Elenco soci e Cerca socio (phoneKey() di ricerca/comune.js, uguale a
+// quella di web/shared.js): se una delle copie cambia, bot e pagine troverebbero soci diversi con lo stesso numero.
+const comune = readFileSync(new URL("../../../ricerca/comune.js", import.meta.url), "utf8");
+const phoneKey = (0, eval)(`(() => { ${comune.match(/^function phoneKey\([\s\S]*?^}/m)[0]}; return phoneKey; })()`);
+for (const t of ["333 123 4567", "+39 333 123 4567", "0039 333.123.4567", "393331234567", "3931234567", "0141/123456",
+  "(0141) 12 34 56", "+41 79 123 45 67", "111 1111", "12345", "rossi 333123", "", "+39", "00 39 333 1234567"]) {
+  assert.equal(chiaveTelefono(t), phoneKey(t), `«${t}»: il bot e le pagine non lo leggono allo stesso modo`);
+}
 
 console.log("bot telegram: logica a posto");
