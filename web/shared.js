@@ -940,7 +940,8 @@ function loadPdf() {
 }
 
 /**
- * Scarica un foglio Excel dei soci passati. `columns`: [[intestazione, (socio) => valore], ...].
+ * Scarica un foglio Excel dei soci passati. `columns`: [[intestazione, (socio) => valore, formato], ...]; il
+ * formato, se c'è, è quello di Excel per i numeri della colonna (dalla 3.29: gli importi in euro dei Pagamenti).
  * `titolo` va nella prima riga, su tutta la larghezza; `gruppi` ([{ nome, colore, colonne }]) mette
  * sopra i nomi delle colonne la riga dei gruppi colorati (readableSheet()); `blocca` ({ righe,
  * colonne }) le tiene ferme mentre si scorre (saveBook()); `foglio` è il nome del foglio; `altri` aggiunge
@@ -954,7 +955,17 @@ async function downloadExcel(rows, nome, columns, { gruppi: groups = null, blocc
   const sheetOf = (people, sheetTitle) => {
     const top = [...(sheetTitle ? [[sheetTitle]] : []), ...(groups ? [groups.flatMap((g) => [g.nome, ...Array(g.colonne - 1).fill("")])] : [])];
     const table = [columns.map(([titleText]) => titleText), ...people.map((s) => columns.map(([, theValue]) => theValue(s) ?? ""))];
-    return readableSheet([...top, ...table], { intestazione: top.length, gruppi: groups });
+    const sheet = readableSheet([...top, ...table], { intestazione: top.length, gruppi: groups });
+    columns.forEach(([, , numFmt], c) => {
+      if (!numFmt) return;
+      for (let r = top.length + 1; r < top.length + table.length; r++) {
+        const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+        if (cell) { cell.z = numFmt; cell.s = { ...cell.s, numFmt }; }
+      }
+      // La colonna è misurata sul numero (120), ma si legge il testo formattato («a credito € 1.234,00»).
+      sheet["!cols"][c] = { wch: Math.max(sheet["!cols"][c]?.wch || 0, 24) };
+    });
+    return sheet;
   };
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheetOf(rows, title), sheetName);

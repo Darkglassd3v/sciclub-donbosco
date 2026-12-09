@@ -42,9 +42,10 @@
 
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const saved = [];
-  window.saveBook = (...args) => saved.push(args);
 
   window.addEventListener("load", () => setTimeout(async () => { try {
+    // Qui e non prima: shared.js, caricato dopo la prova, ridefinirebbe saveBook.
+    window.saveBook = (...args) => saved.push(args);
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     const button = [...document.querySelectorAll(".comandi button")].find((b) => b.textContent.trim() === "Scarica la situazione (Excel)");
