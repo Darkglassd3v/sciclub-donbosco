@@ -55,8 +55,8 @@ assert.match(r, /22, 25, 26/);
 // /telefono con un cognome: righe con tessera, nome e telefono; senza telefono quello di chi paga.
 r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
 assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "rossi"]);
-assert.match(r, /21 · ROSSI MARIO · <b>\+393331111111<\/b>/);
-assert.match(r, /ROSSI LUCA · nessun telefono, paga ROSSI MARIO: <b>\+393331111111<\/b>/);
+assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>/);
+assert.match(r, /ROSSI LUCA · nessun telefono, paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>/);
 assert.match(r, /non iscritto quest'anno/);
 
 // Nome scritto senza comando: vale come /telefono. Nessun risultato e testo troppo corto.
@@ -184,12 +184,15 @@ r = (await rispondi({ chat: 42, testo: "/start" }, db)).testo;
 assert.match(r, /di chi è/, "l'aiuto non dice che si può scrivere un numero");
 assert.match((await rispondi({ chat: 42, testo: "Numero di telefono" }, db)).testo, /numero/, "la domanda dopo il pulsante non dice del numero");
 
-// Link WhatsApp (richiesta del 9/12/2026): accanto a ogni telefono, wa.me col prefisso internazionale senza + né 00.
+// Link WhatsApp (richiesta del 9/12/2026): sotto ogni telefono, wa.me col prefisso internazionale senza + né 00.
+// Dal 10/12/2026 più chiaro: il telefono su una riga sua con la cornetta (si tocca per chiamare), sotto «WHATSAPP» in
+// maiuscolo fra due tondi verdi, tutto link; una riga vuota fra un socio e l'altro.
 r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
-assert.match(r, /21 · ROSSI MARIO · <b>\+393331111111<\/b> · <a href="https:\/\/wa\.me\/393331111111">WhatsApp<\/a>/);
-assert.match(r, /paga ROSSI MARIO: <b>\+393331111111<\/b> · <a href="https:\/\/wa\.me\/393331111111">WhatsApp<\/a>/);
+assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
+assert.match(r, /paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
+assert.match(r, /🟢<\/a>\n\n\S/, "manca la riga vuota fra un socio e l'altro");
 const estero = { ...db, cerca: async () => [{ card_number: "5", last_name: "BIANCHI", first_name: "ANNA", phone: "0041 79 123 45 67", enrolled: true }] };
-assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">WhatsApp<\/a>/);
+assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">🟢 WHATSAPP 🟢<\/a>/);
 // Un numero inutilizzabile non ha il link: aprirebbe WhatsApp a vuoto.
 assert.ok(!(await rispondi({ chat: 42, testo: "/telefono xx" }, sporco)).testo.includes("wa.me"), "link WhatsApp per un numero di una cifra");
 
