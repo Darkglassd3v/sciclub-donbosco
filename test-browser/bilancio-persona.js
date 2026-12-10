@@ -3,9 +3,10 @@
 // mostra per persona le spese anticipate, i rimborsi ricevuti e i totali della stagione, senza toccare le cifre in alto.
 // - «Mostra la persona» elenca in ordine alfabetico solo chi ha spese anticipate o rimborsi nella stagione.
 // - Scelta una persona: le sue spese anticipate e una riga «Rimborso ricevuto» per ogni rimborso della stagione
-//   (non quelli delle stagioni prima), senza «Elimina»; in fondo, al posto di «Totale movimenti», le spese anticipate,
+//   (non quelli delle stagioni prima), senza «Elimina»; al posto di «Totale movimenti» le spese anticipate,
 //   quanto ha ricevuto dal club (rimborsi e spese segnate a mano come rimborsate) e quanto deve ancora avere, o il
-//   credito, come nel riquadro in alto (ledger_refund_balance).
+//   credito, come nel riquadro in alto (ledger_refund_balance). Dalla 3.32.0 queste tre cifre stanno in cima
+//   all'elenco, prima delle righe, e le righe non ripetono «a COGNOME NOME»: la persona è già scelta (10/12/2026).
 // - Con una voce scelta: solo le sue spese di quella voce e il totale della voce, senza righe di rimborso.
 // - Saldo, entrate e uscite in alto restano quelli del database; tornando a «Tutte le persone» torna tutto l'elenco.
 // - Sul telefono (500 px) niente esce dallo schermo.
@@ -73,16 +74,22 @@
     test("tuttiSenzaRimborsi", all.length === 7 && !all.some((x) => /Rimborso ricevuto/i.test(x)) && /Totale movimenti.*255,00/.test(all.at(-1)),
       `righe ${all.length}, ultima «${all.at(-1)}»`);
 
+    // Senza persona scelta ogni spesa anticipata dice di chi è.
+    test("nomeConTutti", all.some((x) => /Da rimborsare a ROSSI MARIO/.test(x)) && all.some((x) => /Rimborsata il 25\/11\/2026 a ROSSI MARIO/.test(x)),
+      `righe «${all.join(" / ")}»`);
+
     choose("filtroPersona", "PR");
     let shown = rowTexts();
     const refundRow = shown.find((x) => /Rimborso ricevuto/i.test(x)) || "";
-    test("righePersona", shown.length >= 3 && /Rimborso ricevuto/i.test(shown[0]) && /Pubblicità/.test(shown[1]) && /Pullman/.test(shown[2])
-      && shown.filter((x) => /Rimborso ricevuto/i.test(x)).length === 1, `righe «${shown.slice(0, 4).join(" / ")}»`);
+    const head = shown.slice(0, 3).join(" / ");
+    test("riepilogoInAlto", /^Spese anticipate[^0-9]*100,00/i.test(shown[0] || "") && /^Ricevuto dal club[^0-9]*50,00/i.test(shown[1] || "")
+      && /^Ancora da avere[^0-9]*50,00/i.test(shown[2] || "") && !shown.some((x) => /Totale movimenti/.test(x)), `in cima «${head}»`);
+    test("righePersona", shown.length === 6 && /Rimborso ricevuto/i.test(shown[3]) && /Pubblicità/.test(shown[4]) && /Pullman/.test(shown[5])
+      && shown.filter((x) => /Rimborso ricevuto/i.test(x)).length === 1, `righe «${shown.join(" / ")}»`);
+    test("senzaNome", /Rimborsata il 25\/11\/2026/.test(shown[4]) && /Da rimborsare/.test(shown[5])
+      && !shown.slice(3).some((x) => /ROSSI MARIO/.test(x)), `righe «${shown.slice(3).join(" / ")}»`);
     test("rigaRimborso", /contanti/i.test(refundRow) && /50,00/.test(refundRow) && /25\/11\/2026/.test(refundRow)
       && !rows().find((tr) => /Rimborso ricevuto/i.test(text(tr)))?.querySelector('button[data-azione="chiedi"]'), `riga «${refundRow}»`);
-    const tail = shown.slice(3).join(" / ");
-    test("totaliPersona", /Spese anticipate[^0-9]*100,00/i.test(tail) && /Ricevuto dal club[^0-9]*50,00/i.test(tail)
-      && /Ancora da avere[^0-9]*50,00/i.test(tail) && !/Totale movimenti/.test(tail), `fondo «${tail}»`);
 
     choose("filtroPersona", "PB");
     shown = rowTexts();

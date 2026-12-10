@@ -149,6 +149,15 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   movimenti della stagione diventano 9 righe. Prove: `bilancio-post.js`, `test-reale/bilancio-post.js`.
 - In produzione il Bilancio ce l'hanno i ruoli admin e assicurazione, non il tesoriere (`role_grants`
   al 10/12/2026): le prove reali del Bilancio girano col ruolo admin.
+- Dalla 3.32.0 (richiesta del 10/12/2026), con «Mostra la persona» le tre cifre di `personTotals()` stanno in cima
+  all'elenco (`tr.riepilogo`) e `notes()` non ripete «a COGNOME NOME» nelle righe.
+- Modifica dei movimenti (dalla 3.32.0): «Modifica» (`data-azione="modifica"`) chiama `startEdit()`, che riempie il
+  modulo «Aggiungi» e mette in `editing` l'id; `add()` allora fa `update(...).eq("id", editing).select("id")` invece
+  dell'insert, e senza righe aggiornate (movimento eliminato altrove) lo dice. Il database non è cambiato: la regola
+  `ledger_entries_update` c'era già e il trigger `ledger_entries_settle` ricalcola i rimborsi della persona quando
+  cambiano importo, data, tipo o persona. Una voce, un post o una persona che non sono più fra le scelte entrano nella
+  tendina solo per quella modifica (`data-solo-modifica`) e `stopEdit()` li toglie. Una fattura scelta durante la
+  modifica sostituisce quella allegata (`set_ledger_receipt`, on conflict). Prove: `bilancio-modifica.js`.
 
 ## Interfaccia: scelte da non disfare
 

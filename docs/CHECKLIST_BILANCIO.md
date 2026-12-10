@@ -24,8 +24,13 @@ Prima: eseguire supabase/verifica.sql, controlli 20-24 tutti OK.
 - [ ] Quantità 0 o prezzo negativo: rifiutati con messaggio in pagina (nessun alert del browser).
 - [ ] Eliminare un movimento: conferma in pagina (no confirm() del browser), sparisce e i totali tornano indietro.
 - [ ] «Mostra la persona» (dalla 3.31.0): scelta una persona, le sue spese anticipate, una riga «Rimborso ricevuto»
-      per ogni rimborso della stagione e in fondo spese anticipate, ricevuto dal club e ancora da avere (o credito),
-      uguale al riquadro in alto. Saldo, entrate e uscite non cambiano.
+      per ogni rimborso della stagione e, in cima all'elenco (dalla 3.32.0), spese anticipate, ricevuto dal club e
+      ancora da avere (o credito), uguale al riquadro in alto. Le righe dicono «Rimborsata il …» e «Da rimborsare»
+      senza ripetere il nome. Saldo, entrate e uscite non cambiano.
+- [ ] «Modifica» di un movimento (dalla 3.32.0): il modulo in alto prende i suoi dati e dice quale si modifica;
+      cambiare il prezzo e premere «Salva le modifiche» aggiorna la riga e i totali, senza un movimento in più.
+      Su una spesa anticipata già rimborsata, un importo più alto la fa tornare in parte da rimborsare.
+      «Annulla la modifica» lascia il movimento com'è e riporta il modulo vuoto.
 - [ ] «Raggruppa per post collegato» (dalla 3.31.0): i movimenti dello stesso post sono una riga su fondo azzurro con
       quanti sono, le fatture allegate e il netto; «Mostra i N movimenti» li apre, ognuno con le sue azioni. Tolta la
       spunta torna una riga per movimento; il «Totale movimenti» è lo stesso.
