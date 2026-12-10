@@ -10,6 +10,8 @@
 // - Una fattura scelta durante la modifica si allega a quel movimento.
 // - Se il movimento non c'è più (eliminato da un'altra parte) lo si dice, invece di «Movimento modificato».
 // - Annulla riporta il modulo vuoto senza scrivere nulla.
+// - Review: finita la modifica, la voce e il post aggiunti per quel movimento spariscono dalle tendine (non si devono
+//   poter scegliere per un movimento nuovo); eliminando il movimento in modifica il modulo torna ad «Aggiungi».
 // - Sul telefono (500 px) i pulsanti della riga restano nello schermo.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
@@ -113,6 +115,18 @@
     test("nonTrovato", /non (è più|c'è più|trovato)/i.test(toast) && text(el("btnAggiungi")) === "Salva le modifiche", `avviso «${toast}»`);
     missing = false;
     cancel()?.click();
+    await wait(100);
+    const voci = [...el("mVoce").options].map((o) => o.value), posts = [...el("mPost").options].map((o) => o.value);
+    test("tendinePulite", !voci.includes("Noleggio") && !posts.includes("PX"), `voci «${voci.join(",")}», post «${posts.join(",")}»`);
+
+    editOf("E1").click();
+    await wait(100);
+    row("E1").querySelector('button[data-azione="chiedi"]').click();
+    await wait(100);
+    document.querySelector("#finestraDomanda [data-si]")?.click();
+    await wait(500);
+    test("eliminatoInModifica", text(el("btnAggiungi")) === "Aggiungi" && el("modificaInCorso").hidden && el("mDescrizione").value === "",
+      `pulsante «${text(el("btnAggiungi"))}», avviso «${text(el("modificaInCorso"))}»`);
 
     if (innerWidth <= 600) {
       const outside = [...document.querySelectorAll(".tabella-movimenti *")]
