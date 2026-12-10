@@ -81,6 +81,11 @@
     .tabella-movimenti tr.nel-post td:first-child { padding-left: 1.75rem; }
     .tabella-movimenti tr.nel-post td { background: var(--riga-alt); }
     .tabella-movimenti tr[hidden] { display: none; }
+    /* Il riepilogo della persona scelta sta in cima all'elenco (3.32.0): chiuso da una riga sotto, non sopra. */
+    .tabella-movimenti tr.riepilogo td { border-top: 0; background: var(--riga-alt); }
+    .tabella-movimenti tr.riepilogo.ultima td { border-bottom: 2px solid var(--testo-soft); }
+    .modifica-in-corso { margin-bottom: .75rem; padding: .5rem .75rem; border-radius: 6px; font-weight: 600;
+      background: var(--blu-light); color: var(--blu-dark); }
     /* Il rimborso ricevuto da una persona: non è un'entrata né un'uscita del conto, quindi senza segno né colore. */
     .tabella-movimenti .rimborso { font-weight: 600; }
     /* Sul telefono (schede di brand.css) la descrizione con le sue note va a capo sotto l'etichetta e i pulsanti
@@ -181,6 +186,7 @@
     <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6h20v12H2V6Zm10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 9v6h2V9H5Zm12 0v6h2V9h-2Z"/></svg>Movimenti <span class="cosa">Entrate e uscite diverse dalle quote dei soci</span></h2>
     <div class="corpo">
     <form id="formMovimento">
+      <p class="modifica-in-corso" id="modificaInCorso" role="status" hidden></p>
       <div class="riga-movimento">
         <fieldset class="tipo-movimento">
           <legend class="label">Tipo di movimento</legend>
@@ -246,6 +252,7 @@
           <p class="help is-danger" id="erroreFattura" role="alert" hidden></p>
         </div>
         <button class="button is-link" type="submit" id="btnAggiungi">Aggiungi</button>
+        <button class="button is-light" type="button" id="btnAnnullaModifica" hidden>Annulla la modifica</button>
       </div>
       <p class="importo-anteprima" aria-live="polite">Importo: <b id="mImporto">€ 0,00</b></p>
     </form>
@@ -339,6 +346,7 @@
   let seasonRefunds = [];      // i rimborsi della stagione, per «Mostra la persona»
   let balancesById = new Map(); // quanto deve ancora avere ogni persona (ledger_refund_balance)
   const openPosts = new Set(); // i post raggruppati aperti: restano aperti quando l'elenco si ridisegna
+  let editing = null;          // il movimento che il modulo sta modificando (dalla 3.32.0), null per aggiungerne uno
   const NEW_PERSON = "__nuova";
   const MAX_RECEIPT = 2 * 1024 * 1024;
 
@@ -349,6 +357,11 @@
     el("mVoce").addEventListener("change", updateDescription);
     el("formSaldo").addEventListener("submit", saveBalance);
     el("formMovimento").addEventListener("submit", add);
+    el("btnAnnullaModifica").addEventListener("click", () => {
+      const id = editing;
+      stopEdit();
+      el("elencoMovimenti").querySelector(`td[data-id="${CSS.escape(id)}"] [data-azione="modifica"]`)?.focus();
+    });
     el("elencoMovimenti").addEventListener("click", rowAction);
     for (const r of document.querySelectorAll("input[name=mTipo]")) r.addEventListener("change", updateAdvance);
     el("mFattura").addEventListener("change", () => (el("erroreFattura").hidden = true));
@@ -577,8 +590,9 @@
       const at = items.findIndex((i) => i.date < r.refund_date);
       items.splice(at < 0 ? items.length : at, 0, { date: r.refund_date, html: refundRow(r) });
     }
-    el("elencoMovimenti").innerHTML = items.map((i) => i.html).join("")
-      + (personId && !category ? personTotals(personId, rows, refunds) : totalRow(category, rows));
+    // Con una persona il riepilogo va in cima (3.32.0): è quello che si cerca; senza, il totale chiude l'elenco.
+    const summary = personId && !category ? personTotals(personId, rows, refunds) : "";
+    el("elencoMovimenti").innerHTML = summary + items.map((i) => i.html).join("") + (summary ? "" : totalRow(category, rows));
   }
 
   function entryRow(m, postId = null, open = false) {
@@ -593,7 +607,8 @@
           ${signed(net([m]))}
           <td class="azioni" data-id="${m.id}">${withReceipt.has(m.id)
             ? '<button type="button" class="button is-small is-link is-light" data-azione="fattura">Apri la fattura</button>'
-            : '<button type="button" class="button is-small is-light" data-azione="allega">Allega la fattura</button>'}${deleteButton()}</td>
+            : '<button type="button" class="button is-small is-light" data-azione="allega">Allega la fattura</button>'}`
+            + `<button type="button" class="button is-small is-light" data-azione="modifica">Modifica</button>${deleteButton()}</td>
         </tr>`;
   }
 
@@ -649,14 +664,14 @@
     let leftLabel = "In pari";
     if (left > 0) leftLabel = "Ancora da avere";
     if (left < 0) leftLabel = "Credito per le prossime spese";
-    const line = (label, value) => `
-      <tr class="riga-totale">
+    const line = (label, value, last = false) => `
+      <tr class="riga-totale riepilogo${last ? " ultima" : ""}">
         <td colspan="5">${label}</td>
         <td class="num" data-etichetta="${label}">${value}</td>
         <td></td>
       </tr>`;
     return line("Spese anticipate nella stagione", fmt(spent)) + line("Ricevuto dal club nella stagione", fmt(received))
-      + line(leftLabel, left ? fmt(Math.abs(left)) : "");
+      + line(leftLabel, left ? fmt(Math.abs(left)) : "", true);
   }
 
   const lastRefundNote = (r) => `<span class="ultimo-rimborso">Ultimo rimborso: ${fmt(r.amount)} il ${esc(dataIt(r.refund_date))}`
@@ -707,9 +722,11 @@
     const post = m.social_event_id && postsById.get(m.social_event_id);
     const linked = m.social_event_id && !inPost
       ? `<span class="nota">Collegato a: ${esc(post ? postLabel(post) : "un post di Social")}</span>` : "";
+    // Con «Mostra la persona» il nome è già scelto in alto: le righe non lo ripetono.
+    const who = el("filtroPersona").value ? "" : ` a ${esc(m.advanced_by)}`;
     const advance = !m.advanced_by ? ""
-      : m.refunded_on ? `<span class="nota rimborsata">Rimborsata il ${esc(dataIt(m.refunded_on))} a ${esc(m.advanced_by)}</span>`
-      : `<span class="nota da-rimborsare">Da rimborsare a ${esc(m.advanced_by)}`
+      : m.refunded_on ? `<span class="nota rimborsata">Rimborsata il ${esc(dataIt(m.refunded_on))}${who}</span>`
+      : `<span class="nota da-rimborsare">Da rimborsare${who}`
         + `<button type="button" class="button is-small is-light" data-azione="rimborsa">Segna come rimborsata</button></span>`;
     return linked + advance;
   }
@@ -721,7 +738,7 @@
   const entryDetails = (m) => [["Data", dataIt(m.entry_date)], ["Voce", m.category],
     ...(m.description ? [["Descrizione", m.description]] : []), ["Importo", fmt(m.amount)]];
 
-  /** Le azioni di una riga: elimina, rimborso di una spesa anticipata, apri o allega la fattura. */
+  /** Le azioni di una riga: modifica, elimina, rimborso di una spesa anticipata, apri o allega la fattura. */
   function rowAction(e) {
     const toggle = e.target.closest("button[data-post]");
     if (toggle) {
@@ -736,7 +753,9 @@
     const row = btn.closest("tr"), id = row.querySelector("td[data-id]").dataset.id, m = entriesById.get(id);
     if (!m) return;
     const action = btn.dataset.azione;
-    if (action === "chiedi") {
+    if (action === "modifica") {
+      startEdit(m);
+    } else if (action === "chiedi") {
       // Con il movimento si elimina anche la sua fattura (on delete cascade).
       ask(btn.closest("td"), "Eliminare questo movimento?", "Sì, elimina",
         () => write(() => sb.from("ledger_entries").delete().eq("id", id), "Movimento eliminato."), { dettagli: entryDetails(m) });
@@ -843,8 +862,9 @@
     const kind = document.querySelector("input[name=mTipo]:checked").value;
     el("btnAggiungi").disabled = true;
     let receiptProblem = null;
+    const id = editing;
     const ok = await write(async () => {
-      const { data, error } = await sb.from("ledger_entries").insert({
+      const fields = {
         entry_date: el("mData").value,
         kind,
         category: el("mVoce").value.trim(),
@@ -855,29 +875,80 @@
         // La persona della rubrica: il nome nel testo (advanced_by) lo scrive il database.
         advanced_by_id: kind === "USCITA" ? el("mAnticipata").value || null : null,
         advanced_by: null,
-      }).select("id").single();
+      };
+      const { data, error } = id
+        ? await sb.from("ledger_entries").update(fields).eq("id", id).select("id")
+        : await sb.from("ledger_entries").insert(fields).select("id");
       if (error) return { error };
+      // Nessuna riga aggiornata: il movimento è stato eliminato nel frattempo, e «modificato» sarebbe falso.
+      if (!data?.length) return { error: new Error("Il movimento non c'è più, forse è stato eliminato: ricaricare la pagina") };
       if (file) {
         // Il movimento è salvato: se la fattura non passa lo si dice (dopo, così l'avviso non
         // lo copre «Movimento aggiunto»), e si allega dalla riga.
-        try { await uploadReceipt(data.id, file, receipt); } catch (uploadError) { receiptProblem = uploadError; }
+        try { await uploadReceipt(data[0].id, file, receipt); } catch (uploadError) { receiptProblem = uploadError; }
       }
       return { error: null };
-    }, "Movimento aggiunto.");
+    }, id ? "Movimento modificato." : "Movimento aggiunto.");
     el("btnAggiungi").disabled = false;
     if (receiptProblem) {
       showToast("Movimento salvato, ma la fattura non è stata allegata: " + errorMessage(receiptProblem)
         + ". Allegarla dalla riga del movimento con «Allega la fattura».", "is-warning");
     }
-    if (ok) {
-      // Data e tipo restano: spesso si registrano più movimenti dello stesso giorno.
-      for (const id of ["mVoce", "mDescrizione", "mPrezzo", "mAnticipata", "mPost", "mFattura"]) el(id).value = "";
-      chosenPerson = "";
-      el("mQuantita").value = 1;
-      updateDescription();
-      preview();
-      el("mVoce").focus();
-    }
+    if (ok && id) stopEdit();
+    else if (ok) clearForm();
+    if (ok) el("mVoce").focus();
+  }
+
+  /** Il modulo vuoto per il movimento dopo. Data e tipo restano: spesso si registrano più movimenti dello stesso giorno. */
+  function clearForm() {
+    for (const id of ["mVoce", "mDescrizione", "mPrezzo", "mAnticipata", "mPost", "mFattura"]) el(id).value = "";
+    chosenPerson = "";
+    el("mQuantita").value = 1;
+    el("erroreFattura").hidden = true;
+    updateDescription();
+    preview();
+  }
+
+  /**
+   * «Modifica» di una riga (dalla 3.32.0): il modulo in alto prende i dati del movimento e «Salva le modifiche» lo
+   * aggiorna. Una voce o un post che non sono più fra le scelte si aggiungono alla tendina, così salvare non li cambia.
+   */
+  function startEdit(m) {
+    editing = m.id;
+    document.querySelector(`input[name=mTipo][value="${m.kind}"]`).checked = true;
+    updateAdvance();
+    el("mData").value = m.entry_date;
+    const keep = (select, value, label) => {
+      if (value && ![...el(select).options].some((o) => o.value === value)) el(select).add(new Option(label, value));
+      el(select).value = value || "";
+    };
+    keep("mVoce", m.category, m.category);
+    keep("mPost", m.social_event_id, "Post di Social non più fra quelli della stagione");
+    keep("mAnticipata", m.advanced_by_id, m.advanced_by || "Persona della rubrica");
+    chosenPerson = el("mAnticipata").value;
+    updateDescription();
+    el("mDescrizione").value = m.description || "";
+    el("mQuantita").value = num(m.quantity);
+    el("mPrezzo").value = num(m.unit_price);
+    el("mFattura").value = "";
+    el("erroreFattura").hidden = true;
+    preview();
+    el("modificaInCorso").textContent = `Modifica del movimento del ${dataIt(m.entry_date)} · ${m.category} · ${fmt(m.amount)}`
+      + (withReceipt.has(m.id) ? " · una fattura scelta qui sostituisce quella allegata" : "");
+    el("modificaInCorso").hidden = false;
+    el("btnAggiungi").textContent = "Salva le modifiche";
+    el("btnAnnullaModifica").hidden = false;
+    el("formMovimento").scrollIntoView({ block: "start" });
+    el("mData").focus();
+  }
+
+  /** Fine della modifica, salvata o annullata: il modulo torna ad «Aggiungi», vuoto e con la data di oggi. */
+  function stopEdit() {
+    editing = null;
+    el("modificaInCorso").hidden = el("btnAnnullaModifica").hidden = true;
+    el("btnAggiungi").textContent = "Aggiungi";
+    el("mData").value = today();
+    clearForm();
   }
 </script>
 </body>
