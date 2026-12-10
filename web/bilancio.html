@@ -758,7 +758,10 @@
     } else if (action === "chiedi") {
       // Con il movimento si elimina anche la sua fattura (on delete cascade).
       ask(btn.closest("td"), "Eliminare questo movimento?", "Sì, elimina",
-        () => write(() => sb.from("ledger_entries").delete().eq("id", id), "Movimento eliminato."), { dettagli: entryDetails(m) });
+        async () => {
+          const done = await write(() => sb.from("ledger_entries").delete().eq("id", id), "Movimento eliminato.");
+          if (done && id === editing) stopEdit(); // il modulo non resta su un movimento che non c'è più
+        }, { dettagli: entryDetails(m) });
     } else if (action === "rimborsa") {
       ask(btn.closest("td"), `Segnare come rimborsata a ${m.advanced_by} la spesa anticipata?`, "Segna come rimborsata",
         () => write(() => sb.from("ledger_entries").update({ refunded_on: today() }).eq("id", id), "Spesa segnata come rimborsata."),
@@ -919,7 +922,11 @@
     updateAdvance();
     el("mData").value = m.entry_date;
     const keep = (select, value, label) => {
-      if (value && ![...el(select).options].some((o) => o.value === value)) el(select).add(new Option(label, value));
+      if (value && ![...el(select).options].some((o) => o.value === value)) {
+        const extra = new Option(label, value);
+        extra.dataset.soloModifica = ""; // tolta da stopEdit(): non va scelta per un movimento nuovo
+        el(select).add(extra);
+      }
       el(select).value = value || "";
     };
     keep("mVoce", m.category, m.category);
@@ -945,6 +952,7 @@
   /** Fine della modifica, salvata o annullata: il modulo torna ad «Aggiungi», vuoto e con la data di oggi. */
   function stopEdit() {
     editing = null;
+    for (const extra of el("formMovimento").querySelectorAll("option[data-solo-modifica]")) extra.remove();
     el("modificaInCorso").hidden = el("btnAnnullaModifica").hidden = true;
     el("btnAggiungi").textContent = "Aggiungi";
     el("mData").value = today();
