@@ -312,6 +312,34 @@ Cose viste preparando e pubblicando:
   Per qualche minuto le colonne dicono «Gruppi di inserzioni non attivi» e «Inserzioni non attive» mentre
   l'inserzione è «In fase di elaborazione»: è la revisione di Meta, non va corretto nulla.
 
+## Bilancio delle campagne al 11/12/2026 (230,47 € spesi, IVA esclusa)
+
+Dati di Gestione inserzioni, colonne «Prestazioni e clic», dal 1/1/2026. Con l'IVA al 22% la spesa è di circa 281 €.
+
+| Campagna | Speso | Copertura | Impression | Frequenza | CPM | Clic sul link (circa) | CTR sul link | Costo per clic sul link |
+|---|---|---|---|---|---|---|---|---|
+| Serata 25/11 (copertura) | 84,96 € | 103.220 | 165.424 | 1,60 | 0,51 € | 90 | 0,05% | 0,94 € |
+| Gita 13/12 Sestriere (copertura) | 41,13 € | 65.057 | 90.347 | 1,39 | 0,46 € | 16 | 0,02% | 2,57 € |
+| Gita 6/12 Val Thorens (copertura) | 36,71 € | 57.062 | 76.866 | 1,35 | 0,48 € | 18 | 0,02% | 2,04 € |
+| Gita 1/12 Cervinia (copertura) | 28,85 € | 40.640 | 52.923 | 1,30 | 0,55 € | 14 | 0,03% | 2,06 € |
+| Presciistica (interazioni) | 30,14 € | 3.471 | 5.845 | 1,68 | 5,16 € | 27 | 0,46% | 1,12 € |
+| Reel Val Thorens (interazioni, in corso) | 8,68 € | 1.537 | 2.266 | 1,47 | 3,83 € | 8 | 0,35% | 1,09 € |
+
+- Le quattro campagne di copertura hanno preso l'83% della spesa (191,65 €). Costano pochissimo per farsi vedere: circa
+  0,50 € ogni 1000 impression, contro mediane italiane di 8–10 $ riportate dagli strumenti di settore (Superads, ultimi
+  13 mesi). Però solo 2–5 impression su 10.000 diventano un clic sul link, mentre le campagne di traffico hanno in media
+  l'1,7–1,9% (WordStream 2025 e 2026): la visibilità costa poco perché Meta compra l'attenzione più economica (Reels,
+  ragazzi che scorrono), come già visto il 16/11.
+- Le due campagne di interazioni costano 7–10 volte di più ogni 1000 impression, ma il CTR sul link è 10–20 volte più
+  alto e il clic costa circa la metà (1,1 € contro 2–2,6 € delle gite). Il Reel di Val Thorens fa interazioni a 0,09 €.
+- La frequenza delle gite è 1,3–1,4: quasi tutti hanno visto l'annuncio una volta sola, poco per ricordare una data.
+- Nessuna campagna misura iscrizioni o messaggi: non si sa quanti iscritti alle gite siano arrivati dalle inserzioni.
+- Per le prossime gite: obiettivo che porta a un'azione (messaggi su WhatsApp o Instagram, oppure traffico verso il
+  link di iscrizione) invece della copertura; pubblico più piccolo (Asti 35 km, 25–55 anni) visto 2–3 volte; budget
+  concentrato su una sola piattaforma per 7–10 giorni prima della data; video vero della gita con data e prezzo nei
+  primi 2 secondi; un link is.gd diverso per ogni campagna, e alla prenotazione la domanda «come ci hai conosciuto?».
+  Il «Benchmark delle prestazioni» di Gestione inserzioni (menu Colonne) non mostra confronti a livello di campagna.
+
 ## Obiettivo e budget
 
 - Per far crescere like e commenti sulla pagina: obiettivo **Interazioni**, luogo della
@@ -324,6 +352,11 @@ Cose viste preparando e pubblicando:
 
 ## Fonti
 
+- [Superads, CPM in Italia](https://www.superads.ai/facebook-ads-costs/cpm-cost-per-mille/italy),
+  [WordStream, Facebook Ads benchmarks 2025](https://www.wordstream.com/blog/2025-facebook-ads-benchmarks),
+  [WordStream, Facebook Ads benchmarks 2026](https://www.wordstream.com/blog/facebook-ads-benchmarks-2026),
+  [Jon Loomer, Meta ads performance and CPM](https://www.jonloomer.com/meta-ads-performance-cpm/),
+  [Jon Loomer, Meta ads for local businesses](https://www.jonloomer.com/qvt/meta-ads-local-businesses/)
 - [Opportunity Score and Campaign Score explained](https://www.jonloomer.com/opportunity-score-campaign-score/),
   [Meta Advantage+ won just 42% of 640 incrementality tests](https://elevarus.com/meta-advantage-automation-what-to-turn-off/),
   [Meta's Advantage+ Audience: when to override it](https://lineardesign.com/blog/metas-advantage-audience/),
