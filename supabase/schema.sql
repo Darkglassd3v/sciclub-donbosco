@@ -2924,14 +2924,15 @@ create policy season_accounts_update on public.season_accounts
 -- sopra zero: con un familiare a credito registrava più di quanto la pagina
 -- aveva fatto incassare (100 invece di 70), e il credito restava da
 -- "restituire". Ora si incassa il saldo del nucleo, quello che la pagina mostra.
--- Come ha pagato il socio (dalla 3.34.0, richiesta dell'11/12/2026): contanti, bonifico o Satispay, scelto in
+-- Come ha pagato il socio (dalla 3.34.0, richiesta dell'11/12/2026): contanti, bonifico, POS (dalla 3.34.1) o
+-- Satispay, scelto in
 -- Registra soci accanto all'acconto o nell'incasso dei Pagamenti. Vuota per i pagamenti registrati prima, che
 -- restano senza metodo. Una colonna sola: con due versamenti fatti in modi diversi resta l'ultimo.
 alter table public.members add column if not exists payment_method text;
 alter table public.members drop constraint if exists members_payment_method_check;
 alter table public.members add constraint members_payment_method_check
-  check (payment_method in ('contanti', 'bonifico', 'satispay'));
-comment on column public.members.payment_method is 'Come ha pagato il socio l''ultimo versamento: contanti, bonifico o satispay. Vuota per i pagamenti registrati prima della 3.34.0.';
+  check (payment_method in ('contanti', 'bonifico', 'pos', 'satispay'));
+comment on column public.members.payment_method is 'Come ha pagato il socio l''ultimo versamento: contanti, bonifico, pos o satispay. Vuota per i pagamenti registrati prima della 3.34.0.';
 
 -- Dalla 3.34.0 anche il metodo dell'incasso (method), salvato sui soci che pagano e non su chi aveva solo un
 -- credito. NULL lascia il metodo com'è: una pagina aperta prima del rilascio non lo manda e deve incassare lo stesso.
@@ -2950,8 +2951,8 @@ begin
   if not public.can('pagamenti') then
     raise exception 'Non hai il permesso di registrare gli incassi.';
   end if;
-  if settle_household.method is not null and settle_household.method not in ('contanti', 'bonifico', 'satispay') then
-    raise exception 'Metodo di pagamento non valido (%): scegliere contanti, bonifico o Satispay.', settle_household.method;
+  if settle_household.method is not null and settle_household.method not in ('contanti', 'bonifico', 'pos', 'satispay') then
+    raise exception 'Metodo di pagamento non valido (%): scegliere contanti, bonifico, POS o Satispay.', settle_household.method;
   end if;
 
   -- Le righe del nucleo restano bloccate fino all'incasso: un altro operatore che intanto aggiunge un
@@ -2994,7 +2995,7 @@ begin
 end;
 $$;
 
-comment on function public.settle_household is 'Incassa il saldo del nucleo (capofamiglia e familiari a carico, crediti compresi) e lo porta a zero; con expected rifiuta se il saldo non è più quello confermato; method (contanti, bonifico, satispay) si salva sui soci che pagano.';
+comment on function public.settle_household is 'Incassa il saldo del nucleo (capofamiglia e familiari a carico, crediti compresi) e lo porta a zero; con expected rifiuta se il saldo non è più quello confermato; method (contanti, bonifico, pos, satispay) si salva sui soci che pagano.';
 
 -- ---------------------------------------------------------------------------
 -- Importi scritti a mano, rimborsi e storico

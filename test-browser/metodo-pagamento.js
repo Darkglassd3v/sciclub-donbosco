@@ -1,8 +1,8 @@
 // Soci (index.html), dalla 3.34.0 (richiesta dell'11/12/2026): come ha pagato il socio.
-// - Accanto all'acconto la scelta «Pagato con»: Contanti, Bonifico o Satispay, vuota di partenza.
+// - Accanto all'acconto la scelta «Pagato con»: Contanti, Bonifico, POS (dalla 3.34.1) o Satispay, vuota di partenza.
 // - Un versamento nuovo (acconto più alto di quello salvato; per un socio nuovo, più di zero) senza metodo non si
 //   salva: messaggio, nessuna domanda.
-// - Col metodo scelto la domanda lo riporta («Pagato con Satispay») e la scrittura manda payment_method.
+// - Col metodo scelto la domanda lo riporta («Pagato con POS») e la scrittura manda payment_method.
 // - Una scheda con un pagamento di prima, senza metodo, si risalva senza sceglierlo se l'acconto non cambia; se
 //   l'acconto sale il metodo serve.
 // - Il metodo salvato si rilegge aprendo la scheda; se poi l'acconto sale (un versamento nuovo) la scelta torna vuota,
@@ -37,7 +37,7 @@
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     const choice = document.getElementById("f_metodo_pagamento");
     const options = [...(choice?.options || [])].map((o) => `${o.value}:${o.textContent.trim()}`);
-    test("scelta", choice && options.slice(1).join("|") === "contanti:Contanti|bonifico:Bonifico|satispay:Satispay"
+    test("scelta", choice && options.slice(1).join("|") === "contanti:Contanti|bonifico:Bonifico|pos:POS|satispay:Satispay"
       && choice.value === "" && /Pagato con/.test(text(document.querySelector('label[for="f_metodo_pagamento"]'))),
       options.join("|") || "manca #f_metodo_pagamento");
 
@@ -47,14 +47,14 @@
     await wait(300);
     deposit(40);
     await save(); await wait(400);
-    test("serveIlMetodo", !question() && /contanti, bonifico o Satispay/.test(toast()), question() ? "è comparsa la domanda" : `«${toast()}»`);
+    test("serveIlMetodo", !question() && /contanti, bonifico, POS o Satispay/.test(toast()), question() ? "è comparsa la domanda" : `«${toast()}»`);
 
-    if (choice) choice.value = "satispay";
+    if (choice) choice.value = "pos";
     await save(); await wait(400);
-    test("nellaDomanda", /Pagato con\s*Satispay/.test(text(question())), text(question()).slice(0, 160));
+    test("nellaDomanda", /Pagato con\s*POS/.test(text(question())), text(question()).slice(0, 160));
     question()?.querySelector("[data-si]")?.click();
     await wait(800);
-    test("scritto", written[0]?.payment_method === "satispay", JSON.stringify(written[0]?.payment_method));
+    test("scritto", written[0]?.payment_method === "pos", JSON.stringify(written[0]?.payment_method));
 
     // Pagamento di prima, senza metodo: acconto uguale, si risalva senza sceglierlo.
     resetForm();
@@ -64,7 +64,7 @@
     question()?.querySelector("[data-no]")?.click();
     deposit(60);
     await save(); await wait(400);
-    test("vecchioVersaAncora", !question() && /contanti, bonifico o Satispay/.test(toast()), question() ? "è comparsa la domanda" : `«${toast()}»`);
+    test("vecchioVersaAncora", !question() && /contanti, bonifico, POS o Satispay/.test(toast()), question() ? "è comparsa la domanda" : `«${toast()}»`);
 
     resetForm();
     await loadMember("B1"); await wait(300);

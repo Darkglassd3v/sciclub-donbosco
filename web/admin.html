@@ -180,7 +180,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261211metodo"></script>
+<script src="shared.js?v=20261211pos"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -276,7 +276,7 @@
   // Le colonne di members che la pagina usa (righe, importi, voci della stagione, recapiti dei solleciti): dalla 3.12.1
   // non più select *. Una colonna nuova usata dalla pagina va aggiunta qui.
   // Come ha pagato, sotto «Già versato» (dalla 3.34.0): «in contanti», non «con Contanti».
-  const PAID_WITH = { contanti: "in contanti", bonifico: "con bonifico", satispay: "con Satispay" };
+  const PAID_WITH = { contanti: "in contanti", bonifico: "con bonifico", pos: "con POS", satispay: "con Satispay" };
 
   const MEMBER_COLUMNS = "id,enrolled_at,last_name,first_name,phone,email,card_type,family_discount,pass_type,course_type,"
     + "preski_type,total,total_manual,paid,balance,card_number,payer_id,payment_method";
@@ -640,7 +640,7 @@
     const nome = bar.dataset.nome;
     ask(bar.querySelector(".azioni"), `Confermare l'incasso di ${fmt(balance)}${nome ? ` da ${nome}` : ""}?`,
       "Conferma incasso", (method) => settle(payerId, balance, method), { pericolo: false, scelta: { etichetta: "Pagato con",
-        opzioni: Object.entries(PAYMENT_METHODS), manca: "Scegliere come ha pagato: contanti, bonifico o Satispay." } });
+        opzioni: Object.entries(PAYMENT_METHODS), manca: "Scegliere come ha pagato: contanti, bonifico, POS o Satispay." } });
   }
 
   /**

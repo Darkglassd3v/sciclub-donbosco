@@ -92,7 +92,7 @@ alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
 - **Partenze**: spunta da dove parte il sabato e la domenica.
 - **Numero tessera** (nella parte Tessera): è già proposto, cambialo solo se serve.
 - **Acconto** (nella parte Pagamento): quanto ha già dato. Accanto, in **Pagato con**, scegli come ha pagato:
-  **Contanti**, **Bonifico** o **Satispay**. Va scelto a ogni nuovo versamento, altrimenti la scheda non si salva; i
+  **Contanti**, **Bonifico**, **POS** o **Satispay**. Va scelto a ogni nuovo versamento, altrimenti la scheda non si salva; i
   pagamenti registrati prima dell'11/12/2026 restano senza.
 - **Chi paga**: se paga un familiare, scegli **"A carico di un familiare"** e
   cerca il suo cognome.
@@ -213,8 +213,8 @@ avvisa subito chi segue il sito.
 ## Incassare
 
 Pagina **Pagamenti**: cerca la famiglia (per cognome, nome o numero di tessera di uno di loro), controlla la cifra, premi
-**Incassa**, scegli in **Pagato con** come ha pagato (**Contanti**, **Bonifico** o **Satispay**) e conferma: senza
-la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay», «con bonifico» o «in contanti»; i pagamenti
+**Incassa**, scegli in **Pagato con** come ha pagato (**Contanti**, **Bonifico**, **POS** o **Satispay**) e conferma: senza
+la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay», «con POS», «con bonifico» o «in contanti»; i pagamenti
 registrati prima dell'11/12/2026 restano senza. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
 
