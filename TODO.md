@@ -17,35 +17,7 @@
 
 ## Richieste nuove
 
-- [ ] **Socio delle stagioni passate: «già presente» in Registra soci ma assente in Elenco soci (11/12/2026, piano
-      approvato, v3.33.0 sul branch `release/v3.33.0`).** Un volontario ha inserito una scheda senza cercare prima: Registra
-      soci ha mostrato «Possibile scheda già presente in archivio» (`showDuplicates()`, `web/index.html`), poi in Elenco
-      soci, che mostra solo gli iscritti della stagione (`enrolled_at` non vuoto, `web/elenco.html`), non l'ha trovato e
-      non ha capito perché. Piano, solo pagine, database invariato:
-      1. Registra soci: oggi il riquadro dei doppioni compare in fondo alla sezione Anagrafica, sotto le Note,
-         circa 700 px sotto cognome e nome: chi scrive non lo vede (verificato l'11/12 nel Chrome dell'utente).
-         Diventa una finestra bloccante sopra la pagina (`<dialog class="finestra">`, come `dlgElimina`), aperta
-         appena il controllo trova una scheda: ogni scheda dice «Iscritto nella stagione 2026/27, tessera N» oppure
-         «Non ancora iscritto quest'anno (ultima stagione: AAAA/AA)», stagione presa da `member_passes` se c'è;
-         pulsante «Apri la scheda e rinnova l'iscrizione» (o «Apri la scheda» se già iscritto) e «No, è un'altra
-         persona» per chiudere; riga «Chi non è iscritto quest'anno non compare in Elenco soci finché non lo si
-         rinnova». La stessa finestra la apre `stopIfDuplicates()` premendo Salva. Il fuoco va sul primo
-         pulsante; Esc chiude la finestra senza scartare le schede, quindi il controllo si ripete al Salva.
-      2. Elenco soci: se la ricerca (almeno 3 caratteri) non trova iscritti, «Nessun iscritto 2026/27 con questa
-         ricerca. Fra i soci delle stagioni passate, non iscritti quest'anno:» con al massimo 5 persone (cognome, nome,
-         nascita) e «Apri la scheda» verso `index.html?socio=<id>` solo per chi ha il permesso `soci`. Stesse regole di
-         ricerca (cognome, nome, codice fiscale, telefono), una lettura su `members` (regola `members_select` già
-         aperta a `elenco`). Sotto il titolo: «Mostra solo i soci iscritti nella stagione 2026/27.»
-      3. `docs/GUIDA_VOLONTARI.md`: paragrafo «Prima di inserire una scheda» (cercare prima; «scheda già presente» vuol
-         dire aprirla e rinnovare).
-      Prove prima del codice: `test-browser/doppioni.js` (finestra aperta e bloccante, iscritto o stagione
-      passata, pulsante giusto, Esc non scarta),
-      `test-browser/elenco-archivio.js` nuovo anche a 500 px (trovato con «Apri la scheda», senza `soci` niente
-      pulsante, nessun doppione con gli iscritti, sotto 3 caratteri nessuna lettura), `test-reale/elenco-archivio.js`
-      sulla copia di produzione. Poi `/ecc:code-review`, rilascio v3.33.0 e controllo nel Chrome dell'utente.
-      Il branch contiene già il commit 2aa7670 (`docs/META-ADS.md`, bilancio delle campagne Meta all'11/12), non
-      ancora pushato.
-- [ ] **Metodo di pagamento: contanti, bonifico o Satispay (11/12/2026, v3.34.0 dopo la 3.33.0).** Oggi si salva solo
+- [ ] **Metodo di pagamento: contanti, bonifico o Satispay (11/12/2026, v3.34.0).** Oggi si salva solo
       quanto ha versato il socio (`members.paid`), non come ha pagato. Piano:
       1. Database: colonna `members.payment_method` (`contanti`, `bonifico`, `satispay`), vuota per i pagamenti già
          registrati, che restano senza metodo. `settle_household()` riceve il metodo e lo salva sui soci che incassa.
