@@ -2483,6 +2483,57 @@ delete from public.members where id in ('aaaaaaaa-0000-0000-0000-0000000000ad', 
 SQL
 
 # ---------------------------------------------------------------------------
+# 11/12/2026 (3.34.0): come ha pagato il socio. members.payment_method accetta solo contanti, bonifico e
+# satispay, e resta vuota per i pagamenti registrati prima. L'incasso del nucleo salva il metodo sui soci che
+# pagano, non su chi aveva solo un credito; con un metodo sconosciuto non incassa niente.
+# ---------------------------------------------------------------------------
+psql_ <<'SQL'
+insert into public.members (id, last_name, first_name, enrolled_at, total, paid) values
+  ('aaaaaaaa-0000-0000-0000-0000000000b1', 'METODO', 'PADRE', now(), 100, 0);
+insert into public.members (id, last_name, first_name, enrolled_at, total, paid, payer_id) values
+  ('aaaaaaaa-0000-0000-0000-0000000000b2', 'METODO', 'FIGLIO', now(), 50, 0, 'aaaaaaaa-0000-0000-0000-0000000000b1'),
+  ('aaaaaaaa-0000-0000-0000-0000000000b3', 'METODO', 'CREDITO', now(), 0, 20, 'aaaaaaaa-0000-0000-0000-0000000000b1');
+set role authenticated;
+do $$
+declare
+  padre constant uuid := 'aaaaaaaa-0000-0000-0000-0000000000b1';
+  esito record;
+  errore text;
+begin
+  perform set_config('test.uid', '33333333-3333-3333-3333-333333333333', false);  -- tesoriere
+  assert (select payment_method from public.members where id = padre) is null, 'un pagamento di prima ha già un metodo';
+  begin
+    perform public.settle_household(padre, 130, 'assegno');
+  exception when others then errore := sqlerrm;
+  end;
+  assert errore like 'Metodo di pagamento non valido%', 'incassato con un metodo sconosciuto: ' || coalesce(errore, 'riuscito');
+  assert (select paid from public.members where id = padre) = 0, 'il metodo sconosciuto ha incassato lo stesso';
+  select * into esito from public.settle_household(padre, 130, 'satispay');
+  assert esito.amount = 130, 'incasso col metodo: attesi 130, ' || esito.amount;
+  assert (select payment_method from public.members where id = padre) = 'satispay', 'metodo non salvato sul capofamiglia';
+  assert (select payment_method from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b2') = 'satispay',
+    'metodo non salvato sul familiare che pagava';
+  assert (select payment_method from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b3') is null,
+    'metodo salvato su chi aveva solo un credito';
+  perform set_config('test.uid', '', false);
+end $$;
+reset role;
+do $$
+begin
+  begin
+    update public.members set payment_method = 'assegno' where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
+    raise exception 'ASSERZIONE: metodo «assegno» accettato';
+  exception when check_violation then null;
+  end;
+  update public.members set payment_method = 'contanti' where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
+  update public.members set payment_method = 'bonifico' where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
+  update public.members set payment_method = null where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
+end $$;
+delete from public.members where id in ('aaaaaaaa-0000-0000-0000-0000000000b2', 'aaaaaaaa-0000-0000-0000-0000000000b3');
+delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
+SQL
+
+# ---------------------------------------------------------------------------
 # 22/10/2026: una partenza rinominata in Impostazioni (es. un errore di
 # battitura) cambia nome anche nei soci che l'hanno scelta, solo nel suo giorno
 # e solo dove c'è quel luogo intero. Prima restava il vecchio, «non più fra le

@@ -6,7 +6,8 @@
 // - Una riga per socio, il capofamiglia e sotto i familiari a carico. Colonne: Nucleo familiare (cognome e nome del
 //   capofamiglia), Ruolo (Capofamiglia o A carico, vuoto per chi paga solo per sé), Numero tessera, Cognome, Nome,
 //   Quota, Già versato, Da pagare, Da incassare dal nucleo (solo sulla riga del capofamiglia, così la
-//   somma della colonna non conta due volte lo stesso nucleo).
+//   somma della colonna non conta due volte lo stesso nucleo), Pagato con (dalla 3.34.0: Contanti, Bonifico o
+//   Satispay, vuota per i pagamenti di prima).
 // - Importi come numeri, sommabili in Excel, scritti in euro; un saldo sotto zero si legge «a credito € 30,00», e la
 //   colonna è larga quanto il testo che Excel mostra (stretta, mostrerebbe «####»).
 // - In cima una riga col titolo: stagione, filtro, ricerca, quando è stato scaricato, totale da incassare e totale a
@@ -34,13 +35,14 @@
 
   const household = (id, surname, name, balance, total) => ({ head_id: id, last_name: surname, first_name: name,
     enrolled_at: "2026-10-01", household_balance: balance, household_total: total, household_paid: total - balance, dependents_count: 0 });
-  const member = (id, surname, name, payer, card, total, paid) => ({ id, last_name: surname, first_name: name, payer_id: payer,
-    card_number: card, total, paid, balance: total - paid });
+  const member = (id, surname, name, payer, card, total, paid, method = null) => ({ id, last_name: surname, first_name: name,
+    payer_id: payer, card_number: card, total, paid, balance: total - paid, payment_method: method });
   FAKE.risposta = (t, r) => {
     // Come il database: in ordine di cognome.
     if (t === "households") return [household("B", "BIANCHI", "ANNA", -30, 100), household("M", "ROSSI", "MARIO", 120, 300)];
     if (t === "members" && r.filtri.some((f) => f[0] === "in" && f[1] === "payer_id")) return [member("L", "ROSSI", "LUCA", "M", "40", 100, 80)];
-    if (t === "members") return [member("M", "ROSSI", "MARIO", null, "3", 200, 100), member("B", "BIANCHI", "ANNA", null, "7", 100, 130)];
+    if (t === "members") return [member("M", "ROSSI", "MARIO", null, "3", 200, 100, "satispay"),
+      member("B", "BIANCHI", "ANNA", null, "7", 100, 130, "bonifico")];
     return [];
   };
 
@@ -62,12 +64,12 @@
     const [rows = [], sheet = {}] = SHEETS[0] || [];
     const [[title = ""] = [], head = [], ...data] = rows;
     test("titolo", /^Situazione dei pagamenti della stagione 2026\/27 · solo nuclei da incassare o a credito · scaricata il \d{2}\/\d{2}\/\d{4} alle \d{2}:\d{2} · da incassare € 120,00 · a credito € 30,00$/.test(title), title);
-    test("colonne", head.join("|") === "Nucleo familiare|Ruolo|Numero tessera|Cognome|Nome|Quota|Già versato|Da pagare|Da incassare dal nucleo",
+    test("colonne", head.join("|") === "Nucleo familiare|Ruolo|Numero tessera|Cognome|Nome|Quota|Già versato|Da pagare|Da incassare dal nucleo|Pagato con",
       head.join("|"));
     const expected = [
-      ["ROSSI MARIO", "Capofamiglia", "3", "ROSSI", "MARIO", 200, 100, 100, 120],
-      ["ROSSI MARIO", "A carico", "40", "ROSSI", "LUCA", 100, 80, 20, ""],
-      ["BIANCHI ANNA", "", "7", "BIANCHI", "ANNA", 100, 130, -30, -30],
+      ["ROSSI MARIO", "Capofamiglia", "3", "ROSSI", "MARIO", 200, 100, 100, 120, "Satispay"],
+      ["ROSSI MARIO", "A carico", "40", "ROSSI", "LUCA", 100, 80, 20, "", ""],
+      ["BIANCHI ANNA", "", "7", "BIANCHI", "ANNA", 100, 130, -30, -30, "Bonifico"],
     ];
     test("righe", JSON.stringify(data) === JSON.stringify(expected), JSON.stringify(data));
     const format = (address) => sheet[address]?.s?.numFmt || "";

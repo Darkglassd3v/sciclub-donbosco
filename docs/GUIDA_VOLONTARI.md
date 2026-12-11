@@ -91,7 +91,9 @@ alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
   tesseriamo noi e incassiamo noi. Serve solo a sapere quanti e chi arrivano da quel club.
 - **Partenze**: spunta da dove parte il sabato e la domenica.
 - **Numero tessera** (nella parte Tessera): è già proposto, cambialo solo se serve.
-- **Acconto** (nella parte Pagamento): quanto ha già dato.
+- **Acconto** (nella parte Pagamento): quanto ha già dato. Accanto, in **Pagato con**, scegli come ha pagato:
+  **Contanti**, **Bonifico** o **Satispay**. Va scelto a ogni nuovo versamento, altrimenti la scheda non si salva; i
+  pagamenti registrati prima dell'11/12/2026 restano senza.
 - **Chi paga**: se paga un familiare, scegli **"A carico di un familiare"** e
   cerca il suo cognome.
 
@@ -211,7 +213,9 @@ avvisa subito chi segue il sito.
 ## Incassare
 
 Pagina **Pagamenti**: cerca la famiglia (per cognome, nome o numero di tessera di uno di loro), controlla la cifra, premi
-**Incassa** e conferma. Un rimborso o uno sconto: **Modifica importi**,
+**Incassa**, scegli in **Pagato con** come ha pagato (**Contanti**, **Bonifico** o **Satispay**) e conferma: senza
+la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay», «con bonifico» o «in contanti»; i pagamenti
+registrati prima dell'11/12/2026 restano senza. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
 
 Le famiglie sono in ordine di **numero di tessera**, dal più basso: in cima chi è iscritto da più tempo, con il
@@ -220,7 +224,7 @@ ordine (tessera dal più alto, cognome, da pagare dal più alto); la scelta rest
 
 Per stampare la situazione dei pagamenti premi **Scarica la situazione (Excel)**. Il file contiene le famiglie che
 vedi, nello stesso ordine, con una riga per persona: quota, già versato e da pagare, e sulla riga del capofamiglia
-quanto resta da incassare dalla famiglia. In cima ci sono la stagione, la data e i totali da incassare e a credito.
+quanto resta da incassare dalla famiglia; l'ultima colonna, **Pagato con**, dice come ha pagato. In cima ci sono la stagione, la data e i totali da incassare e a credito.
 Per avere anche le famiglie in regola togli prima la spunta da «Solo nuclei da incassare o a credito»; con una ricerca
 scritta, il file contiene solo le famiglie trovate.
 

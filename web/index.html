@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gestione Soci — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261126cifre">
+  <link rel="stylesheet" href="brand.css?v=20261211metodo">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
     body { margin: 0; }
@@ -376,6 +376,10 @@
     <div class="corpo">
     <div class="columns mt-1">
       <div class="column is-4"><label class="label" for="f_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
+      <div class="column is-4"><label class="label" for="f_metodo_pagamento">Pagato con</label>
+        <div class="select"><select id="f_metodo_pagamento" aria-describedby="aiutoMetodo"><option value="">Scegliere</option>
+          <option value="contanti">Contanti</option><option value="bonifico">Bonifico</option><option value="satispay">Satispay</option></select></div>
+        <p class="help" id="aiutoMetodo">Da scegliere a ogni nuovo versamento.</p></div>
       <!-- Uno sconto fatto a mano: senza la spunta il totale si ricalcola dal
            listino a ogni salvataggio, e lo sconto si perdeva. -->
       <div class="column is-4">
@@ -493,7 +497,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261209telefono"></script>
+<script src="shared.js?v=20261211metodo"></script>
 <script src="vendor/dayjs-1.11.23.js"></script>
 <script src="vendor/dayjs-utc-1.11.23.js"></script>
 <script src="vendor/belfiore-connector-3.0.0.js"></script>
@@ -538,6 +542,9 @@
   // Il socio caricato nel modulo (null = socio nuovo): lo dice la testata in
   // cima e il pulsante Salva.
   let openedMember = null;
+  // La scheda aperta per cui il metodo di pagamento è stato scelto a mano (dalla 3.34.0): vale finché resta la stessa
+  // (caricare, salvare o svuotare cambia openedMember), e un versamento nuovo non cancella una scelta fatta.
+  let methodChosenFor;
   // L'id del socio nuovo lo decide la pagina (newMemberId, al primo Salva): se l'inserimento arriva al
   // database ma la risposta si perde, il Salva successivo ritrova proprio quel socio e non un omonimo.
   let newMemberId = null;
@@ -618,7 +625,8 @@
         // Anche «blur»: la città riscritta uguale non dà «change», e la provincia vuota o sbagliata restava (19/11/2026).
         for (const type of ["change", "blur"]) el(input).addEventListener(type, () => fillFromPlace(input, province, cap, date(), kind));
       }
-      el("f_acconto").addEventListener("input", recompute);
+      el("f_acconto").addEventListener("input", () => { forgetSavedMethod(); recompute(); });
+      el("f_metodo_pagamento").addEventListener("change", () => { methodChosenFor = openedMember; });
       el("f_totale_a_mano").addEventListener("change", () => { updateManualTotal({ daListino: true }); recompute(); });
       el("f_senza_assicurazione").addEventListener("change", recompute);
       el("f_totale_manuale").addEventListener("input", recompute);
@@ -865,7 +873,18 @@
     pass.pagato = paidAmount;
     const deposit = num(el("f_acconto").value) + (paidAmount ? 1 : -1) * num(pass.price);
     el("f_acconto").value = Math.round(deposit * 100) / 100;
+    forgetSavedMethod();
     recompute();
+  }
+
+  /**
+   * Un versamento nuovo (acconto più alto di quello salvato) può essere fatto in un altro modo: il metodo salvato
+   * non vale per lui e la scelta torna vuota, così Salva lo chiede (dalla 3.34.0). Una scelta fatta a mano resta.
+   */
+  function forgetSavedMethod() {
+    const method = el("f_metodo_pagamento");
+    if (openedMember?.payment_method && method.value === openedMember.payment_method && methodChosenFor !== openedMember
+      && num(el("f_acconto").value) > num(openedMember.paid)) method.value = "";
   }
 
   async function loadPasses(memberId) {
@@ -1627,7 +1646,7 @@
     provincia_nascita: "birth_province", codice_fiscale: "tax_code", data_nascita: "birth_date",
     indirizzo: "address", citta: "city", provincia: "province", cap: "postal_code",
     telefono: "phone", email: "email",
-    numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes",
+    numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes", metodo_pagamento: "payment_method",
   };
 
   const DB_SELECT_FIELDS = {
@@ -1945,6 +1964,12 @@
       return;
     }
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    // Un versamento nuovo (acconto più alto di quello salvato) dice come è stato pagato; i pagamenti di prima
+    // della 3.34.0 restano senza metodo finché l'acconto non cambia.
+    if (num(el("f_acconto").value) > num(openedMember?.paid) && !el("f_metodo_pagamento").value) {
+      markError(el("f_metodo_pagamento"), "Scegliere come ha pagato: contanti, bonifico o Satispay.");
+      return;
+    }
     // Senza questo controllo "La paga un familiare" senza nome si salvava
     // come "paga da sé", senza dire niente.
     if (el("pagaFamiliare").checked && !el("f_payer_id").value) {
@@ -2018,6 +2043,8 @@
       ...(el("f_club").value ? [["Sci club di provenienza", el("f_club").selectedOptions[0].textContent]] : []),
       // Solo se scritta: la leggono tutti i volontari, chi salva la ricontrolla.
       ...(el("f_note").value.trim() ? [["Note", el("f_note").value.trim()]] : []),
+      // Dalla 3.34.0, solo se scelto: un pagamento di prima resta senza metodo.
+      ...(el("f_metodo_pagamento").value ? [["Pagato con", PAYMENT_METHODS[el("f_metodo_pagamento").value]]] : []),
     ];
   }
 
@@ -2075,6 +2102,7 @@
       total_manual: manualTotal(),
       no_insurance: noInsurance(),
       paid: parseFloat(el("f_acconto").value) || 0,
+      payment_method: el("f_metodo_pagamento").value || null,
       payer_id: el("f_payer_id").value || null,
       club_id: el("f_club").value ? Number(el("f_club").value) : null,
     };
@@ -2277,6 +2305,7 @@
         ["Corso", courseItem && (dayKey ? `${courseItem} · ${dayKey.toLowerCase()}` : courseItem)]]],
       ["Pagamento", [["Totale", fmt(totalAmount) + (manualTotal() ? " (scritto a mano)" : "")],
         ["Acconto versato", fmt(deposit)],
+        ["Pagato con", PAYMENT_METHODS[el("f_metodo_pagamento").value]],
         totalAmount - deposit < 0 ? ["A credito", fmt(deposit - totalAmount)] : ["Da pagare", fmt(totalAmount - deposit)],
         ["Pagato da", payer],
         ["Familiari a carico", dependants.map((f) => `${f.last_name} ${f.first_name}`).join(", ")]]],

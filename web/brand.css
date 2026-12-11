@@ -277,6 +277,15 @@ dialog.finestra-domanda .domanda { font-size: 1.45rem; font-weight: 600; line-he
  * toglie i pallini alle liste: qui si rimettono. */
 dialog.finestra-domanda .elenco-domanda { list-style: disc; margin: 16px 0 4px 1.6em; font-size: 1.25rem; font-weight: 700; }
 dialog.finestra-domanda .elenco-domanda li + li { margin-top: 6px; }
+/* La scelta obbligatoria di ask() (dalla 3.34.0: come ha pagato il nucleo): pulsanti tondi grandi, da toccare. */
+dialog.finestra-domanda .scelta-domanda { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
+dialog.finestra-domanda .scelta-domanda legend { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
+dialog.finestra-domanda .scelta-domanda .opzioni { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog.finestra-domanda .scelta-domanda label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 18px;
+  border: 1px solid var(--filo); border-radius: var(--raggio); font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+dialog.finestra-domanda .scelta-domanda label:has(input:checked) { border-color: var(--blu); background: var(--blu-light); }
+dialog.finestra-domanda .scelta-domanda input { width: 22px; height: 22px; margin: 0; accent-color: var(--blu); }
+dialog.finestra-domanda .scelta-domanda .manca { margin-top: 8px; color: var(--errore); font-weight: 700; }
 
 /* I dati di chi si salva o si elimina (dataTable() in shared.js): una riga
  * per dato, valori grandi e in grassetto, i mancanti in rosso. */

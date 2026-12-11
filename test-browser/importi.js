@@ -16,6 +16,8 @@
     el("f_cognome").value = "Rossi";
     el("f_nome").value = "Mario";
     el("f_telefono").value = "333";
+    // Dalla 3.34.0 un acconto nuovo dice come è stato pagato.
+    el("f_metodo_pagamento").value = "contanti";
     [...el("f_tipologia_tessera").querySelectorAll("input")][0].click();
 
     el("f_acconto").value = "12.3";
