@@ -53,7 +53,7 @@
     const end = await mine();
     test("unSoloSocio", end.length === 1 && end[0].id === afterLost[0]?.id, `soci ${end.length}`);
     test("abbonamentoScritto", !add || end[0]?.member_passes.length === 1, `abbonamenti ${end[0]?.member_passes.length}`);
-    test("salvato", /socio salvato/.test(toast()) && el("avvisoDoppioni").hidden, `«${toast().slice(0, 90)}»`);
+    test("salvato", /socio salvato/.test(toast()) && !el("dlgDoppioni")?.open, `«${toast().slice(0, 90)}»`);
     test("senzaErrori", !errors.length, errors.join(" / ").slice(0, 160));
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 150)})`; } }, 3000));

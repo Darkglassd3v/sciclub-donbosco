@@ -41,7 +41,7 @@
     lost = false;
     await save(); await si();
     test("unSoloInserimento", inserts.length === 1, `inserimenti ${inserts.length}`);
-    test("nienteAvvisoDoppioni", el("avvisoDoppioni").hidden, "è comparso l'avviso «già presente in archivio»");
+    test("nienteAvvisoDoppioni", !el("dlgDoppioni")?.open, "è comparso l'avviso «già presente in archivio»");
     test("aggiornatoColBlocco", updates.length === 1 && updates[0].some((f) => f[0] === "eq" && f[1] === "id" && f[2] === id)
       && updates[0].some((f) => f[0] === "eq" && f[1] === "updated_at" && f[2] === "2"), `aggiornamenti ${updates.length}`);
     test("abbonamentiScritti", passes.length === 1 && passes[0].member_id === id, `abbonamenti ${JSON.stringify(passes)}`);
