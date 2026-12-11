@@ -42,6 +42,12 @@
     /* Chi la ricerca ha trovato, dentro il nucleo intero. */
     .elenco-soci tr.trovato td { background: var(--giallo-light); }
     .elenco-soci .vuota { color: var(--testo-soft); }
+    /* Soci delle stagioni passate trovati dalla ricerca (dalla 3.33.0), sotto l'elenco degli iscritti. */
+    .archivio-soci { margin-top: 16px; padding: 16px 18px; border: 1px solid var(--filo); border-radius: var(--raggio); background: var(--blu-light); color: var(--testo); }
+    .archivio-soci .titolo { font-weight: 700; margin-bottom: 8px; }
+    .archivio-soci ul { list-style: none; margin: 0 0 8px; padding: 0; }
+    .archivio-soci li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 0; border-top: 1px solid var(--filo); }
+    .archivio-soci li > span { flex: 1 1 16rem; }
     .pagine { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 28px 16px; }
     .pagine + .tabella-scorrevole, .tabella-scorrevole + .pagine { border-top: 1px solid var(--filo); }
     .unit-title:focus { outline: none; }
@@ -131,8 +137,9 @@
 
 <div class="container-main" role="main">
   <h1 class="title is-4" id="titolo">Elenco soci</h1>
-  <p class="occhiello">I soci della stagione in corso in ordine di numero di tessera, con i nuclei familiari uniti come nei
-    Pagamenti. Per modificare un socio, aprirne la scheda dal nome.</p>
+  <p class="occhiello">Mostra solo i soci iscritti nella stagione <span id="stagioneOcchiello">in corso</span>. In ordine di
+    numero di tessera, con i nuclei familiari uniti come nei Pagamenti; per modificare un socio, aprirne la scheda dal
+    nome. Chi non ha ancora rinnovato l'iscrizione si trova con la ricerca, fra i soci delle stagioni passate.</p>
 
   <div class="cifre">
     <div class="kpi"><div class="kpi-label">Soci</div><div class="kpi-value" id="numSoci">—</div></div>
@@ -179,6 +186,7 @@
         <tbody><tr><td class="vuota">Caricamento…</td></tr></tbody>
       </table>
     </div>
+    <div id="archivioSoci" class="archivio-soci" aria-live="polite" hidden></div>
     <nav class="pagine" aria-label="Pagine dell'elenco, in fondo">
       <button type="button" class="button" id="pagPrecedenteSotto">Precedente</button>
       <span id="paginaSociSotto"></span>
@@ -219,6 +227,9 @@
   let found = new Set();     // gli id dei soci trovati dalla ricerca, evidenziati nel loro nucleo
   let page = 0;
   let seasonLabel = "";
+  // Soci delle stagioni passate (updateArchive()): «Apri la scheda» solo con Registra soci; la lettura in corso.
+  let canOpenCard = false, archiveTimer = 0, archiveTurn = 0;
+  const ARCHIVE_SIZE = 5;
   let clubs = [];            // i nomi degli sci club affiliati (Impostazioni), per il filtro e i fogli dell'Excel
 
   const courseOf = (s) => (s.course_type && s.course_day ? `${s.course_type} (${s.course_day})` : s.course_type);
@@ -307,6 +318,7 @@
     if (!(await requirePermission("elenco"))) return;
     const { permissions } = await getProfile();
     el("zonaScarica").hidden = !permissions.includes("riepilogo");
+    canOpenCard = permissions.includes("soci");
     el("btnScaricaTutti").addEventListener("click", () => downloadMembers(false));
     el("btnScaricaFiltrato").addEventListener("click", () => downloadMembers(true));
     el("btnVoxmail").addEventListener("click", downloadVoxmail);
@@ -374,6 +386,7 @@
       const year = new Date(seasonValue).getFullYear();
       seasonLabel = `${year}/${String(year + 1).slice(2)}`;
       el("titolo").textContent = `Elenco soci ${seasonLabel}`;
+      el("stagioneOcchiello").textContent = seasonLabel;
       drawFreeCards();
       applySearch();
     } catch (error) {
@@ -476,6 +489,57 @@
     const ids = new Set(shownHouseholds.flatMap((h) => h.people.map((s) => s.id)));
     shown = members.filter((s) => ids.has(s.id));
     draw();
+    // Un iscritto che il filtro sci club nasconde c'è: i soci passati no.
+    updateArchive(searching && !shownHouseholds.length && !members.some(matches) ? { phone, words } : null);
+  }
+
+  /**
+   * La ricerca che non trova iscritti cerca fra i soci delle stagioni passate (enrolled_at vuoto: chi non ha ancora
+   * rinnovato), che l'elenco non mostra (dall'11/12/2026: un volontario non trovava qui chi Registra soci dava «già
+   * presente»). Stesse regole della ricerca: ogni parola nel nome (name_key) o nel codice fiscale, oppure il telefono.
+   * Una lettura, con almeno 3 caratteri e dopo una pausa nella scrittura; una risposta superata non vale. Una parola di
+   * sole cifre è un numero di tessera, che vale solo per la stagione in corso: niente lettura.
+   */
+  function updateArchive(query) {
+    const box = el("archivioSoci");
+    clearTimeout(archiveTimer);
+    const turn = ++archiveTurn;
+    const filters = query?.phone ? [] : (query?.words || []).map((w) => [nameKey(w) && `name_key.ilike.*${nameKey(w)}*`,
+      w.replace(/[^A-Z0-9]/g, "") && `tax_code.ilike.*${w.replace(/[^A-Z0-9]/g, "")}*`].filter(Boolean).join(","));
+    if (!query || el("cercaSoci").value.trim().length < 3 || query.words.some((w) => /^\d+$/.test(w))
+      || (!query.phone && !filters.every(Boolean))) {
+      box.hidden = true;
+      box.textContent = "";
+      return;
+    }
+    box.innerHTML = "<p>Ricerca fra i soci delle stagioni passate…</p>";
+    box.hidden = false;
+    archiveTimer = setTimeout(async () => {
+      try {
+        let request = sb.from("members").select("id, last_name, first_name, birth_date").is("enrolled_at", null);
+        if (query.phone) request = request.ilike("phone", `%${query.phone}%`);
+        for (const filter of filters) request = request.or(filter);
+        // Uno in più del mostrato: dice se ce ne sono altri.
+        const { data, error } = await request.order("last_name").order("first_name").limit(ARCHIVE_SIZE + 1);
+        if (error) throw error;
+        if (turn === archiveTurn) box.innerHTML = archiveHtml(data);
+      } catch (error) {
+        if (turn === archiveTurn) box.innerHTML = `<p>Ricerca fra i soci delle stagioni passate non riuscita: ${esc(errorMessage(error))}</p>`;
+      }
+    }, 300);
+  }
+
+  function archiveHtml(rows) {
+    if (!rows.length) return "<p>Nessun socio delle stagioni passate con questa ricerca.</p>";
+    return `<p class="titolo">Fra i soci delle stagioni passate, non iscritti quest'anno:</p>
+      <ul>${rows.slice(0, ARCHIVE_SIZE).map((s) => `<li><span><strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>`
+        + (s.birth_date ? ` · nascita ${dataIt(s.birth_date)}` : "") + "</span>"
+        + (canOpenCard ? `<a class="button is-link is-small" href="index.html?socio=${encodeURIComponent(s.id)}"`
+          + ` aria-label="${esc(`Apri la scheda: ${s.last_name} ${s.first_name}`)}">Apri la scheda</a>` : "")
+        + "</li>").join("")}</ul>`
+      + (rows.length > ARCHIVE_SIZE ? `<p class="help">Ce ne sono altri: aggiungere il nome per restringere la ricerca.</p>` : "")
+      + `<p class="help">${canOpenCard ? "Per iscriverli quest'anno: aprire la scheda, controllare i dati e premere Salva."
+        : "Per iscriverli quest'anno serve chi ha accesso a Registra soci."}</p>`;
   }
 
   /** Le chiavi delle colonne scelte, nel loro ordine; quelle di partenza se non c'è una scelta salvata. */
@@ -504,7 +568,9 @@
     page = Math.min(Math.max(page, 0), pages.length - 1);
     const head = `<thead><tr><th scope="col">Socio</th>${columns.map(([, label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>`;
     el("elencoSoci").innerHTML = head + (pages[page].length ? householdBodies(pages[page], columns)
-      : `<tbody><tr><td class="vuota" colspan="${columns.length + 1}">Nessun socio trovato.</td></tr></tbody>`);
+      : `<tbody><tr><td class="vuota" colspan="${columns.length + 1}">${el("cercaSoci").value.trim()
+        ? `Nessun iscritto ${esc(seasonLabel)}${el("filtroClub").value ? " dello sci club scelto" : ""} con questa ricerca.`
+        : "Nessun socio trovato."}</td></tr></tbody>`);
     const people = shown.length;
     const families = shownHouseholds.filter((h) => h.people.length >= 2).length;
     const label = `Pagina ${page + 1} di ${pages.length} · ${people === 1 ? "1 socio" : `${people} soci`}, `

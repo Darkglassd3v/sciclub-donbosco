@@ -41,8 +41,21 @@ alto, così puoi continuare a scrivere.
    una città da cui non è mai arrivato nessun socio non lo propone: scrivilo a
    mano. La **provincia** si scrive da sola appena esci dalla città (di nascita e
    di residenza), anche sopra quella che c'era, e di nuovo quando premi Salva.
-4. Se compare il riquadro rosso **"Questa persona forse è già in archivio"**, fermati: apri la
-   scheda che c'è già invece di crearne una nuova.
+4. Scritti cognome, nome e data di nascita (o un codice fiscale completo), se in archivio c'è già una scheda con
+   gli stessi dati compare sopra la pagina la finestra **«È questa persona, già in archivio?»**. Per ogni scheda
+   trovata dice nascita, codice fiscale, città e se è **iscritto nella stagione in corso** (con la tessera) oppure
+   **non iscritto nella stagione in corso**. Se è la stessa persona premi **Apri la scheda e rinnova l'iscrizione**
+   (o **Apri la scheda**, se è già iscritto): si apre la sua scheda con i dati salvati, controllali e premi **Salva**.
+   Solo se è un omonimo premi **No, è un'altra persona**. Chiudendo la finestra con Esc la domanda torna quando
+   premi Salva.
+
+### Prima di inserire una scheda
+
+Cerca sempre prima la persona in **Cerca un socio**: quasi ogni iscrizione è un rinnovo, e la ricerca trova anche i
+soci delle stagioni passate. La finestra «già in archivio» vuol dire proprio questo: la persona c'è, va aperta la
+sua scheda e rinnovata l'iscrizione, non creata una scheda nuova. Chi non ha ancora rinnovato non compare
+nell'**Elenco soci**, che mostra solo gli iscritti della stagione: lì la ricerca lo segnala sotto l'elenco, fra i soci
+delle stagioni passate.
 
 ## Tessera, gite e corsi
 
@@ -98,7 +111,10 @@ nome del capofamiglia, poi lui e i familiari con la scritta «a carico». Si cer
 fiscale o numero di tessera (scrivendo «40» si trova la tessera 40, non la 4 né la 140): si vede la famiglia
 intera, con in giallo la persona trovata. Si cerca anche per **numero di telefono**, per esempio quando chiama un
 numero che non si conosce: lo si scrive com'è («333 123 4567», «+39 333 1234567»; basta anche un pezzo di almeno 6
-cifre) e compare la famiglia di chi ha quel numero. Un numero con meno di 6 cifre resta un numero di tessera. La
+cifre) e compare la famiglia di chi ha quel numero. Un numero con meno di 6 cifre resta un numero di tessera. Se la
+ricerca (almeno 3 caratteri) non trova iscritti, la tabella scrive «Nessun iscritto 2026/27 con questa ricerca.» e
+sotto compaiono, al massimo 5, i **soci delle stagioni passate** non ancora iscritti quest'anno, con la data di
+nascita; chi può usare Registra soci ha accanto **Apri la scheda**, per rinnovarne l'iscrizione. La
 pagina **Cerca socio** e il bot Telegram cercano il telefono allo stesso modo, anche fra chi quest'anno non è
 iscritto; il bot scrive ogni telefono su una riga con la cornetta 📞 (si tocca per chiamare) e sotto ha
 **🟢 WHATSAPP 🟢**, da toccare per aprire la chat. Con **Colonne** si scelgono i dati da

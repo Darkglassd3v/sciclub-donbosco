@@ -17,6 +17,16 @@
 
 ## Richieste nuove
 
+- [ ] **Metodo di pagamento: contanti, bonifico o Satispay (11/12/2026, v3.34.0).** Oggi si salva solo
+      quanto ha versato il socio (`members.paid`), non come ha pagato. Piano:
+      1. Database: colonna `members.payment_method` (`contanti`, `bonifico`, `satispay`), vuota per i pagamenti già
+         registrati, che restano senza metodo. `settle_household()` riceve il metodo e lo salva sui soci che incassa.
+      2. Registra soci: accanto all'acconto la scelta «Pagato con» (Contanti, Bonifico, Satispay), obbligatoria quando
+         si registra un versamento nuovo.
+      3. Pagamenti: la finestra «Confermare l'incasso…» chiede il metodo prima di «Conferma incasso»; tabella ed Excel
+         mostrano «Pagato con» (vuoto per i vecchi pagamenti).
+      Prove prima del codice (`test-browser/`, `test_*.sh` sul database), poi `/ecc:code-review`, migrazione minima in
+      produzione con `lock_timeout` e rilascio.
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
 - [ ] **Bot Telegram: volontari da attivare** (pubblicato il 26/11/2026, @sciclubdonboscoasti_bot, `docs/TELEGRAM.md`).

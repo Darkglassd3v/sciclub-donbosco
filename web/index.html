@@ -115,12 +115,11 @@
     /* Spazio per la barra dei totali, incollata in basso sopra il modulo. */
     .container-main { padding-bottom: 200px; }
 
-    /* Possibili doppioni: stesso codice fiscale, o stesso cognome e nome. */
-    .avviso-doppioni { margin: 4px 0 24px; padding: 16px 18px; border: 2px solid var(--errore); border-radius: var(--raggio); background: var(--errore-bg); }
-    .avviso-doppioni .titolo { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
-    .avviso-doppioni ul { list-style: none; margin: 0 0 10px; padding: 0; }
-    .avviso-doppioni li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--filo); }
-    .avviso-doppioni li span { flex: 1 1 20rem; }
+    /* Possibili doppioni (stesso codice fiscale, o stesso cognome e nome): le schede nella finestra dlgDoppioni. */
+    .doppioni-elenco { list-style: none; margin: 0 0 12px; padding: 0; }
+    .doppioni-elenco li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--filo); }
+    .doppioni-elenco li > span { flex: 1 1 20rem; }
+    .doppioni-elenco .stato { display: block; margin-top: 4px; font-weight: 700; }
 
     @media screen and (max-width: 768px) {
       .container-main { padding-bottom: 100px; }
@@ -305,7 +304,6 @@
       </div>
     </div>
 
-    <div id="avvisoDoppioni" class="avviso-doppioni" role="status" hidden></div>
     </div>
     </section>
 
@@ -466,6 +464,19 @@
   <div class="buttons mt-4">
     <button type="button" class="button is-medium" id="btnEliminaNo2">Annulla</button>
     <button type="button" class="button is-danger is-medium" id="btnEliminaSi"></button>
+  </div>
+</dialog>
+
+<!-- Possibile doppione (dalla 3.33.0): una finestra sopra la pagina, che chi scrive non può non vedere, chiede se
+     è la stessa persona di una scheda già in archivio. Esc la chiude senza scartare le schede: premendo Salva torna. -->
+<dialog id="dlgDoppioni" class="finestra" aria-labelledby="dlgDoppioniTitolo">
+  <h2 id="dlgDoppioniTitolo"></h2>
+  <ul id="dlgDoppioniElenco" class="doppioni-elenco"></ul>
+  <p class="help">La scheda si apre con i dati salvati: quanto inserito qui non viene mantenuto. Per rinnovare
+    l'iscrizione si controllano i dati e si preme Salva.</p>
+  <p class="help">Chi non è iscritto nella stagione in corso non compare in Elenco soci finché non si rinnova l'iscrizione.</p>
+  <div class="buttons">
+    <button type="button" class="button is-medium" id="btnAltraPersona">No, è un'altra persona</button>
   </div>
 </dialog>
 
@@ -636,6 +647,17 @@
       el("f_numero_tessera").addEventListener("input", showFreeCards);
       el("btnTogli").addEventListener("click", askRemove);
       el("btnEliminaNo1").addEventListener("click", () => el("dlgElimina").close());
+      // Scegliere la scheda è già la risposta: niente seconda domanda.
+      el("dlgDoppioniElenco").addEventListener("click", (event) => {
+        const chosen = event.target.closest("button[data-id]");
+        if (!chosen) return;
+        el("dlgDoppioni").close();
+        loadMember(chosen.dataset.id);
+      });
+      el("btnAltraPersona").addEventListener("click", () => {
+        el("dlgDoppioniElenco").querySelectorAll("button[data-id]").forEach((b) => discardedDuplicates.add(b.dataset.id));
+        el("dlgDoppioni").close();
+      });
       el("btnEliminaNo2").addEventListener("click", () => el("dlgElimina2").close());
       el("btnEliminaAvanti").addEventListener("click", confirmDelete);
       el("btnEliminaSi").addEventListener("click", deleteMember);
@@ -1378,15 +1400,17 @@
   // seconda scheda: il codice fiscale non è obbligatorio né unico, e
   // nell'archivio ci sono già doppioni, quindi niente vincolo nel database.
   // La pagina cerca in tutto l'archivio lo stesso codice fiscale, o lo stesso
-  // cognome e nome (con la stessa data di nascita, se scritta), e propone di
-  // aprire quella scheda: si rinnova quella, non se ne crea un'altra.
+  // cognome e nome (con la stessa data di nascita, se scritta), e chiede in
+  // una finestra bloccante se è la stessa persona (dalla 3.33.0; prima era un
+  // riquadro in fondo all'Anagrafica, che chi scriveva non vedeva): si apre e
+  // si rinnova quella scheda, non se ne crea un'altra.
   // Cognome e nome si confrontano con la chiave del nome (members.name_key,
   // nameKey()), che ignora accenti, spazi e apostrofi: "D'ANGELO" trova
   // "DANGELO". Due operatori che inseriscono la stessa persona nello stesso
   // momento li ferma il database (members_no_double_insert in schema.sql).
   // -------------------------------------------------------------------------
 
-  const DUPLICATE_FIELDS = "id, last_name, first_name, birth_date, tax_code, city, card_number";
+  const DUPLICATE_FIELDS = "id, last_name, first_name, birth_date, tax_code, city, card_number, enrolled_at";
 
   async function findDuplicates() {
     if (el("f_id").value) return [];
@@ -1413,43 +1437,47 @@
     return [...found.values()].filter((s) => !discardedDuplicates.has(s.id));
   }
 
-  /** Lasciando cognome, nome, data o codice fiscale: l'avviso compare subito. */
+  /**
+   * Lasciando un campo, con cognome, nome e data di nascita scritti o un codice fiscale completo: la finestra compare
+   * subito. Con solo cognome e nome aspetta la data, così non interrompe chi scrive e non propone gli omonimi nati
+   * in un altro giorno; premendo Salva il controllo si fa comunque.
+   */
   function checkDuplicates() {
+    const taxCode = /^[A-Z0-9]{16}$/i.test(el("f_codice_fiscale").value.trim());
+    const nameAndBirth = el("f_cognome").value.trim() && el("f_nome").value.trim() && el("f_data_nascita").value;
+    if (!taxCode && !nameAndBirth) return;
     // Durante la scrittura un errore di rete non vale un messaggio: il
     // controllo si ripete comunque premendo Salva.
     findDuplicates().then(showDuplicates, () => {});
   }
 
-  function showDuplicates(found) {
-    const box = el("avvisoDoppioni");
-    // Una risposta arrivata dopo aver aperto un socio non vale più.
-    if (el("f_id").value || !found.length) { box.hidden = true; return; }
-    box.innerHTML = `
-      <p class="titolo">${found.length === 1 ? "Possibile scheda già presente in archivio" : "Possibili schede già presenti in archivio"}</p>
-      <ul>${found.map((s) => `
-        <li><span><strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>`
-          + (s.birth_date ? ` · nascita ${dataIt(s.birth_date)}` : "")
-          + (s.tax_code ? ` · ${esc(s.tax_code)}` : "")
-          + (s.city ? ` · ${esc(s.city)}` : "")
-          + (s.card_number ? ` · tessera ${esc(s.card_number)} della stagione in corso` : "")
-          + `</span><button type="button" class="button is-link" data-id="${s.id}">Apri questa scheda</button></li>`).join("")}
-      </ul>
-      <p class="help mb-3">La scheda si apre con i dati salvati: quanto inserito qui non viene mantenuto.</p>
-      <button type="button" class="button is-light" id="btnAltraPersona">No, è un'altra persona</button>`;
-    // Scegliere la scheda è già la risposta: niente seconda domanda.
-    box.querySelectorAll("button[data-id]").forEach((b) => b.addEventListener("click", () => loadMember(b.dataset.id)));
-    el("btnAltraPersona").addEventListener("click", () => {
-      found.forEach((s) => discardedDuplicates.add(s.id));
-      box.hidden = true;
-    });
-    box.hidden = false;
+  /** Il pulsante di una scheda trovata: col nome nell'aria-label, perché i pulsanti uguali si distinguano. */
+  function duplicateButton(s) {
+    const label = s.enrolled_at ? "Apri la scheda" : "Apri la scheda e rinnova l'iscrizione";
+    return `<button type="button" class="button is-link" data-id="${esc(s.id)}"`
+      + ` aria-label="${esc(`${label}: ${s.last_name} ${s.first_name}`)}">${label}</button>`;
   }
 
-  /**
-   * Un socio nuovo che forse è già in archivio: mostra le sue schede e dice di
-   * fermarsi (true). Lo chiede save() prima della domanda e write() subito
-   * prima di scrivere: nel frattempo un altro operatore può averlo inserito.
-   */
+  /** Le schede trovate nella finestra dlgDoppioni, ciascuna col suo stato nella stagione in corso. */
+  function showDuplicates(found) {
+    // Una risposta arrivata dopo aver aperto un socio non vale più.
+    if (el("f_id").value || !found.length) return;
+    el("dlgDoppioniTitolo").textContent = found.length === 1
+      ? "È questa persona, già in archivio?" : "È una di queste persone, già in archivio?";
+    el("dlgDoppioniElenco").innerHTML = found.map((s) => `
+      <li><span><strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>`
+        + (s.birth_date ? ` · nascita ${dataIt(s.birth_date)}` : "")
+        + (s.tax_code ? ` · ${esc(s.tax_code)}` : "")
+        + (s.city ? ` · ${esc(s.city)}` : "")
+        + `<span class="stato">${s.enrolled_at
+          ? `Iscritto nella stagione in corso${s.card_number ? `, tessera ${esc(s.card_number)}` : ""}`
+          : "Non iscritto nella stagione in corso"}</span></span>`
+        + duplicateButton(s) + "</li>").join("");
+    const dialog = el("dlgDoppioni");
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector("button[data-id]").focus();
+  }
+
   /**
    * Un inserimento già tentato da questa scheda può essere arrivato al database anche se la risposta si
    * è persa (rete caduta). Se il socio con l'id deciso dalla pagina (newMemberId) c'è, la scheda diventa
@@ -1468,19 +1496,21 @@
     return true;
   }
 
+  /**
+   * Un socio nuovo che forse è già in archivio: apre la finestra con le sue schede e dice di
+   * fermarsi (true). Lo chiede save() prima della domanda e write() subito
+   * prima di scrivere: nel frattempo un altro operatore può averlo inserito.
+   */
   async function stopIfDuplicates() {
     const duplicates = await findDuplicates();
     if (!duplicates.length) return false;
     showDuplicates(duplicates);
-    el("avvisoDoppioni").scrollIntoView({ block: "center" });
-    showToast("La persona sembra già presente in archivio: aprirne la scheda "
-      + "oppure selezionare «No, è un'altra persona» e salvare di nuovo.", "is-danger");
     return true;
   }
 
   function hideDuplicates() {
     discardedDuplicates = new Set();
-    el("avvisoDoppioni").hidden = true;
+    el("dlgDoppioni").close();
   }
 
   // -------------------------------------------------------------------------
