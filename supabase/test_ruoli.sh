@@ -2529,7 +2529,24 @@ begin
   update public.members set payment_method = 'bonifico' where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
   update public.members set payment_method = null where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
 end $$;
-delete from public.members where id in ('aaaaaaaa-0000-0000-0000-0000000000b2', 'aaaaaaaa-0000-0000-0000-0000000000b3');
+-- 3.34.1: anche POS, nel vincolo e nell'incasso.
+insert into public.members (id, last_name, first_name, enrolled_at, total, paid) values
+  ('aaaaaaaa-0000-0000-0000-0000000000b4', 'METODO', 'POS', now(), 80, 0);
+set role authenticated;
+do $$
+declare
+  esito record;
+begin
+  perform set_config('test.uid', '33333333-3333-3333-3333-333333333333', false);  -- tesoriere
+  select * into esito from public.settle_household('aaaaaaaa-0000-0000-0000-0000000000b4', 80, 'pos');
+  assert esito.amount = 80, 'incasso col POS: attesi 80, ' || esito.amount;
+  assert (select payment_method from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b4') = 'pos',
+    'POS non salvato';
+  perform set_config('test.uid', '', false);
+end $$;
+reset role;
+delete from public.members where id in ('aaaaaaaa-0000-0000-0000-0000000000b2', 'aaaaaaaa-0000-0000-0000-0000000000b3',
+  'aaaaaaaa-0000-0000-0000-0000000000b4');
 delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
 SQL
 
