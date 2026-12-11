@@ -489,7 +489,8 @@
     const ids = new Set(shownHouseholds.flatMap((h) => h.people.map((s) => s.id)));
     shown = members.filter((s) => ids.has(s.id));
     draw();
-    updateArchive(searching && !shownHouseholds.length ? { phone, words } : null);
+    // Un iscritto che il filtro sci club nasconde c'è: i soci passati no.
+    updateArchive(searching && !shownHouseholds.length && !members.some(matches) ? { phone, words } : null);
   }
 
   /**
@@ -533,7 +534,8 @@
     return `<p class="titolo">Fra i soci delle stagioni passate, non iscritti quest'anno:</p>
       <ul>${rows.slice(0, ARCHIVE_SIZE).map((s) => `<li><span><strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>`
         + (s.birth_date ? ` · nascita ${dataIt(s.birth_date)}` : "") + "</span>"
-        + (canOpenCard ? `<a class="button is-link is-small" href="index.html?socio=${encodeURIComponent(s.id)}">Apri la scheda</a>` : "")
+        + (canOpenCard ? `<a class="button is-link is-small" href="index.html?socio=${encodeURIComponent(s.id)}"`
+          + ` aria-label="${esc(`Apri la scheda: ${s.last_name} ${s.first_name}`)}">Apri la scheda</a>` : "")
         + "</li>").join("")}</ul>`
       + (rows.length > ARCHIVE_SIZE ? `<p class="help">Ce ne sono altri: aggiungere il nome per restringere la ricerca.</p>` : "")
       + `<p class="help">${canOpenCard ? "Per iscriverli quest'anno: aprire la scheda, controllare i dati e premere Salva."
@@ -567,7 +569,8 @@
     const head = `<thead><tr><th scope="col">Socio</th>${columns.map(([, label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>`;
     el("elencoSoci").innerHTML = head + (pages[page].length ? householdBodies(pages[page], columns)
       : `<tbody><tr><td class="vuota" colspan="${columns.length + 1}">${el("cercaSoci").value.trim()
-        ? `Nessun iscritto ${esc(seasonLabel)} con questa ricerca.` : "Nessun socio trovato."}</td></tr></tbody>`);
+        ? `Nessun iscritto ${esc(seasonLabel)}${el("filtroClub").value ? " dello sci club scelto" : ""} con questa ricerca.`
+        : "Nessun socio trovato."}</td></tr></tbody>`);
     const people = shown.length;
     const families = shownHouseholds.filter((h) => h.people.length >= 2).length;
     const label = `Pagina ${page + 1} di ${pages.length} · ${people === 1 ? "1 socio" : `${people} soci`}, `

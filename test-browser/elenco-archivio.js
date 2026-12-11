@@ -19,7 +19,8 @@
   const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
   const SOCI = [
     { id: id(1), card_number: "3", last_name: "ROSSI", first_name: "MARIO", card_type: "ORDINARIA", payer_id: null, phone: "3330000001" },
-    { id: id(2), card_number: "7", last_name: "BIANCHI", first_name: "ANNA", card_type: "ORDINARIA", payer_id: null, phone: null },
+    { id: id(2), card_number: "7", last_name: "BIANCHI", first_name: "ANNA", card_type: "ORDINARIA", payer_id: null, phone: null,
+      club: { name: "MONCALVO" } },
   ];
   const PASSATI = [
     { id: id(21), last_name: "VERDI", first_name: "PIA", birth_date: "1980-02-03" },
@@ -28,6 +29,7 @@
   const archivio = [];
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
   FAKE.risposta = (t, r) => {
+    if (t === "affiliated_clubs") return [{ name: "MONCALVO" }];
     if (t !== "members") return [];
     if (r.filtri.some((f) => f[0] === "is" && f[1] === "enrolled_at" && f[2] === null)) {
       archivio.push(r);
@@ -73,6 +75,8 @@
     test("pulsante", conSoci
       ? link.join("|") === `index.html?socio=${id(21)}:Apri la scheda|index.html?socio=${id(22)}:Apri la scheda`
       : link.length === 0, link.join("|") || "nessun pulsante");
+    const nomeLink = box()?.querySelector("a")?.getAttribute("aria-label");
+    test("nomeNelPulsante", !conSoci || nomeLink === "Apri la scheda: VERDI PIA", nomeLink || "senza aria-label");
 
     await search("333 123 4567");
     const telefono = archivio[archivio.length - 1];
@@ -81,6 +85,15 @@
 
     await search("");
     test("svuotata", !visibile(), "il riquadro è rimasto");
+
+    // Filtro sci club: BIANCHI è iscritta con un altro club. Niente soci passati, e la riga dice del filtro.
+    const prima = archivio.length;
+    el("filtroClub").value = "DON BOSCO";
+    el("filtroClub").dispatchEvent(new Event("change"));
+    await search("bianchi");
+    const riga = (document.querySelector("#elencoSoci td.vuota")?.textContent || "").trim();
+    test("altroClub", archivio.length === prima && !visibile()
+      && riga === "Nessun iscritto 2026/27 dello sci club scelto con questa ricerca.", `letture ${archivio.length - prima}, «${riga}»`);
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 120)})`; } }, 500));
 }

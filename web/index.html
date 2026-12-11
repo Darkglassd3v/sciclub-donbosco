@@ -1451,6 +1451,13 @@
     findDuplicates().then(showDuplicates, () => {});
   }
 
+  /** Il pulsante di una scheda trovata: col nome nell'aria-label, perché i pulsanti uguali si distinguano. */
+  function duplicateButton(s) {
+    const label = s.enrolled_at ? "Apri la scheda" : "Apri la scheda e rinnova l'iscrizione";
+    return `<button type="button" class="button is-link" data-id="${esc(s.id)}"`
+      + ` aria-label="${esc(`${label}: ${s.last_name} ${s.first_name}`)}">${label}</button>`;
+  }
+
   /** Le schede trovate nella finestra dlgDoppioni, ciascuna col suo stato nella stagione in corso. */
   function showDuplicates(found) {
     // Una risposta arrivata dopo aver aperto un socio non vale più.
@@ -1465,18 +1472,12 @@
         + `<span class="stato">${s.enrolled_at
           ? `Iscritto nella stagione in corso${s.card_number ? `, tessera ${esc(s.card_number)}` : ""}`
           : "Non iscritto nella stagione in corso"}</span></span>`
-        + `<button type="button" class="button is-link" data-id="${esc(s.id)}">`
-        + `${s.enrolled_at ? "Apri la scheda" : "Apri la scheda e rinnova l'iscrizione"}</button></li>`).join("");
+        + duplicateButton(s) + "</li>").join("");
     const dialog = el("dlgDoppioni");
     if (!dialog.open) dialog.showModal();
     dialog.querySelector("button[data-id]").focus();
   }
 
-  /**
-   * Un socio nuovo che forse è già in archivio: mostra le sue schede e dice di
-   * fermarsi (true). Lo chiede save() prima della domanda e write() subito
-   * prima di scrivere: nel frattempo un altro operatore può averlo inserito.
-   */
   /**
    * Un inserimento già tentato da questa scheda può essere arrivato al database anche se la risposta si
    * è persa (rete caduta). Se il socio con l'id deciso dalla pagina (newMemberId) c'è, la scheda diventa
@@ -1495,6 +1496,11 @@
     return true;
   }
 
+  /**
+   * Un socio nuovo che forse è già in archivio: apre la finestra con le sue schede e dice di
+   * fermarsi (true). Lo chiede save() prima della domanda e write() subito
+   * prima di scrivere: nel frattempo un altro operatore può averlo inserito.
+   */
   async function stopIfDuplicates() {
     const duplicates = await findDuplicates();
     if (!duplicates.length) return false;

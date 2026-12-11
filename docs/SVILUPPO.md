@@ -257,10 +257,12 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
     scartare. La stagione dell'ultima iscrizione non si mostra: nessuna tabella la conserva per ogni socio
     (`member_passes` ha solo gli abbonamenti). Prove: `doppioni.js`, `risposta-persa.js`, `test-reale/rete-caduta.js`.
   - Elenco soci: se la ricerca (almeno 3 caratteri, senza parole di sole cifre) non trova iscritti, la tabella scrive
-    «Nessun iscritto AAAA/AA con questa ricerca.» e `updateArchive()`, dopo 300 ms senza scrivere, legge una volta
+    «Nessun iscritto AAAA/AA con questa ricerca.» («… dello sci club scelto …» col filtro sci club) e, se non c'è
+    nemmeno un iscritto di un altro sci club che il filtro nasconde, `updateArchive()`, dopo 300 ms senza scrivere, legge una volta
     `members` con `enrolled_at` vuoto: ogni parola in `name_key` o `tax_code` (`or()` con `ilike`, indici trigram),
     oppure il telefono con `ilike`; al massimo 5 (ne chiede 6 per dire «Ce ne sono altri»), con «Apri la scheda»
-    verso `index.html?socio=<id>` solo col permesso `soci`. La lettura è permessa dalla regola `members_select`, già
+    verso `index.html?socio=<id>` solo col permesso `soci`. I pulsanti «Apri la scheda», qui e nella finestra dei
+    doppioni, hanno il nome della persona nell'`aria-label` («Apri la scheda: COGNOME NOME»). La lettura è permessa dalla regola `members_select`, già
     aperta a `elenco`. Prove: `elenco-archivio.js` (1280 px col permesso `soci`, 500 px senza),
     `test-reale/elenco-archivio.js`.
 - Sesso del socio (dalla 3.28.0): `members.sex`, `'M'`, `'F'` o null (vincolo `members_sex_valid`). Sono i bottoni

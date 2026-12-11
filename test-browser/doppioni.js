@@ -11,6 +11,15 @@ FAKE.risposta = (t, r) => {
     writings++;
     return [{ id: "NUOVO", updated_at: "2" }];
   }
+  // La scheda aperta con «Apri la scheda» (loadMember); solo D1, così il recupero dell'inserimento perso non la trova.
+  if (t === "members" && r.filtri.some((f) => f[0] === "eq" && f[1] === "id" && f[2] === "D1")) {
+    return [{ id: "D1", last_name: "ROSSI", first_name: "MARIO", birth_date: "1970-05-04", updated_at: "1",
+      card_number: "12", enrolled_at: "2026-10-01T10:00:00Z" }];
+  }
+  if (t === "members" && r.filtri.some((f) => f[0] === "ilike" && f[1] === "tax_code")) {
+    return [{ id: "D3", last_name: "BIANCHI", first_name: "ANNA", birth_date: null, tax_code: "BNCNNA80A41A479X", city: null,
+      card_number: null, enrolled_at: null }];
+  }
   if (t === "members" && r.filtri.some((f) => f[0] === "eq" && f[1] === "name_key")) {
     return [
       { id: "D1", last_name: "ROSSI", first_name: "MARIO", birth_date: "1970-05-04", tax_code: null, city: "ASTI",
@@ -50,6 +59,9 @@ window.addEventListener("load", () => setTimeout(async () => {
   test("elenco", testo.includes("non compare in Elenco soci"), "manca la riga su Elenco soci");
   const pulsanti = [...(dlg?.querySelectorAll("button[data-id]") ?? [])].map((b) => `${b.dataset.id}:${b.textContent.trim()}`);
   test("pulsanti", pulsanti.join("|") === "D1:Apri la scheda|D2:Apri la scheda e rinnova l'iscrizione", pulsanti.join("|"));
+  const nomi = [...(dlg?.querySelectorAll("button[data-id]") ?? [])].map((b) => b.getAttribute("aria-label") || "");
+  test("nomeNelPulsante", nomi[0] === "Apri la scheda: ROSSI MARIO" && nomi[1] === "Apri la scheda e rinnova l'iscrizione: ROSSI MARIO",
+    nomi.join("|") || "senza aria-label");
   test("fuoco", document.activeElement === dlg?.querySelector("button[data-id]"), `fuoco su ${document.activeElement?.id || document.activeElement?.tagName}`);
 
   // Esc: chiude e basta. Il Salva riapre la finestra invece di fare la domanda.
@@ -69,6 +81,24 @@ window.addEventListener("load", () => setTimeout(async () => {
   save();
   await wait(500);
   test("domanda", domanda() && !aperta(), "dopo «un'altra persona» il Salva non fa la domanda");
+
+  // Solo il codice fiscale, completo, senza cognome né data: la finestra si apre lo stesso.
+  resetForm();
+  el("f_codice_fiscale").value = "BNCNNA80A41A479X";
+  el("f_codice_fiscale").dispatchEvent(new Event("change"));
+  await wait(500);
+  test("codiceFiscale", aperta() && finestra().textContent.includes("BIANCHI ANNA"), "nessuna finestra col solo codice fiscale");
+
+  // Un controllo partito prima di aprire una scheda non riapre la finestra sopra la scheda che si carica.
+  finestra()?.close();
+  resetForm();
+  FAKE.ritardo = (t, r) => (r.filtri.some((f) => f[0] === "ilike" && f[1] === "tax_code") ? 400 : 20);
+  el("f_codice_fiscale").value = "BNCNNA80A41A479X";
+  el("f_codice_fiscale").dispatchEvent(new Event("change"));
+  loadMember("D1");
+  await wait(800);
+  test("rispostaVecchia", el("f_id").value === "D1" && !aperta(),
+    el("f_id").value === "D1" ? "la finestra si è riaperta sopra la scheda aperta" : "scheda D1 non aperta");
 
   document.title = `RISULTATO ${esiti.join(" ")}`;
 }, 500));
