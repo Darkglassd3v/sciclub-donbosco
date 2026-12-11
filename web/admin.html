@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pagamenti — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261126cifre">
+  <link rel="stylesheet" href="brand.css?v=20261211metodo">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
     #loader { position: fixed; inset: 0; background: color-mix(in srgb, var(--superficie) 92%, transparent); z-index: 2000; display: none; align-items: center; justify-content: center; }
@@ -48,6 +48,7 @@
     .senza-cellulare { color: var(--testo-soft); align-self: center; }
     .kpi-value.credito, td.credito { color: var(--blu); }
     .credito small { display: block; font-weight: 600; font-size: .8125rem; }
+    .num small.metodo { display: block; font-weight: 600; font-size: .8125rem; color: var(--testo-soft); }
 
     /* Modifica degli importi e storico: si aprono sotto la riga del socio. */
     .azioni-socio { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -73,6 +74,8 @@
     @media (max-width: 600px) {
       .custom-table td:first-child { padding-top: 10px; padding-bottom: 6px; }
       .custom-table td.num small { display: none; }
+      /* Il metodo resta: l'etichetta «Già versato» non lo dice. */
+      .custom-table td.num small.metodo { display: inline; margin-left: 6px; }
       .row-dependent td:first-child { padding-left: 28px; }
       .barra-saldo { padding: 16px; }
     }
@@ -177,7 +180,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261209telefono"></script>
+<script src="shared.js?v=20261211metodo"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -273,7 +276,7 @@
   // Le colonne di members che la pagina usa (righe, importi, voci della stagione, recapiti dei solleciti): dalla 3.12.1
   // non più select *. Una colonna nuova usata dalla pagina va aggiunta qui.
   const MEMBER_COLUMNS = "id,enrolled_at,last_name,first_name,phone,email,card_type,family_discount,pass_type,course_type,"
-    + "preski_type,total,total_manual,paid,balance,card_number,payer_id";
+    + "preski_type,total,total_manual,paid,balance,card_number,payer_id,payment_method";
 
   async function loadHouseholdHead(ids) {
     const data = await inPieces(ids, (piece) => sb.from("members").select(MEMBER_COLUMNS).in("id", piece));
@@ -418,6 +421,7 @@
         ["Già versato", (s) => num(s.paid), euro],
         ["Da pagare", (s) => num(s.balance), euro],
         ["Da incassare dal nucleo", (s) => s.householdBalance, euro],
+        ["Pagato con", (s) => PAYMENT_METHODS[s.payment_method] || ""],
       ], { titolo: title, blocca: { righe: 2 }, foglio: `Pagamenti ${season.replace("/", "-")}` });
     } catch (error) {
       showToast("Errore: " + errorMessage(error), "is-danger");
@@ -451,7 +455,8 @@
           </div>
         </td>
         <td class="num" data-etichetta="Quota">${fmt(member.total)}</td>
-        <td class="num" data-etichetta="Già versato">${fmt(member.paid)}</td>
+        <td class="num" data-etichetta="Già versato">${fmt(member.paid)}${PAYMENT_METHODS[member.payment_method]
+          ? `<small class="metodo">con ${PAYMENT_METHODS[member.payment_method]}</small>` : ""}</td>
         ${balance < 0
           ? `<td class="num credito" data-etichetta="A credito" style="font-weight:700">${fmt(-balance)}<small>a credito</small></td>`
           : `<td class="num" data-etichetta="Da pagare" style="font-weight:700;color:${balance > 0 ? "var(--errore)" : "var(--ok)"}">${fmt(balance)}</td>`}
@@ -631,7 +636,8 @@
     bar.querySelector(".da-pagare").textContent = `Da incassare: ${fmt(balance)}`;
     const nome = bar.dataset.nome;
     ask(bar.querySelector(".azioni"), `Confermare l'incasso di ${fmt(balance)}${nome ? ` da ${nome}` : ""}?`,
-      "Conferma incasso", () => settle(payerId, balance), { pericolo: false });
+      "Conferma incasso", (method) => settle(payerId, balance, method), { pericolo: false, scelta: { etichetta: "Pagato con",
+        opzioni: Object.entries(PAYMENT_METHODS), manca: "Scegliere come ha pagato: contanti, bonifico o Satispay." } });
   }
 
   /**
@@ -641,11 +647,11 @@
    * insieme, e non esiste il caso "metà famiglia risulta pagata" per una
    * connessione caduta a metà elenco.
    */
-  async function settle(payerId, confirmed) {
+  async function settle(payerId, confirmed, method) {
     setLoading(true);
     try {
       // La cifra della domanda: se intanto il saldo è cambiato, il database non incassa.
-      const { data, error } = await sb.rpc("settle_household", { head_id: payerId, expected: confirmed });
+      const { data, error } = await sb.rpc("settle_household", { head_id: payerId, expected: confirmed, method });
       if (error) throw error;
 
       const outcome = Array.isArray(data) ? data[0] : data;

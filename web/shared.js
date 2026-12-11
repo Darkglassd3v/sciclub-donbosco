@@ -1045,10 +1045,12 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
  * il cursore torna lì. `pericolo: false` per le domande che non tolgono
  * niente (salvare, incassare): il "Sì" è blu invece che rosso. `elenco`:
  * testi da mostrare uno per punto sotto la domanda, quando in una frase sola
- * non si leggerebbero.
+ * non si leggerebbero. `scelta` ({ etichetta, opzioni: [[valore, testo]], manca }): una scelta obbligatoria
+ * fra pulsanti tondi, nessuno già scelto; senza scelta il "Sì" mostra `manca` e non chiude; la scelta arriva
+ * ad alSi (dalla 3.34.0: come ha pagato il nucleo, in Pagamenti).
  * Stile in brand.css (dialog.finestra.finestra-domanda).
  */
-function ask(dove, question, si, alSi, { pericolo: danger = true, dettagli: details = null, elenco: points = null } = {}) {
+function ask(dove, question, si, alSi, { pericolo: danger = true, dettagli: details = null, elenco: points = null, scelta: choice = null } = {}) {
   document.getElementById("finestraDomanda")?.remove();
   const dialog = document.createElement("dialog");
   dialog.id = "finestraDomanda";
@@ -1057,6 +1059,10 @@ function ask(dove, question, si, alSi, { pericolo: danger = true, dettagli: deta
   dialog.innerHTML = `<p class="domanda" id="finestraDomandaTesto">${esc(question)}</p>
     ${details ? dataTable(details) : ""}
     ${points?.length ? `<ul class="elenco-domanda">${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+    ${choice ? `<fieldset class="scelta-domanda"><legend>${esc(choice.etichetta)}</legend>
+      <div class="opzioni">${choice.opzioni.map(([value, label]) => `<label><input type="radio" name="sceltaDomanda"
+        value="${esc(value)}"><span>${esc(label)}</span></label>`).join("")}</div>
+      <p class="manca" data-manca hidden>${esc(choice.manca)}</p></fieldset>` : ""}
     <div class="buttons">
       <button type="button" class="button is-medium" data-no>Annulla</button>
       <button type="button" class="button is-medium ${danger ? "is-danger" : "is-link"}" data-si>${esc(si)}</button>
@@ -1066,7 +1072,17 @@ function ask(dove, question, si, alSi, { pericolo: danger = true, dettagli: deta
     dialog.remove();
     dove?.querySelector("button:not([hidden]):not([disabled])")?.focus();
   };
-  dialog.querySelector("[data-si]").addEventListener("click", () => { doClose(); alSi(); });
+  dialog.querySelector("[data-si]").addEventListener("click", () => {
+    const chosen = dialog.querySelector('input[name="sceltaDomanda"]:checked')?.value;
+    // Con una scelta da fare, il "Sì" senza scelta non chiude: lo dice e porta sulla prima opzione.
+    if (choice && !chosen) {
+      dialog.querySelector("[data-manca]").hidden = false;
+      dialog.querySelector('input[name="sceltaDomanda"]').focus();
+      return;
+    }
+    doClose();
+    alSi(chosen);
+  });
   dialog.querySelector("[data-no]").addEventListener("click", doClose);
   // Esc vale come Annulla.
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); doClose(); });
@@ -1092,6 +1108,9 @@ function dataTable(rows) {
 // ---------------------------------------------------------------------------
 
 const num = (v) => parseFloat(v) || 0;
+
+/** Come ha pagato il socio (members.payment_method, dalla 3.34.0): valore del database e testo da mostrare. */
+const PAYMENT_METHODS = { contanti: "Contanti", bonifico: "Bonifico", satispay: "Satispay" };
 
 /**
  * Formatta un importo in euro con il separatore delle migliaia: "€ 51.230,00"

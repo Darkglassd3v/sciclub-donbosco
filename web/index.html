@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gestione Soci — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261126cifre">
+  <link rel="stylesheet" href="brand.css?v=20261211metodo">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
     body { margin: 0; }
@@ -375,6 +375,10 @@
     <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6h20v12H2V6Zm10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 9v6h2V9H5Zm12 0v6h2V9h-2Z"/></svg>Pagamento <span class="cosa">Acconto, totale, chi paga</span></h2>
     <div class="corpo">
     <div class="columns mt-1">
+      <div class="column is-4"><label class="label" for="f_metodo_pagamento">Pagato con</label>
+        <div class="select"><select id="f_metodo_pagamento" aria-describedby="aiutoMetodo"><option value="">Scegliere</option>
+          <option value="contanti">Contanti</option><option value="bonifico">Bonifico</option><option value="satispay">Satispay</option></select></div>
+        <p class="help" id="aiutoMetodo">Da scegliere a ogni nuovo versamento.</p></div>
       <div class="column is-4"><label class="label" for="f_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
       <!-- Uno sconto fatto a mano: senza la spunta il totale si ricalcola dal
            listino a ogni salvataggio, e lo sconto si perdeva. -->
@@ -493,7 +497,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261209telefono"></script>
+<script src="shared.js?v=20261211metodo"></script>
 <script src="vendor/dayjs-1.11.23.js"></script>
 <script src="vendor/dayjs-utc-1.11.23.js"></script>
 <script src="vendor/belfiore-connector-3.0.0.js"></script>
@@ -1627,7 +1631,7 @@
     provincia_nascita: "birth_province", codice_fiscale: "tax_code", data_nascita: "birth_date",
     indirizzo: "address", citta: "city", provincia: "province", cap: "postal_code",
     telefono: "phone", email: "email",
-    numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes",
+    numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes", metodo_pagamento: "payment_method",
   };
 
   const DB_SELECT_FIELDS = {
@@ -1945,6 +1949,12 @@
       return;
     }
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    // Un versamento nuovo (acconto più alto di quello salvato) dice come è stato pagato; i pagamenti di prima
+    // della 3.34.0 restano senza metodo finché l'acconto non cambia.
+    if (num(el("f_acconto").value) > num(openedMember?.paid) && !el("f_metodo_pagamento").value) {
+      markError(el("f_metodo_pagamento"), "Scegliere come ha pagato: contanti, bonifico o Satispay.");
+      return;
+    }
     // Senza questo controllo "La paga un familiare" senza nome si salvava
     // come "paga da sé", senza dire niente.
     if (el("pagaFamiliare").checked && !el("f_payer_id").value) {
@@ -2018,6 +2028,8 @@
       ...(el("f_club").value ? [["Sci club di provenienza", el("f_club").selectedOptions[0].textContent]] : []),
       // Solo se scritta: la leggono tutti i volontari, chi salva la ricontrolla.
       ...(el("f_note").value.trim() ? [["Note", el("f_note").value.trim()]] : []),
+      // Dalla 3.34.0, solo se scelto: un pagamento di prima resta senza metodo.
+      ...(el("f_metodo_pagamento").value ? [["Pagato con", PAYMENT_METHODS[el("f_metodo_pagamento").value]]] : []),
     ];
   }
 
@@ -2075,6 +2087,7 @@
       total_manual: manualTotal(),
       no_insurance: noInsurance(),
       paid: parseFloat(el("f_acconto").value) || 0,
+      payment_method: el("f_metodo_pagamento").value || null,
       payer_id: el("f_payer_id").value || null,
       club_id: el("f_club").value ? Number(el("f_club").value) : null,
     };
@@ -2277,6 +2290,7 @@
         ["Corso", courseItem && (dayKey ? `${courseItem} · ${dayKey.toLowerCase()}` : courseItem)]]],
       ["Pagamento", [["Totale", fmt(totalAmount) + (manualTotal() ? " (scritto a mano)" : "")],
         ["Acconto versato", fmt(deposit)],
+        ["Pagato con", PAYMENT_METHODS[el("f_metodo_pagamento").value]],
         totalAmount - deposit < 0 ? ["A credito", fmt(deposit - totalAmount)] : ["Da pagare", fmt(totalAmount - deposit)],
         ["Pagato da", payer],
         ["Familiari a carico", dependants.map((f) => `${f.last_name} ${f.first_name}`).join(", ")]]],

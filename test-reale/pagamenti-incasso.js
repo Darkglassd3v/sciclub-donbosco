@@ -11,7 +11,7 @@
     await wait(1500);
     const isOpen = Boolean(document.querySelector(".riga-aperta"));
     const balanceB = lastOnes[0].find((n) => n.head_id === EXPECTED.b)?.household_balance;
-    await settle(EXPECTED.b, balanceB);
+    await settle(EXPECTED.b, balanceB, "contanti");
     await wait(1500);
     const still = Boolean(document.querySelector(`#barra_${CSS.escape(EXPECTED.b)} [data-chiedi]`));
     document.title = `RISULTATO storicoAperto=${isOpen ? "ok" : "NO(lo Storico non si è aperto)"} saldatoSubito=${still ? "NO(dopo l'incasso dice ancora «Incassa»)" : "ok"}`;

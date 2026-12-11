@@ -24,6 +24,8 @@
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     el("f_cognome").value = "Prova"; el("f_nome").value = "Pagamento"; el("f_telefono").value = "333";
     el("f_numero_tessera").value = "47";
+    // Dalla 3.34.0 un acconto nuovo dice come è stato pagato.
+    el("f_metodo_pagamento").value = "contanti";
     [...el("f_tipologia_tessera").querySelectorAll("input")][0].click();
     await wait(300);
     const total = el("v_totale").textContent.trim();

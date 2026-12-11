@@ -16,7 +16,7 @@
     return [];
   };
   const WANTED = "id,enrolled_at,last_name,first_name,phone,email,card_type,family_discount,pass_type,course_type,"
-    + "preski_type,total,total_manual,paid,balance,card_number,payer_id";
+    + "preski_type,total,total_manual,paid,balance,card_number,payer_id,payment_method";
   window.addEventListener("load", () => setTimeout(() => {
     const asked = REQ.filter(([t]) => t === "members").map(([, c]) => c);
     const shown = document.querySelector('tr[data-socio="A1"]')?.textContent.replace(/\s+/g, " ") || "";
