@@ -2,7 +2,7 @@
 // Elenco soci una persona che Registra soci diceva «già presente» e non l'ha trovata, perché l'elenco mostra solo gli
 // iscritti della stagione. Ora:
 // - sotto il titolo la pagina dice che mostra solo gli iscritti della stagione;
-// - se la ricerca (almeno 3 caratteri) non trova iscritti, la pagina cerca fra i soci non iscritti quest'anno
+// - se la ricerca (almeno 3 caratteri) non trova iscritti, la tabella lo dice e la pagina cerca fra i soci non iscritti quest'anno
 //   (enrolled_at vuoto) con una sola lettura e li mostra, al massimo 5, con cognome, nome e nascita;
 // - «Apri la scheda» porta a index.html?socio=<id> solo a chi ha il permesso «soci» (qui a 1280 px); a 500 px la
 //   prova gira con un ruolo senza «soci»: i nomi si vedono, il pulsante no;
@@ -65,7 +65,8 @@
     test("unaLettura", archivio.length === 1, `letture ${archivio.length}`);
     test("cercaVerdi", JSON.stringify(lettura?.filtri || []).includes("VERDI"), JSON.stringify(lettura?.filtri || []).slice(0, 100));
     test("massimo5", (lettura?.filtri || []).some((f) => f[0] === "limit" && f[1] <= 6), "manca il limite");
-    test("nessunIscritto", testo().includes("Nessun iscritto 2026/27 con questa ricerca."), testo().slice(0, 100));
+    const vuota = (document.querySelector("#elencoSoci td.vuota")?.textContent || "").trim();
+    test("nessunIscritto", vuota === "Nessun iscritto 2026/27 con questa ricerca.", vuota || "nessuna riga vuota");
     test("passati", testo().includes("Fra i soci delle stagioni passate, non iscritti quest'anno:")
       && testo().includes("VERDI PIA") && testo().includes("nascita 03/02/1980") && testo().includes("VERDI PAOLO"), testo().slice(0, 160));
     const link = [...(box()?.querySelectorAll("a") || [])].map((a) => `${a.getAttribute("href")}:${a.textContent.trim()}`);

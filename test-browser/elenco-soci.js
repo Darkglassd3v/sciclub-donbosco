@@ -140,7 +140,7 @@
     test("etichettaTessera", /numero tessera/i.test(text(document.querySelector('label[for="cercaSoci"]')))
       && /numero tessera/i.test(el("cercaSoci").placeholder), text(document.querySelector('label[for="cercaSoci"]')));
     await search("nessunocosi");
-    test("nessuno", !rows().length && /Nessun socio trovato/.test(text(el("elencoSoci"))), text(el("elencoSoci")).slice(0, 80));
+    test("nessuno", !rows().length && /Nessun iscritto 2026\/27 con questa ricerca/.test(text(el("elencoSoci"))), text(el("elencoSoci")).slice(0, 80));
     await search("");
 
     el("btnColonne").click();

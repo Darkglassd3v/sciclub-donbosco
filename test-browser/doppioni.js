@@ -1,7 +1,7 @@
 // Soci (index.html): un socio nuovo che è già in archivio non si scrive.
-// Lasciando cognome e nome si apre subito una finestra bloccante sopra la pagina (non un riquadro in fondo
-// all'Anagrafica, che chi scrive non vede). Ogni scheda trovata dice se la persona è iscritta nella stagione
-// in corso; chi non lo è si apre per rinnovarla. Esc chiude senza scartare le schede: premendo Salva la
+// Scritti cognome, nome e data di nascita (o un codice fiscale completo) si apre una finestra bloccante sopra
+// la pagina (non un riquadro in fondo all'Anagrafica, che chi scrive non vede) che chiede se è la stessa persona:
+// ogni scheda trovata dice se è iscritta nella stagione in corso; chi non lo è si apre per rinnovarla. Esc chiude senza scartare le schede: premendo Salva la
 // finestra torna. «No, è un'altra persona» le scarta e il Salva prosegue con la domanda di conferma.
 // write(), chiamata subito prima di scrivere, si ferma anche lei e non manda niente al database.
 let writings = 0;
@@ -35,10 +35,16 @@ window.addEventListener("load", () => setTimeout(async () => {
   el("f_telefono").value = "333";
   el("f_nome").dispatchEvent(new Event("change"));
   await wait(500);
+  // Con solo cognome e nome la finestra aspetta la data di nascita: chi scrive non viene interrotto.
+  test("aspettaData", !aperta(), "aperta prima della data di nascita");
 
+  el("f_data_nascita").value = "1970-05-04";
+  el("f_data_nascita").dispatchEvent(new Event("change"));
+  await wait(500);
   const dlg = finestra();
   test("finestra", aperta() && dlg.matches(".finestra:modal"), dlg ? "chiusa o non bloccante" : "manca #dlgDoppioni");
   const testo = dlg?.textContent.replace(/\s+/g, " ") ?? "";
+  test("domandaStessa", /è (una di )?quest[ae] person/i.test(testo), testo.slice(0, 80));
   test("iscritto", testo.includes("Iscritto nella stagione in corso, tessera 12"), testo.slice(0, 120));
   test("nonIscritto", testo.includes("Non iscritto nella stagione in corso"), testo.slice(0, 120));
   test("elenco", testo.includes("non compare in Elenco soci"), "manca la riga su Elenco soci");
