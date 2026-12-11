@@ -5,7 +5,8 @@
 // - Col metodo scelto la domanda lo riporta («Pagato con Satispay») e la scrittura manda payment_method.
 // - Una scheda con un pagamento di prima, senza metodo, si risalva senza sceglierlo se l'acconto non cambia; se
 //   l'acconto sale il metodo serve.
-// - Il metodo salvato si rilegge aprendo la scheda.
+// - Il metodo salvato si rilegge aprendo la scheda; se poi l'acconto sale (un versamento nuovo) la scelta torna vuota,
+//   perché il nuovo versamento può essere fatto in un altro modo. Scelto di nuovo, resta.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
   const PRICE_LIST = [{ category: "TESSERA", name: "TESSERA ORDINARIA - REALE MUTUA NEVE", price: 40, min_role: "utente" }];
@@ -68,6 +69,11 @@
     resetForm();
     await loadMember("B1"); await wait(300);
     test("riletto", choice?.value === "bonifico", `«${choice?.value}»`);
+    deposit(60);
+    test("nuovoVersamentoSvuota", choice?.value === "", `«${choice?.value}»`);
+    if (choice) { choice.value = "contanti"; choice.dispatchEvent(new Event("change")); }
+    deposit(70);
+    test("sceltaResta", choice?.value === "contanti", `«${choice?.value}»`);
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 120)})`; } }, 500));
 }

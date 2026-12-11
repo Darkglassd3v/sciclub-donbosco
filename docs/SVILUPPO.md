@@ -250,11 +250,13 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
   due versamenti fatti in modi diversi resta l'ultimo (lo storico degli importi non lo registra).
   - Registra soci: «Pagato con» (`f_metodo_pagamento`, in `TEXT_FIELDS`) accanto all'acconto; `save()` non salva un
     acconto più alto di quello salvato (`openedMember.paid`, 0 per un socio nuovo) senza metodo; la domanda lo riporta.
+    Quando l'acconto supera quello salvato, `forgetSavedMethod()` svuota il metodo salvato (il nuovo versamento può
+    essere fatto in un altro modo), ma non una scelta fatta a mano su quella scheda (`methodChosenFor`).
   - Pagamenti: `ask()` (`shared.js`) ha l'opzione `scelta`, una scelta obbligatoria fra pulsanti tondi che arriva ad
     `alSi`; «Incassa» la usa con `PAYMENT_METHODS` e `settle_household(head_id, expected, method)` salva il metodo sui
     soci con saldo sopra zero, non su chi aveva solo un credito; `method` NULL lascia il metodo com'è (pagina aperta
-    prima del rilascio), un valore diverso dai tre è rifiutato. «con Satispay» sotto «Già versato» (visibile anche
-    sul telefono) e colonna «Pagato con» in fondo all'Excel. `MEMBER_COLUMNS` legge `payment_method`.
+    prima del rilascio), un valore diverso dai tre è rifiutato. «con Satispay», «con bonifico» o «in contanti» (`PAID_WITH`) sotto «Già
+    versato», visibile anche sul telefono, e colonna «Pagato con» in fondo all'Excel. `MEMBER_COLUMNS` legge `payment_method`.
   - Prove: `test_ruoli.sh` (vincolo e incasso), `metodo-pagamento.js`, `pagamenti-metodo.js` (1280 e 500 px),
     `pagamenti-excel.js`, `test-reale/pagamenti-metodo.js` con
     `MIGRAZIONE=supabase/migration/metodo-pagamento-2026-12-11.sql`.

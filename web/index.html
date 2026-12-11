@@ -375,11 +375,11 @@
     <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6h20v12H2V6Zm10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 9v6h2V9H5Zm12 0v6h2V9h-2Z"/></svg>Pagamento <span class="cosa">Acconto, totale, chi paga</span></h2>
     <div class="corpo">
     <div class="columns mt-1">
+      <div class="column is-4"><label class="label" for="f_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
       <div class="column is-4"><label class="label" for="f_metodo_pagamento">Pagato con</label>
         <div class="select"><select id="f_metodo_pagamento" aria-describedby="aiutoMetodo"><option value="">Scegliere</option>
           <option value="contanti">Contanti</option><option value="bonifico">Bonifico</option><option value="satispay">Satispay</option></select></div>
         <p class="help" id="aiutoMetodo">Da scegliere a ogni nuovo versamento.</p></div>
-      <div class="column is-4"><label class="label" for="f_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
       <!-- Uno sconto fatto a mano: senza la spunta il totale si ricalcola dal
            listino a ogni salvataggio, e lo sconto si perdeva. -->
       <div class="column is-4">
@@ -542,6 +542,9 @@
   // Il socio caricato nel modulo (null = socio nuovo): lo dice la testata in
   // cima e il pulsante Salva.
   let openedMember = null;
+  // La scheda aperta per cui il metodo di pagamento è stato scelto a mano (dalla 3.34.0): vale finché resta la stessa
+  // (caricare, salvare o svuotare cambia openedMember), e un versamento nuovo non cancella una scelta fatta.
+  let methodChosenFor;
   // L'id del socio nuovo lo decide la pagina (newMemberId, al primo Salva): se l'inserimento arriva al
   // database ma la risposta si perde, il Salva successivo ritrova proprio quel socio e non un omonimo.
   let newMemberId = null;
@@ -622,7 +625,8 @@
         // Anche «blur»: la città riscritta uguale non dà «change», e la provincia vuota o sbagliata restava (19/11/2026).
         for (const type of ["change", "blur"]) el(input).addEventListener(type, () => fillFromPlace(input, province, cap, date(), kind));
       }
-      el("f_acconto").addEventListener("input", recompute);
+      el("f_acconto").addEventListener("input", () => { forgetSavedMethod(); recompute(); });
+      el("f_metodo_pagamento").addEventListener("change", () => { methodChosenFor = openedMember; });
       el("f_totale_a_mano").addEventListener("change", () => { updateManualTotal({ daListino: true }); recompute(); });
       el("f_senza_assicurazione").addEventListener("change", recompute);
       el("f_totale_manuale").addEventListener("input", recompute);
@@ -869,7 +873,18 @@
     pass.pagato = paidAmount;
     const deposit = num(el("f_acconto").value) + (paidAmount ? 1 : -1) * num(pass.price);
     el("f_acconto").value = Math.round(deposit * 100) / 100;
+    forgetSavedMethod();
     recompute();
+  }
+
+  /**
+   * Un versamento nuovo (acconto più alto di quello salvato) può essere fatto in un altro modo: il metodo salvato
+   * non vale per lui e la scelta torna vuota, così Salva lo chiede (dalla 3.34.0). Una scelta fatta a mano resta.
+   */
+  function forgetSavedMethod() {
+    const method = el("f_metodo_pagamento");
+    if (openedMember?.payment_method && method.value === openedMember.payment_method && methodChosenFor !== openedMember
+      && num(el("f_acconto").value) > num(openedMember.paid)) method.value = "";
   }
 
   async function loadPasses(memberId) {

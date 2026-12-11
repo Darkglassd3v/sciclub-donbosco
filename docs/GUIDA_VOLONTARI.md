@@ -214,7 +214,7 @@ avvisa subito chi segue il sito.
 
 Pagina **Pagamenti**: cerca la famiglia (per cognome, nome o numero di tessera di uno di loro), controlla la cifra, premi
 **Incassa**, scegli in **Pagato con** come ha pagato (**Contanti**, **Bonifico** o **Satispay**) e conferma: senza
-la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay» (o contanti, bonifico); i pagamenti
+la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay», «con bonifico» o «in contanti»; i pagamenti
 registrati prima dell'11/12/2026 restano senza. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
 

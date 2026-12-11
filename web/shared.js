@@ -1062,7 +1062,7 @@ function ask(dove, question, si, alSi, { pericolo: danger = true, dettagli: deta
     ${choice ? `<fieldset class="scelta-domanda"><legend>${esc(choice.etichetta)}</legend>
       <div class="opzioni">${choice.opzioni.map(([value, label]) => `<label><input type="radio" name="sceltaDomanda"
         value="${esc(value)}"><span>${esc(label)}</span></label>`).join("")}</div>
-      <p class="manca" data-manca hidden>${esc(choice.manca)}</p></fieldset>` : ""}
+      <p class="manca" data-manca role="alert" hidden>${esc(choice.manca)}</p></fieldset>` : ""}
     <div class="buttons">
       <button type="button" class="button is-medium" data-no>Annulla</button>
       <button type="button" class="button is-medium ${danger ? "is-danger" : "is-link"}" data-si>${esc(si)}</button>

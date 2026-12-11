@@ -2,7 +2,8 @@
 // - «Incassa» apre la domanda con la scelta «Pagato con» (Contanti, Bonifico, Satispay), nessuna già scelta.
 // - «Conferma incasso» senza scelta non incassa: la domanda resta aperta e dice di scegliere.
 // - Con Satispay scelto, settle_household riceve method «satispay» insieme alla cifra confermata.
-// - Nella tabella, sotto «Già versato», «con Satispay» per chi ha il metodo; niente per i pagamenti di prima.
+// - Nella tabella, sotto «Già versato», come ha pagato in italiano corrente («con Satispay», «in contanti»); niente
+//   per i pagamenti di prima.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
@@ -13,7 +14,7 @@
     if (t === "rpc:settle_household") { settled.push(r.parametri); return [{ members_settled: 2, amount: 120 }]; }
     if (t === "households") return [{ head_id: "M", last_name: "ROSSI", first_name: "MARIO", enrolled_at: "2026-10-01",
       household_balance: 120, household_total: 300, household_paid: 180, dependents_count: 1 }];
-    if (t === "members" && r.filtri.some((f) => f[0] === "in" && f[1] === "payer_id")) return [member("L", "ROSSI", "LUCA", "M", 100, 80, null)];
+    if (t === "members" && r.filtri.some((f) => f[0] === "in" && f[1] === "payer_id")) return [member("L", "ROSSI", "LUCA", "M", 100, 80, null), member("A", "ROSSI", "ANNA", "M", 50, 50, "contanti")];
     if (t === "members") return [member("M", "ROSSI", "MARIO", null, 200, 100, "satispay")];
     return [];
   };
@@ -26,7 +27,8 @@
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     await wait(500);
     const paidCell = (id) => text(document.querySelector(`tr[data-socio="${id}"] td[data-etichetta="Già versato"]`));
-    test("tabella", /con Satispay/.test(paidCell("M")) && !/con /.test(paidCell("L")), `M «${paidCell("M")}», L «${paidCell("L")}»`);
+    test("tabella", /con Satispay/.test(paidCell("M")) && /in contanti/.test(paidCell("A")) && !/con |in /.test(paidCell("L")),
+      `M «${paidCell("M")}», A «${paidCell("A")}», L «${paidCell("L")}»`);
 
     document.querySelector('button[data-chiedi="M"]')?.click();
     await wait(400);
@@ -38,6 +40,8 @@
     await wait(300);
     test("senzaScelta", Boolean(question()) && settled.length === 0 && /Scegliere come ha pagato/.test(text(question())),
       question() ? `incassi ${settled.length}` : "la domanda si è chiusa");
+    const missing = question()?.querySelector("[data-manca]");
+    test("annunciato", missing?.getAttribute("role") === "alert" && !missing.hidden, `role «${missing?.getAttribute("role")}»`);
 
     radios.find((x) => x.value === "satispay")?.click();
     question()?.querySelector("[data-si]")?.click();
