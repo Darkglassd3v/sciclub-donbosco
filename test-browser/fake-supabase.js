@@ -35,6 +35,8 @@ for (const nome of ["eq", "neq", "or", "ilike", "like", "not", "in", "is", "gte"
 }
 Request.prototype.select = function (columns) { if (columns) this.colonne = columns; return this; };
 Request.prototype.single = function () { this.singola = true; return this; };
+// maybeSingle(): come single(), senza riga dà null (Pagamenti legge così il saldo del nucleo prima di incassare).
+Request.prototype.maybeSingle = Request.prototype.single;
 // Come supabase-js: la richiesta parte quando la si aspetta (await o then).
 Request.prototype.then = function (ok, ko) {
   return new Promise((fine) => setTimeout(() => {
