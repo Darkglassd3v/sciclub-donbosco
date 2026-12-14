@@ -79,15 +79,16 @@ jobs:
             fi
           done
 
-      - name: Controlla la ricerca soci
-        run: node ricerca/test-ricerca.js
-
-      # Grafiche dei post, codice fiscale e stampe: un test che fallisce ferma
-      # il deploy prima che la pagina rotta arrivi in produzione.
-      - name: Controlla le pagine web
-        run: for f in web/test-*.js; do node "$f" || exit 1; done
-      - name: Prove della logica del bot Telegram
-        run: node supabase/functions/bot-telegram/test-logica.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Controlla gestionale, ricerca e bot con coverage
+        run: >-
+          node --experimental-test-coverage --test-coverage-exclude='**/test-*'
+          --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80
+          --test web/test-*.js ricerca/test-ricerca.js supabase/functions/bot-telegram/test-logica.mjs
+      - name: Verifica ruoli, RLS e trigger su PostgreSQL temporaneo
+        run: bash supabase/test_ruoli.sh
 
       # Le pagine vere in Chrome (già sul runner), con un client Supabase finto
       # che fa arrivare le risposte in ordine sparso: schede e ricerche che si
@@ -95,9 +96,8 @@ jobs:
       - name: Controlla le pagine nel browser
         run: bash test-browser/esegui.sh
 
-      # La versione mostrata nella pagina Amministrazione: il branch pubblicato
-      # (2.5, 2.6-SNAPSHOT...), il commit e la sua data. Scritta qui, così non
-      # va mai aggiornata a mano; quella nel repository serve solo in locale.
+      # La pagina Amministrazione mostra il riferimento Git, il commit e la data.
+      # La versione nel repository serve solo in locale.
       - name: Scrivi la versione pubblicata (web/versione.json)
         run: |
           printf '{"versione": "%s", "commit": "%s", "data": "%s"}\n' \
