@@ -90,4 +90,9 @@ const botPage = fs.readFileSync(path.join(root, "web/bot.html"), "utf8");
 assert.ok(/<a href="bot\.html" aria-current="page">Bot Telegram<\/a>/.test(botPage), "bot.html: la voce segnata non è Bot Telegram");
 assert.ok(/requirePermission\("gestione"\)/.test(botPage), "bot.html: non chiede il permesso gestione");
 
+for (const pagina of ["index.html", "admin.html"]) {
+  const html = fs.readFileSync(path.join(__dirname, pagina), "utf8");
+  assert.ok(html.includes("MESSAGGIO_METODO_OBBLIGATORIO"), pagina + " deve usare il messaggio condiviso per il metodo obbligatorio");
+}
+
 console.log("test-pagine: tutto a posto");
