@@ -498,7 +498,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261211pos"></script>
+<script src="shared.js?v=20261214"></script>
 <script src="vendor/dayjs-1.11.23.js"></script>
 <script src="vendor/dayjs-utc-1.11.23.js"></script>
 <script src="vendor/belfiore-connector-3.0.0.js"></script>
@@ -1968,7 +1968,7 @@
     // Un versamento nuovo (acconto più alto di quello salvato) dice come è stato pagato; i pagamenti di prima
     // della 3.34.0 restano senza metodo finché l'acconto non cambia.
     if (num(el("f_acconto").value) > num(openedMember?.paid) && !el("f_metodo_pagamento").value) {
-      markError(el("f_metodo_pagamento"), "Scegliere come ha pagato: contanti, bonifico, POS o Satispay.");
+      markError(el("f_metodo_pagamento"), MESSAGGIO_METODO_OBBLIGATORIO);
       return;
     }
     // Senza questo controllo "La paga un familiare" senza nome si salvava

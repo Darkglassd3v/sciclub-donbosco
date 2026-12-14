@@ -4,14 +4,15 @@ Gestione iscrizioni, pagamenti e riepilogo stagionale dello Sci Club Don Bosco.
 
 Nel repository convivono due versioni: quella in uso e quella di prima.
 
-| | Versione 2.x (`web/` + `ricerca/` + `supabase/`) | Versione 1.x (`legacy/`) |
+| | Versione 3.x (`web/` + `ricerca/` + `supabase/`) | Versione 1.x (`legacy/`) |
 |---|---|---|
 | Database | Supabase (PostgreSQL) | Google Sheet |
 | Pagine | HTML statico su GitHub Pages | Web app Google Apps Script |
 | Stato | in uso (dalla stagione 2026/27) | solo riferimento |
 
-La 1.x resta in `legacy/` come riferimento. Ogni versione rilasciata ha un branch e un tag
-(`2.6`, ...); il lavoro in corso sta sul branch `X.Y-SNAPSHOT`.
+Lo sviluppo parte da `main` su `release/v<versione>`. Le correzioni urgenti partono
+dal tag interessato su `hotfix/v<nuova-versione>`. Dopo il merge della PR su `main`,
+il tag `v<versione>` avvia la pubblicazione su GitHub Pages.
 
 ## Struttura
 
@@ -143,11 +144,10 @@ quote, si aggiornano da Supabase.
 ## Sviluppo in locale
 
 ```bash
-cd web && python3 -m http.server 8000     # gestionale, su /login.html
-cd ricerca && python3 -m http.server 8001 # sito di ricerca
-node ricerca/test-ricerca.js              # controlla la logica della ricerca
-node web/test-social.js                   # controlla testi, prezzo facoltativo, contatti e UTM dei post
-node web/test-stampe.js                   # controlla i fogli delle Stampe
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web     # gestionale, su /login.html
+python3 -m http.server 8001 --bind 127.0.0.1 --directory ricerca # sito di ricerca
+# Suite Node 24 con le stesse soglie della CI, dalla radice del repository
+node --experimental-test-coverage --test-coverage-exclude='**/test-*' --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test web/test-*.js ricerca/test-ricerca.js supabase/functions/bot-telegram/test-logica.mjs
 bash test-browser/esegui.sh               # le pagine vere in Chrome, con un Supabase finto
 ./supabase/test_ruoli.sh                  # controlla ruoli, RLS e trigger (serve docker)
 ```

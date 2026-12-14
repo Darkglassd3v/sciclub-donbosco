@@ -6,7 +6,7 @@
 //   node web/test-social.js
 
 const assert = require("assert");
-const { dataLunga: longDate, dataCorta: shortDate, categoriaGita: tripCategory, categoria: categoryName, impostaColoriGita: setTripColors, impostaContatti: setContacts, contattiDi: contactsOf, modelloPost: postTemplate,
+const { fit, dataLunga: longDate, dataCorta: shortDate, categoriaGita: tripCategory, categoria: categoryName, impostaColoriGita: setTripColors, impostaContatti: setContacts, contattiDi: contactsOf, modelloPost: postTemplate,
         contrasto: contrast, schiarisci: lighten, indirizzoUtm: utmAddress, testoPost: postText, mancanti: missingItems, nomePost, SOCIAL,
         disegnaPost: drawPost, disegnaCalendario: drawCalendar, misurePost: postSizes, evidenzia: highlight, coloreNuovo: newColor, giornoMese: dayOfMonth, posFoto: photoPos, zoomFoto: zoomPhoto,
         formatiCampagna: campaignFormats, disegnaCopertina: drawCover, photo, parametriInserzione: adUrlParams, LIMITI_META: META_LIMITS,
@@ -833,6 +833,53 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   setBadgeColors({ days: {}, event: {} });
   // Anche nella seconda pagina del carosello.
   assert.ok(tag(drawCarousel(postTemplate(ev, "post"))[1]).includes(">€ 50<"), "carosello senza cartellino");
+}
+
+// Il titolo si restringe fino a entrare o segnala che supera lo spazio minimo.
+const titolo = {
+  style: { fontSize: "48px" },
+  get scrollWidth() { return parseFloat(this.style.fontSize) * 10; },
+  clientWidth: 440
+};
+const anteprima = { querySelectorAll: selettore => selettore === "[data-fit]" ? [titolo] : [] };
+
+assert.strictEqual(fit(anteprima), false);
+assert.strictEqual(titolo.style.fontSize, "44px");
+titolo.clientWidth = 390;
+assert.strictEqual(fit(anteprima), true);
+assert.strictEqual(titolo.style.fontSize, "40px");
+
+// Il contenuto può superare il riquadro di 6 px, senza scendere sotto la scala minima.
+const contenuto = {
+  dataset: { adatta: "0.9" },
+  style: { setProperty(nome, valore) { this[nome] = valore; } },
+  closest: () => ({ querySelectorAll: () => [] }),
+  get scrollHeight() { return 100 * (this.style["--s"] ?? 1); },
+  clientHeight: 90
+};
+const riquadro = { querySelectorAll: selettore => selettore === "[data-adatta]" ? [contenuto] : [] };
+assert.strictEqual(fit(riquadro), false);
+assert.strictEqual(contenuto.style["--s"], 0.96);
+contenuto.clientHeight = 80;
+assert.strictEqual(fit(riquadro), true);
+assert.strictEqual(contenuto.style["--s"], 0.9);
+
+// La meta può andare su due righe. La stella deve segnalare la terza anche al corpo minimo.
+const meta = {
+  dataset: { righe: "2", due: "52" },
+  style: { "--t": "56px", setProperty(nome, valore) { this[nome] = valore; } },
+  get offsetHeight() { return parseFloat(this.style["--t"]) > 50 ? 90 : 60; },
+  scrollWidth: 100, clientWidth: 100
+};
+const stella = { style: { fontSize: "24px" }, offsetHeight: 90, scrollWidth: 100, clientWidth: 100 };
+global.getComputedStyle = elemento => ({ lineHeight: "30px", getPropertyValue: nome => elemento.style[nome] });
+try {
+  assert.strictEqual(fit({ querySelectorAll: s => s === "[data-righe]" ? [meta] : [] }), false);
+  assert.strictEqual(meta.style["--t"], "50px");
+  assert.strictEqual(fit({ querySelectorAll: s => s === "[data-stella]" ? [stella] : [] }), true);
+  assert.strictEqual(stella.style.fontSize, "20px");
+} finally {
+  delete global.getComputedStyle;
 }
 
 console.log("social: tutti i controlli passati");

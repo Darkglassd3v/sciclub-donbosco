@@ -1110,6 +1110,7 @@ function dataTable(rows) {
 const num = (v) => parseFloat(v) || 0;
 
 /** Come ha pagato il socio (members.payment_method, dalla 3.34.0): valore del database e testo da mostrare. */
+const MESSAGGIO_METODO_OBBLIGATORIO = "Scegliere come ha pagato: contanti, bonifico, POS o Satispay.";
 const PAYMENT_METHODS = { contanti: "Contanti", bonifico: "Bonifico", pos: "POS", satispay: "Satispay" };
 
 /**

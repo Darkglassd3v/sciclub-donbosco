@@ -1,13 +1,10 @@
-# TODO — aggiornato il 2026-11-16
+# TODO
 
 > Le richieste nuove si scrivono qui in cima, in "Richieste nuove". Quando una cosa è fatta si
 > toglie subito: la storia resta nei commit (`git log`). Come si lavora: `docs/SVILUPPO.md`.
 
-## Stato del repository (16/11/2026)
+## Note operative
 
-- Su GitHub c'è solo il ramo `main` (pulizia del 16/11/2026: tolti `dev`, `2.9`, `2.9-SNAPSHOT`,
-  `3.0-SNAPSHOT`, i rami `release/` già rilasciati e quelli di documenti e grafica già uniti; tutto
-  era già dentro `main` e i rilasci restano nei tag).
 - Produzione: lo schema intero ci mette qualche minuto e tiene fermo il sito; di giorno solo le
   istruzioni nuove con `lock_timeout` (`docs/SVILUPPO.md`).
 - Backup: dump cifrato e `dati-AAAA-MM-GG.7z` per Excel, su GitHub, sul PC del club (timer
