@@ -1,0 +1,23 @@
+# Sci Club Don Bosco
+
+Leggere `PROJECT-CONTEXT.md`, `TODO.md` e `docs/SVILUPPO.md` prima di intervenire.
+Inserire le nuove richieste in cima alla sezione «Richieste nuove» di `TODO.md`.
+
+## Progetto
+
+- Il gestionale è in `web/`, la ricerca mobile in `ricerca/`, lo schema e il bot in `supabase/`.
+  Conservare `legacy/` come riferimento. Le pagine statiche non richiedono build.
+- Usare italiano per interfaccia, commenti e variabili JavaScript, inglese per il database.
+- Privilegiare la leggibilità per i volontari. Usare misure in rem, verificare A+ al massimo
+  e la vista mobile. Per le conferme usare `ask()` o `<dialog class="finestra">`.
+- Riutilizzare i moduli condivisi. Aggiornare le versioni degli URL degli script quando
+  una pagina dipende da codice nuovo. Mantenere `supabase/schema.sql` riapplicabile.
+- Usare dati fittizi nelle prove. Tenere credenziali, backup e dati personali fuori da Git.
+
+## Verifiche e rilascio
+
+- Seguire TDD con `ecc:tdd-workflow`. Confermare il motivo del RED prima della modifica.
+  Eseguire i controlli del [README](README.md#sviluppo-in-locale) e indicare i limiti della coverage.
+- Prima di commit o push usare `code-review`. Preservare le modifiche estranee.
+- Per lo sviluppo versionato usare `github-release` e seguire `docs/SVILUPPO.md`.
+  Rispettare il perimetro autorizzato per commit, push, PR, merge e pubblicazione.

@@ -5,10 +5,9 @@ in breve per una sessione nuova: `PROJECT-CONTEXT.md`; cosa c'è da fare: `TODO.
 
 ## Regole di lavoro
 
-- I commit locali si fanno senza chiedere, limitati ai percorsi toccati
-  (`git commit -- file...`), così non finisce in stage altro: un commit non pubblica niente.
-  Il push è autorizzato a lavoro finito, con le prove verdi e la code review fatta; prima si
-  controlla `git status`. Il sito si pubblica solo dai tag `v<versione>` (vedi sotto).
+- Rispettare le autorizzazioni dell’utente per commit, push, PR, merge e pubblicazione.
+  Prima di commit o push controllare `git status`, completare la review e limitare i commit
+  ai file interessati. Conservare separati i commit RED e GREEN quando autorizzati.
 - Messaggi di commit: Conventional Commits in italiano, con un corpo che spiega il perché
   (vedi `git log`).
 - Interfaccia, commenti e variabili JS in **italiano**; nomi del database in **inglese**. I
@@ -17,9 +16,7 @@ in breve per una sessione nuova: `PROJECT-CONTEXT.md`; cosa c'è da fare: `TODO.
   dal TODO: la storia resta nei commit.
 - Rami (dal 12/11/2026, regola valida per tutti i progetti): il ramo predefinito è `main`,
   uguale all'ultimo rilascio; ogni versione si sviluppa su `release/v<versione>` creato da
-  `main`; a lavoro unito il ramo si cancella (`gh pr merge --merge --delete-branch`). Dal 16/11/2026
-  su GitHub c'è solo `main`: i rami vecchi (`dev`, `X.Y-SNAPSHOT`, `release/` rilasciati) sono stati
-  cancellati, tutto era già dentro `main`.
+  `main`; a lavoro unito il ramo si cancella (`gh pr merge --merge --delete-branch`).
 - `gh` serve per seguire i deploy: `gh run list --workflow deploy-pages.yml --limit 3`.
 
 ## Rilasciare una versione (dalla 3.0.1)
@@ -415,10 +412,12 @@ concatenabile con tabelle in memoria, `rpc("my_access")` che restituisce ruolo e
 `auth.getSession()` con una sessione finta. `shared.js` resta quello vero. Si serve con
 `python3 -m http.server` e si guarda nel browser, anche a 400px e con A+ al massimo.
 
-Test senza browser: `node web/test-social.js`, `node web/test-stampe.js`,
-`node ricerca/test-ricerca.js`. Il deploy li lancia tutti
-prima di pubblicare (`web/test-*.js` e quello della ricerca): se uno fallisce il sito resta com'era.
-Nel sito pubblicato i file dei test non ci sono.
+Le suite Node 24 si avviano dalla radice con il comando nel [README](../README.md#sviluppo-in-locale).
+La CI richiede almeno l’80% aggregato per righe, rami e funzioni dei moduli caricati
+direttamente da Node (oggi `web/social-templates.js` e `supabase/functions/bot-telegram/logica.js`).
+La misura esclude i test e non comprende gli script inline o valutati come stringhe.
+La CI esegue anche `bash supabase/test_ruoli.sh` su PostgreSQL 16 temporaneo in Docker.
+Un errore blocca la pubblicazione.
 
 Prove nel browser: `bash test-browser/esegui.sh` apre le pagine vere in Chrome headless con un
 client Supabase finto (`test-browser/fake-supabase.js`) che risponde quando e come dice la prova:
