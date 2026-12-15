@@ -419,6 +419,10 @@ La misura esclude i test e non comprende gli script inline o valutati come strin
 La CI esegue anche `bash supabase/test_ruoli.sh` su PostgreSQL 16 temporaneo in Docker.
 Un errore blocca la pubblicazione.
 
+La prova `test-browser/codice-fiscale.js` verifica che in Registra soci tutti i 16 caratteri
+siano visibili su uno schermo da 320 px anche con A+ al massimo. Su mobile il pulsante
+«Calcola» è sotto il campo, che occupa tutta la larghezza disponibile.
+
 La prova `test-browser/famiglia.js` verifica anche la rimozione di un Jolly da 5 gite dal
 capofamiglia. Se la voce famiglia salvata manca dal listino caricato nel browser, la
 scheda rilegge il listino prima di calcolare il totale. Se la voce manca ancora,

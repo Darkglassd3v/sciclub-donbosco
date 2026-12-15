@@ -34,7 +34,30 @@
     el("f_luogo_nascita").value = place; el("f_provincia_nascita").value = province;
   };
 
-  window.addEventListener("load", () => setTimeout(async () => {
+  // L'iframe riproduce un viewport da 320 px anche con la finestra minima di Chrome headless.
+  async function mobileCodeFits(value) {
+    const frame = Object.assign(document.createElement("iframe"), { width: 320, height: 640, title: "Prova telefono" });
+    frame.style.position = "absolute";
+    frame.style.left = "-2000px";
+    const ready = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+    frame.src = location.href;
+    document.body.append(frame);
+    await ready;
+    const doc = frame.contentDocument;
+    doc.documentElement.dataset.testo = "2";
+    const field = doc.getElementById("f_codice_fiscale");
+    field.value = value;
+    const css = frame.contentWindow.getComputedStyle(field);
+    const canvas = doc.createElement("canvas").getContext("2d");
+    canvas.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const available = field.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const needed = canvas.measureText(field.value).width;
+    const stacked = doc.getElementById("btnCalcolaCF").getBoundingClientRect().top >= field.getBoundingClientRect().bottom;
+    frame.remove();
+    return { available, needed, stacked };
+  }
+
+  if (window.top === window) window.addEventListener("load", () => setTimeout(async () => {
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     if (typeof CodiceFiscaleUtils !== "object" || typeof BelfioreConnector !== "object") {
@@ -104,6 +127,9 @@
     await wait(300);
     test("daSolo", proposed()?.textContent.includes(right) && text().startsWith("Codice proposto:"), `avviso «${text()}»`);
 
+    const { available, needed, stacked } = await mobileCodeFits(right);
+    test("codiceIntero320", available >= needed, `spazio ${available}px, necessari ${Math.ceil(needed)}px`);
+    test("calcolaSotto320", stacked, "Calcola sottrae spazio al campo");
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
 }
