@@ -121,11 +121,25 @@
     .doppioni-elenco li > span { flex: 1 1 20rem; }
     .doppioni-elenco .stato { display: block; margin-top: 4px; font-weight: 700; }
 
-    @media screen and (max-width: 768px) {
+    /* La barra laterale riduce lo spazio del modulo anche su uno schermo desktop. */
+    #sez-anagrafica > .corpo { container-type: inline-size; }
+    #f_codice_fiscale { font-family: ui-monospace, monospace; }
+    @container (max-width: 50rem) {
+      #sez-anagrafica .columns.is-multiline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: 1rem;
+        margin: 0;
+      }
+      #sez-anagrafica .columns.is-multiline > .column { width: auto; min-width: 0; padding: 0; }
+      #sez-anagrafica .sesso { flex-wrap: wrap; }
       .field.has-addons.campo-cf { display: block; }
       .campo-cf .control:not(:last-child) { margin: 0 0 .5rem; }
       .campo-cf .control .input, .campo-cf .control .button { border-radius: var(--raggio); }
-      #f_codice_fiscale { width: 100%; padding-inline: .4rem; font-family: ui-monospace, monospace; }
+      #f_codice_fiscale { width: 100%; padding-inline: .4rem; }
+    }
+
+    @media screen and (max-width: 768px) {
       .container-main { padding-bottom: 100px; }
       .testata-scheda { padding-left: 20px; padding-right: 20px; }
       .testata-scheda .nome { font-size: 1.5rem; }
