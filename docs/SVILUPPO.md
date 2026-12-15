@@ -419,6 +419,12 @@ La misura esclude i test e non comprende gli script inline o valutati come strin
 La CI esegue anche `bash supabase/test_ruoli.sh` su PostgreSQL 16 temporaneo in Docker.
 Un errore blocca la pubblicazione.
 
+La prova `test-browser/famiglia.js` verifica anche la rimozione di un Jolly da 5 gite dal
+capofamiglia. Se la voce famiglia salvata manca dal listino caricato nel browser, la
+scheda rilegge il listino prima di calcolare il totale. Se la voce manca ancora,
+l’apertura si interrompe con un avviso, così una scelta già registrata non può
+essere sostituita implicitamente con «Nessuna».
+
 Prove nel browser: `bash test-browser/esegui.sh` apre le pagine vere in Chrome headless con un
 client Supabase finto (`test-browser/fake-supabase.js`) che risponde quando e come dice la prova:
 servono per quello che i test node non vedono, come le risposte che arrivano in ordine sparso.
