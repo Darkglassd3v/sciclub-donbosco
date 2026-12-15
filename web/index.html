@@ -122,6 +122,10 @@
     .doppioni-elenco .stato { display: block; margin-top: 4px; font-weight: 700; }
 
     @media screen and (max-width: 768px) {
+      .field.has-addons.campo-cf { display: block; }
+      .campo-cf .control:not(:last-child) { margin: 0 0 .5rem; }
+      .campo-cf .control .input, .campo-cf .control .button { border-radius: var(--raggio); }
+      #f_codice_fiscale { width: 100%; padding-inline: .4rem; font-family: ui-monospace, monospace; }
       .container-main { padding-bottom: 100px; }
       .testata-scheda { padding-left: 20px; padding-right: 20px; }
       .testata-scheda .nome { font-size: 1.5rem; }
@@ -137,6 +141,10 @@
       .total-box .val-label { font-size: .8rem; }
       .total-box .val-amount { font-size: 1.1rem; margin-top: 0; white-space: nowrap; }
       .total-box #btnSalva { min-height: 48px; padding: 4px 10px; font-size: 1rem; line-height: 1.2; }
+    }
+
+    @media screen and (max-width: 360px) {
+      #sez-anagrafica > .corpo { padding-inline: .5rem; }
     }
 
     /* Schermo basso (zoom al 150-200%, telefono in orizzontale): la barra
@@ -271,7 +279,7 @@
       <div class="column is-3"><label class="label" for="f_provincia_nascita">Provincia di nascita</label><input class="input" id="f_provincia_nascita" maxlength="2"></div>
       <div class="column is-5">
         <label class="label" for="f_codice_fiscale">Codice fiscale</label>
-        <div class="field has-addons mb-0">
+        <div class="field has-addons campo-cf mb-0">
           <div class="control is-expanded"><input class="input" id="f_codice_fiscale" maxlength="16" autocomplete="off"></div>
           <div class="control"><button type="button" class="button is-link" id="btnCalcolaCF">Calcola</button></div>
         </div>
