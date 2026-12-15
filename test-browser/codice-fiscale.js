@@ -34,9 +34,9 @@
     el("f_luogo_nascita").value = place; el("f_provincia_nascita").value = province;
   };
 
-  // L'iframe riproduce un viewport da 320 px anche con la finestra minima di Chrome headless.
-  async function mobileCodeFits(value) {
-    const frame = Object.assign(document.createElement("iframe"), { width: 320, height: 640, title: "Prova telefono" });
+  // L'iframe misura il modulo a larghezze diverse dalla finestra di Chrome headless.
+  async function measureAnagrafica(value, width) {
+    const frame = Object.assign(document.createElement("iframe"), { width, height: 640, title: "Prova anagrafica" });
     frame.style.position = "absolute";
     frame.style.left = "-2000px";
     const ready = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
@@ -53,8 +53,13 @@
     const available = field.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
     const needed = canvas.measureText(field.value).width;
     const stacked = doc.getElementById("btnCalcolaCF").getBoundingClientRect().top >= field.getBoundingClientRect().bottom;
+    const sesso = [...doc.querySelectorAll(".sesso .scelta")].map((e) => e.getBoundingClientRect());
+    const column = doc.querySelector(".sesso").getBoundingClientRect();
+    const indirizzo = doc.getElementById("f_indirizzo").getBoundingClientRect();
+    const noOverlap = sesso.every((r) => r.right <= column.right + 1
+      && (r.right <= indirizzo.left || r.left >= indirizzo.right || r.bottom <= indirizzo.top || r.top >= indirizzo.bottom));
     frame.remove();
-    return { available, needed, stacked };
+    return { available, needed, stacked, noOverlap };
   }
 
   if (window.top === window) window.addEventListener("load", () => setTimeout(async () => {
@@ -127,9 +132,15 @@
     await wait(300);
     test("daSolo", proposed()?.textContent.includes(right) && text().startsWith("Codice proposto:"), `avviso «${text()}»`);
 
-    const { available, needed, stacked } = await mobileCodeFits(right);
+    const { available, needed, stacked } = await measureAnagrafica(right, 320);
     test("codiceIntero320", available >= needed, `spazio ${available}px, necessari ${Math.ceil(needed)}px`);
     test("calcolaSotto320", stacked, "Calcola sottrae spazio al campo");
+    for (const width of [800, 1024, 1200, 1280, 1440]) {
+      const layout = await measureAnagrafica(right, width);
+      test(`codiceIntero${width}`, layout.available >= layout.needed,
+        `spazio ${layout.available}px, necessari ${Math.ceil(layout.needed)}px`);
+      test(`sessoIndirizzo${width}`, layout.noOverlap, "le opzioni Sesso si sovrappongono a Indirizzo");
+    }
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
 }
