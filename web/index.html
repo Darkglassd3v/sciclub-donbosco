@@ -1682,6 +1682,19 @@
       if (oldOne()) return;
       if (error) throw error;
 
+      // Se il listino è cambiato a pagina aperta, «Nessuna» perderebbe la famiglia
+      // al salvataggio, mentre il totale storico comprende ancora la quota.
+      const familyGroup = "f_agevolazioni_famiglia";
+      if (member.family_discount && !choiceByName(familyGroup, member.family_discount)) {
+        const prices = await loadPrices();
+        if (oldOne()) return;
+        PRICES.FAMIGLIA = prices.FAMIGLIA;
+        fillChoices(familyGroup, "FAMIGLIA");
+        if (!choiceByName(familyGroup, member.family_discount)) {
+          throw new Error("L’agevolazione famiglia registrata non è nel listino. Verificare il listino in Impostazioni.");
+        }
+      }
+
       el("f_id").value = member.id;
       // Aperta un'altra scheda, l'id del socio nuovo tentato prima non vale più.
       newMemberId = null;
@@ -1757,12 +1770,15 @@
     }
   }
 
+  function choiceByName(idSelect, name) {
+    const searched = name.trim().toLowerCase();
+    return [...el(idSelect).querySelectorAll("input")].find((r) => r.dataset.nome.trim().toLowerCase() === searched);
+  }
+
   function selectByName(idSelect, nome) {
-    const radios = [...el(idSelect).querySelectorAll("input")];
-    radios.forEach((r) => (r.checked = r.defaultChecked));
+    el(idSelect).querySelectorAll("input").forEach((r) => (r.checked = r.defaultChecked));
     if (!nome) return;
-    const searched = nome.toString().trim().toLowerCase();
-    const foundOne = radios.find((r) => r.dataset.nome.trim().toLowerCase() === searched);
+    const foundOne = choiceByName(idSelect, String(nome));
     if (foundOne) foundOne.checked = true;
   }
 

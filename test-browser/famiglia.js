@@ -28,15 +28,22 @@
     CAPO: [member("F1", "ROSSI", "ANNA", { payer_id: "CAPO" })],
     CAPO2: [member("F2", "VERDI", "ELIO", { payer_id: "CAPO2" }), member("F3", "VERDI", "IDA", { payer_id: "CAPO2" })],
   };
+  const FAMILY_FEE = { category: "FAMIGLIA", name: "3 PERSONE SENZA POLIZZA", price: 50, people: 3 };
+  const JOLLY = { pass_id: "JOLLY5", pass_type: "5 GITE JOLLY", day: "JOLLY", trips_total: 5, trips_used: 0, trips_left: 5, price: 100 };
+  let freshPrices = false;
+  let capoPasses = [JOLLY];
   const saved = [];
+  const removed = [];
   const messages = [];
 
   FAKE.risposta = (t, r) => {
     const writing = r.filtri.find((f) => f[0] === "insert" || f[0] === "update");
     if (t === "members" && writing) { saved.push(writing[1]); return [{ id: "NUOVO", updated_at: "2" }]; }
-    if (t === "prices") return PRICE_LIST;
+    if (t === "prices") return freshPrices ? [...PRICE_LIST, FAMILY_FEE] : PRICE_LIST;
+    if (t === "member_passes" && r.filtri.some((f) => f[0] === "delete")) removed.push(r.filtri.find((f) => f[0] === "in")?.[2]);
     if (t === "insurances") return [{ code: "BASE", name: "REALE MUTUA NEVE", price: 20 }, { code: "SPORT", name: "REALE TOTAL SPORT", price: 45 }];
     const eq = (field) => r.filtri.find((f) => f[0] === "eq" && f[1] === field)?.[2];
+    if (t === "pass_status" && eq("member_id") === "CAPO") return capoPasses;
     if (t === "members" && eq("payer_id")) return NUCLEI[eq("payer_id")] || [];
     if (t === "members" && eq("id")) return MEMBERS[eq("id")] ? [MEMBERS[eq("id")]] : [];
     return [];
@@ -121,6 +128,44 @@
     await save();
     test("nucleoPieno", requiredCard() && saved.length === before2 && messages.some((m) => m.includes("nucleo")),
       `tessera obbligatoria ${requiredCard()}, salvato ${saved.length > before2}, messaggi ${messages.join(" / ")}`);
+
+    // La scheda è stata aggiornata dopo il caricamento del listino nella pagina.
+    // Rimuovere il Jolly deve lasciare la tessera e i 50 euro già versati.
+    MEMBERS.CAPO.family_discount = FAMILY_FEE.name;
+    MEMBERS.CAPO.total = 150;
+    MEMBERS.CAPO.paid = 50;
+    MEMBERS.CAPO.payment_method = "contanti";
+    NUCLEI.CAPO.push(member("F4", "ROSSI", "IDA", { payer_id: "CAPO" }));
+    freshPrices = true;
+    await loadMember("CAPO");
+    test("tesseraListinoAggiornato", selectedName("f_agevolazioni_famiglia") === FAMILY_FEE.name
+      && individualTotal() === 150, `tessera ${selectedName("f_agevolazioni_famiglia")}, totale ${individualTotal()}`);
+    const remove = [...document.querySelectorAll("button")].find((b) => b.textContent === "Rimuovi");
+    remove?.click();
+    test("soloJolly", selectedName("f_agevolazioni_famiglia") === FAMILY_FEE.name && individualTotal() === 50
+      && el("v_saldo").textContent === fmt(0), `tessera ${selectedName("f_agevolazioni_famiglia")}, totale ${individualTotal()}`);
+    await save();
+    document.querySelector("#finestraDomanda [data-si]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    test("salvaSenzaJolly", last().family_discount === FAMILY_FEE.name && last().card_type === null
+      && last().total === 50 && last().paid === 50 && removed.at(-1)?.includes(JOLLY.pass_id),
+      `tessera ${last().family_discount}, totale ${last().total}, versato ${last().paid}, rimossi ${removed}`);
+
+    Object.assign(MEMBERS.CAPO, last());
+    capoPasses = [];
+    await loadMember("CAPO");
+    await save();
+    document.querySelector("#finestraDomanda [data-si]")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    test("riapriSenzaSovrapprezzo", last().family_discount === FAMILY_FEE.name && last().total === 50 && last().paid === 50,
+      `tessera ${last().family_discount}, totale ${last().total}, versato ${last().paid}`);
+
+    // Un riferimento assente anche dal listino aggiornato non può diventare «Nessuna».
+    MEMBERS.CAPO.family_discount = "AGEVOLAZIONE NON DISPONIBILE";
+    messages.length = 0;
+    await loadMember("CAPO");
+    test("listinoSenzaAgevolazione", !el("f_id").value && messages.some((m) => m.includes("non è nel listino")),
+      `scheda ${el("f_id").value}, messaggi ${messages.join(" / ")}`);
 
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
