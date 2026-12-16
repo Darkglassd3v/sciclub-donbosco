@@ -12,6 +12,10 @@ Una cartella per gita, con il nome `AAAA-MM-GG-luogo` così si ordinano per data
 |---|---|
 | [`2026-12-01-cervinia/`](2026-12-01-cervinia/) | Reel della gita del 1° dicembre 2026 a Cervinia, 24 s, pubblicabile |
 | [`2026-12-06-val-thorens/`](2026-12-06-val-thorens/) | Reel della gita del 6 dicembre 2026 a Val Thorens, 24,5 s, soprattutto foto |
+| [Cervinia, 15 dicembre 2026](2026-15-12-cervinia/reel-natale/) | Video finale di auguri e note di montaggio, 24 s |
+| [Reel dello Sci Club](reel-sciclub/) | Video finale di presentazione e note di montaggio, 29,3 s |
+
+Per gli ultimi due Reel, il video finale è incluso nel repository. I progetti HyperFrames e i materiali originali sono nell’archivio locale ignorato `grafica/gite/originali/`.
 
 Per una gita nuova: si crea la cartella, si mettono foto e video in `originali/` e si parte da una copia del progetto
 più simile (senza `originali/`, `assets/media/`, `renders/`, `.hyperframes/` e `.thumbnails/`).

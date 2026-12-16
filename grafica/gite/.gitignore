@@ -1,3 +1,9 @@
 # Foto e video originali delle gite: ritraggono i soci, quindi restano fuori dal repository pubblico.
 # Ogni gita li tiene nella sua cartella originali/, accanto al progetto del video che li usa.
 originali/
+
+# Materiali riutilizzati nei montaggi e cache locali di HyperFrames.
+/foto-varie/
+.hyperframes/
+.thumbnails/
+.transcode-cache/

@@ -40,6 +40,8 @@ supabase/migration_seed.sql
 screen/
 
 # Strumenti di sviluppo
+/.agents/
+/.codex/
 graphify-out/
 .claude/
 .claude-flow/
