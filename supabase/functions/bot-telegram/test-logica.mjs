@@ -47,9 +47,9 @@ r = (await rispondi({ chat: 42, testo: "/start" }, db)).testo;
 assert.match(r, /\/liberi/);
 assert.match(r, /\/telefono/);
 
-// /liberi: i primi 10 numeri liberi.
+// /liberi: solo i primi 3 numeri liberi, compresi i buchi prima dell'ultimo assegnato.
 r = (await rispondi({ chat: 42, testo: "/liberi" }, db)).testo;
-assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 10]);
+assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 3]);
 assert.match(r, /22, 25, 26/);
 
 // /telefono con un cognome: righe con tessera, nome e telefono; senza telefono quello di chi paga.
@@ -99,7 +99,7 @@ let p = await rispondi({ chat: 42, testo: "/start" }, db);
 assert.deepEqual(p.menu, ["Tessere libere", "Numero di telefono"], "a /start mancano i pulsanti");
 p = await rispondi({ chat: 42, testo: "Tessere libere" }, db);
 assert.match(p.testo, /22, 25, 26/);
-assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 10]);
+assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 3]);
 assert.ok(p.menu, "dopo una risposta i pulsanti spariscono");
 p = await rispondi({ chat: 42, testo: "Numero di telefono" }, db);
 assert.match(p.testo, /cognome/i);

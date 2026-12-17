@@ -4,8 +4,8 @@ Dalla 3.15 (26/11/2026) i volontari abilitati chiedono a un bot Telegram. Dalla 
 chat ci sono sempre due pulsanti, **Tessere libere** e **Numero di telefono** (che chiede poi cognome e nome); i comandi
 restano:
 
-- `/liberi`: i primi 10 numeri di tessera liberi, contati dal numero delle Impostazioni (`card_gaps_from`) in su,
-  come nella pagina Soci;
+- `/liberi`: i primi 3 numeri di tessera liberi, compresi i buchi nella numerazione, contati dal numero delle
+  Impostazioni (`card_gaps_from`) in su, come nella pagina Soci;
 - `/telefono COGNOME NOME` (o solo il cognome, o scritto senza comando): fino a 5 soci con tessera e telefono; chi
   non ha un telefono suo ha quello di chi paga per lui. Prima gli iscritti di quest'anno. I telefoni sono scritti in formato internazionale
   (`+39…`, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare. Dalla 3.30.0 sotto ogni
