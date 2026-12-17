@@ -1,7 +1,7 @@
 // Logica del bot Telegram dello Sci Club (dalla 3.15, 26/11/2026), separata da index.ts perché si possa provare
 // con node (test-logica.mjs) senza Telegram né database: `db` fa le letture, qui si decide cosa rispondere.
 //   /start, /aiuto   i comandi
-//   /liberi          i primi 10 numeri di tessera liberi
+//   /liberi          i primi 3 numeri di tessera liberi
 //   /telefono NOME   il telefono di un socio (cognome, o cognome e nome); scrivere solo il nome vale lo stesso
 //   /telefono NUMERO di chi è un numero di telefono (dalla 3.30.0); scrivere solo il numero vale lo stesso
 // Una chat non abilitata riceve il pulsante «Condividi il mio numero» (dal 26/11/2026): se il numero condiviso è
@@ -119,7 +119,7 @@ async function testoAbilitata(scritto, db) {
   const cmd = comando.toLowerCase().replace(/@.*$/, "");   // «/liberi@NomeBot» nei gruppi
   if (cmd === "/start" || cmd === "/aiuto" || cmd === "/help" || !scritto) return AIUTO;
   if (cmd === "/liberi") {
-    const numeri = await db.liberi(10);
+    const numeri = await db.liberi(3);
     return numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.";
   }
   if (cmd.startsWith("/") && cmd !== "/telefono") return `Comando sconosciuto.\n${AIUTO}`;
