@@ -357,6 +357,7 @@ function fit(root = document) {
     if (full()) overflows = true;
   });
   root.querySelectorAll("[data-quota]").forEach((tag) => { if (!placePriceTag(tag)) overflows = true; });
+  root.querySelectorAll("[data-avviso-meteo]").forEach((tag) => { if (!placePriceTag(tag)) overflows = true; });
   return overflows;
 }
 
@@ -658,18 +659,25 @@ const BLU = "#084C8D", YELLOW = "#FCCF02";
     /* Il calendario: una riga per gita, il giorno nel colore della gita, il corso contornato. */
     .sk .righe { margin-top: ${q(24)}; display: flex; flex-direction: column; gap: ${q(8)}; }
     .sk .righe > div { display: flex; align-items: center; gap: 22px; }
-    .sk .righe .giorno { flex: none; width: ${q(196)}; text-align: center; border-radius: 12px; font-size: ${q(42)}; font-weight: 800; line-height: 1.3; }
+    .sk .righe .giorno { flex: none; width: ${q(240)}; white-space: nowrap; text-align: center; border-radius: 12px; font-size: ${q(42)}; font-weight: 800; line-height: 1.3; }
     .sk .righe .meta { font-size: ${q(48)}; font-weight: 700; letter-spacing: -.01em; min-width: 0; }
     /* Il calendario: tessera del mese più bassa e angolo più piccolo, così il testo parte più su;
-     * il titolo senza la seconda riga riservata; le gite una per riga, la meta su una riga sola. */
+     * il titolo senza la seconda riga riservata; le gite una per riga, le mete lunghe vanno a capo senza tagli. */
     .cv.sk:has(.tessera.mese) { --angolo: 500px; }
     .cv.sk.story:has(.tessera.mese) { --angolo: 760px; }
     .sk .tessera.mese { height: calc(var(--su) + 420px); }
     .sk .tessera.mese b { font-size: 170px; }
     .sk .tessera.mese ~ .col .tit { min-height: 0; max-width: none; margin-top: 0; }
     .sk .tessera.mese ~ .col .righe { gap: ${q(6)}; }
-    .sk .tessera.mese ~ .col .righe .meta { white-space: nowrap; }
-    .sk .righe .corso { font-size: ${q(36)}; font-weight: 700; line-height: 1; color: #FCCF02; border: 3px solid #FCCF02; border-radius: 999px; padding: 6px 16px; }
+    .sk .tessera.mese ~ .col .righe .meta { white-space: normal; overflow-wrap: anywhere; }
+    .sk .righe .corso { flex: none; font-size: ${q(36)}; font-weight: 700; line-height: 1; color: #FCCF02; border: 3px solid #FCCF02; border-radius: 999px; padding: 6px 16px; }
+
+    /* L'avviso usa lo stesso posizionamento anticollisione della quota, fuori dal flusso delle date. */
+    .cv.sk .avviso-meteo { position: absolute; right: 48px; top: 740px; width: 310px; padding: 22px 18px;
+      box-sizing: border-box; background: #B3261E; color: #fff; border-radius: 28px; text-align: center;
+      font-family: "Barlow Condensed", Barlow, sans-serif; font-size: 38px; font-weight: 800; line-height: 1.08;
+      text-transform: uppercase; text-shadow: none; transform: rotate(-10deg) scale(var(--scala, 1)); transform-origin: top right; }
+    .cv.sk.story .avviso-meteo { top: 1030px; }
 
     /* Carosello: la linguetta «Scorri», uguale in copertina e nel post, con l'angolo tagliato come la tessera. */
     .cv .scorri { position: absolute; right: 0; bottom: 40px; width: 250px; padding: 16px 24px 18px 36px; background: #B3261E; color: #fff; text-shadow: none;
@@ -795,9 +803,9 @@ function priceTag(s, story) {
 }
 
 /** Le gite del mese, una riga ciascuna: il giorno nel colore della gita, la meta, il corso (`corso`, l'HTML). */
-function monthRows(rows, short, courseItem) {
+function monthRows(rows, courseItem) {
   return rows.map(([k, d, dest, c]) => {
-    const C = categoryName(k), dayKey = `${C.day} ${short ? Number(String(d).slice(0, 2)) : d}`.trim();
+    const C = categoryName(k), dayKey = `${C.day} ${String(d).replace(/^0/, "")}`.trim();
     return `<div><span class="giorno" style="background:${C.c};color:${captionOn(C.c)}">${escS(dayKey)}</span>
       <span class="meta">${escS(oneRow(dest))}</span>${c ? courseItem : ""}</div>`;
   }).join("");
@@ -927,8 +935,9 @@ function monthK(titleText, rows, month, story = false) {
   // Niente gancio: la tessera dice già mese e numero di gite, e con 13 gite serve tutto lo spazio.
   const text = `<div class="testo" data-adatta=".6">
     <div class="tit"><div data-righe="2" style="--t:${story ? 120 : 104}px">${escS(titleText)}</div></div>
-    <div class="righe">${monthRows(rows, true, '<span class="corso">corso</span>')}</div></div>`;
-  return bgK({ giallo: false, story, foto: null, fine: story ? 690 : 420 }, card, text, enrolments());
+    <div class="righe">${monthRows(rows, '<span class="corso">corso</span>')}</div></div>`;
+  return bgK({ giallo: false, story, foto: null, fine: story ? 690 : 420 }, card, text, enrolments(),
+    '<div class="avviso-meteo" data-avviso-meteo>Gite soggette<br>alle condizioni<br>meteo e di<br>innevamento</div>');
 }
 
 // --- Carosello --------------------------------------------------------------------

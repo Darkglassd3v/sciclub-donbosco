@@ -48,22 +48,23 @@ export function chiaveTelefono(testo) {
 
 /**
  * Il telefono su una riga sua con la cornetta, da toccare per chiamare, e sotto il link che apre la chat WhatsApp
- * (richieste del 9 e del 10/12/2026): «WHATSAPP» in maiuscolo fra due tondi verdi, perché si capisca che va toccato.
+ * La chiamata e la chat hanno simboli distinti: il verde resta riservato allo stato di iscrizione.
  * wa.me vuole il prefisso internazionale senza + né 00. Un numero inutilizzabile resta com'è, senza link.
  */
 function telefonoConWhatsApp(telefono) {
   const numero = telefonoDaChiamare(telefono);
-  const whatsapp = /^\+\d{8,15}$/.test(numero) ? `\n<a href="https://wa.me/${numero.slice(1)}">🟢 WHATSAPP 🟢</a>` : "";
-  return `\n📞 <b>${esc(numero)}</b>${whatsapp}`;
+  const whatsapp = /^\+\d{8,15}$/.test(numero) ? `\n<a href="https://wa.me/${numero.slice(1)}">💬 › APRI CHAT WHATSAPP</a>` : "";
+  return `\n📞 › <b>${esc(numero)}</b>${whatsapp}`;
 }
 
 function rigaSocio(s) {
   const nome = `${esc(s.last_name)} ${esc(s.first_name)}`.trim();
-  const tessera = s.card_number ? `${esc(s.card_number)} · ` : "";
-  const iscritto = s.enrolled ? "" : " (non iscritto quest'anno)";
-  if (s.phone) return `${tessera}${nome}${iscritto}${telefonoConWhatsApp(s.phone)}`;
-  if (s.payer_phone) return `${tessera}${nome}${iscritto}\nnessun telefono, paga ${esc(s.payer_name)}:${telefonoConWhatsApp(s.payer_phone)}`;
-  return `${tessera}${nome}${iscritto} · nessun telefono`;
+  const intestazione = s.enrolled
+    ? `🟢 <b>${nome}</b>` + (s.card_number ? `\n🎫 Tessera <b>${esc(s.card_number)}</b>` : "")
+    : `🔴 <b>${nome}</b>\nNon iscritto quest'anno`;
+  if (s.phone) return `${intestazione}${telefonoConWhatsApp(s.phone)}`;
+  if (s.payer_phone) return `${intestazione}\nnessun telefono, paga ${esc(s.payer_name)}:${telefonoConWhatsApp(s.payer_phone)}`;
+  return `${intestazione}\nnessun telefono`;
 }
 
 /**
