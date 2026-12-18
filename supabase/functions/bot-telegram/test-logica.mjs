@@ -55,9 +55,13 @@ assert.match(r, /22, 25, 26/);
 // /telefono con un cognome: righe con tessera, nome e telefono; senza telefono quello di chi paga.
 r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
 assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "rossi"]);
-assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>/);
-assert.match(r, /ROSSI LUCA \(non iscritto quest'anno\)\nnessun telefono, paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>/);
-assert.match(r, /non iscritto quest'anno/);
+assert.match(r, /🟢 <b>ROSSI MARIO<\/b>\n🎫 Tessera <b>21<\/b>\n📞 › <b>\+393331111111<\/b>/);
+assert.match(r, /🔴 <b>ROSSI LUCA<\/b>\nNon iscritto quest'anno\nnessun telefono, paga ROSSI MARIO:\n📞 › <b>\+393331111111<\/b>/);
+assert.doesNotMatch(r, /🔴[^\n]*🎫/);
+const precedente = { ...db, cerca: async () => [{ card_number: "9", last_name: "VERDI", first_name: "ANNA", enrolled: false }] };
+r = (await rispondi({ chat: 42, testo: "/telefono verdi" }, precedente)).testo;
+assert.match(r, /🔴 <b>VERDI ANNA<\/b>\nNon iscritto quest'anno\nnessun telefono/);
+assert.doesNotMatch(r, /🎫|Tessera <b>9/);
 
 // Nome scritto senza comando: vale come /telefono. Nessun risultato e testo troppo corto.
 r = (await rispondi({ chat: 42, testo: "nessuno" }, db)).testo;
@@ -168,7 +172,7 @@ db.abilitaDaTelefono = abilitaPrima;
 chiamate.length = 0;
 p = await rispondi({ chat: 42, testo: "+39 333 111 1111" }, db);
 assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "+39 333 111 1111"]);
-assert.match(p.testo, /^Il numero <b>\+393331111111<\/b> è di:\n21 · ROSSI MARIO/);
+assert.match(p.testo, /^Il numero <b>\+393331111111<\/b> è di:\n🟢 <b>ROSSI MARIO<\/b>\n🎫 Tessera <b>21<\/b>/);
 assert.equal(p.cancella, true, "la risposta col numero e i nomi non si cancella");
 assert.ok(p.menu, "dopo la ricerca per numero i pulsanti spariscono");
 r = (await rispondi({ chat: 42, testo: "/telefono 0039 333.111.1111" }, db)).testo;
@@ -185,19 +189,18 @@ assert.match(r, /di chi è/, "l'aiuto non dice che si può scrivere un numero");
 assert.match((await rispondi({ chat: 42, testo: "Numero di telefono" }, db)).testo, /numero/, "la domanda dopo il pulsante non dice del numero");
 
 // Link WhatsApp (richiesta del 9/12/2026): sotto ogni telefono, wa.me col prefisso internazionale senza + né 00.
-// Dal 10/12/2026 più chiaro: il telefono su una riga sua con la cornetta (si tocca per chiamare), sotto «WHATSAPP» in
-// maiuscolo fra due tondi verdi, tutto link; una riga vuota fra un socio e l'altro.
+// La chiamata e la chat hanno simboli diversi; il verde indica solo chi è iscritto quest'anno.
 r = (await rispondi({ chat: 42, testo: "/telefono rossi" }, db)).testo;
-assert.match(r, /21 · ROSSI MARIO\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
-assert.match(r, /paga ROSSI MARIO:\n📞 <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">🟢 WHATSAPP 🟢<\/a>/);
-assert.match(r, /🟢<\/a>\n\n\S/, "manca la riga vuota fra un socio e l'altro");
+assert.match(r, /🟢 <b>ROSSI MARIO<\/b>\n🎫 Tessera <b>21<\/b>\n📞 › <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">💬 › APRI CHAT WHATSAPP<\/a>/);
+assert.match(r, /paga ROSSI MARIO:\n📞 › <b>\+393331111111<\/b>\n<a href="https:\/\/wa\.me\/393331111111">💬 › APRI CHAT WHATSAPP<\/a>/);
+assert.match(r, /WHATSAPP<\/a>\n\n\S/, "manca la riga vuota fra un socio e l'altro");
 // Con 5 soci l'avviso finale sta staccato dall'ultimo «WHATSAPP» (review del 10/12/2026).
 const cinque = { ...db, cerca: async () => Array.from({ length: 5 }, (_, i) => ({ card_number: String(i + 1), last_name: "ROSSI",
   first_name: `N${i}`, phone: "3331111111", enrolled: true })) };
-assert.match((await rispondi({ chat: 42, testo: "rossi" }, cinque)).testo, /🟢<\/a>\n\n\(solo i primi 5/);
-assert.match((await rispondi({ chat: 42, testo: "3331111111" }, cinque)).testo, /🟢<\/a>\n\n\(solo i primi 5/);
+assert.match((await rispondi({ chat: 42, testo: "rossi" }, cinque)).testo, /WHATSAPP<\/a>\n\n\(solo i primi 5/);
+assert.match((await rispondi({ chat: 42, testo: "3331111111" }, cinque)).testo, /WHATSAPP<\/a>\n\n\(solo i primi 5/);
 const estero = { ...db, cerca: async () => [{ card_number: "5", last_name: "BIANCHI", first_name: "ANNA", phone: "0041 79 123 45 67", enrolled: true }] };
-assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">🟢 WHATSAPP 🟢<\/a>/);
+assert.match((await rispondi({ chat: 42, testo: "bianchi" }, estero)).testo, /<a href="https:\/\/wa\.me\/41791234567">💬 › APRI CHAT WHATSAPP<\/a>/);
 // Un numero inutilizzabile non ha il link: aprirebbe WhatsApp a vuoto.
 assert.ok(!(await rispondi({ chat: 42, testo: "/telefono xx" }, sporco)).testo.includes("wa.me"), "link WhatsApp per un numero di una cifra");
 

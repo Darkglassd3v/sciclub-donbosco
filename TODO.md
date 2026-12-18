@@ -14,6 +14,8 @@
 
 ## Richieste nuove
 
+- [ ] Calendari social: date con mese e avviso meteo rosso con testo bianco, senza sovrapposizioni (18/12/2026).
+
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
 - [ ] **Bot Telegram: volontari da attivare** (pubblicato il 26/11/2026, @sciclubdonboscoasti_bot, `docs/TELEGRAM.md`).
