@@ -14,6 +14,14 @@ Inserire le nuove richieste in cima alla sezione «Richieste nuove» di `TODO.md
   una pagina dipende da codice nuovo. Mantenere `supabase/schema.sql` riapplicabile.
 - Usare dati fittizi nelle prove. Tenere credenziali, backup e dati personali fuori da Git.
 
+## Autorizzazioni degli strumenti
+
+- Prima di proporre una regola di autorizzazione, verificarne la riutilizzabilità per operazioni
+  simili future e limitarla alla capacità necessaria. Evitare regole legate a file temporanei,
+  percorsi variabili, redirezioni o singoli comandi completi quando esiste un prefisso stabile.
+- Riutilizzare le regole già approvate. Se serve un consenso valido per una sola esecuzione,
+  spiegare il motivo; non aggirare i controlli della sandbox o del browser.
+
 ## Verifiche e rilascio
 
 - Seguire TDD con `ecc:tdd-workflow`. Confermare il motivo del RED prima della modifica.
