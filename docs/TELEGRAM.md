@@ -10,8 +10,9 @@ restano:
   non ha un telefono suo ha quello di chi paga per lui. Prima gli iscritti di quest'anno. I telefoni sono scritti in formato internazionale
   (`+39…`, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare. Dalla 3.30.0 sotto ogni
   telefono c'è il link **WhatsApp** (`https://wa.me/39…`, prefisso internazionale senza `+` né `00`) che apre la chat;
-  dalla 3.31.0 il telefono sta su una riga sua con la cornetta («📞 +39…»), il link è «🟢 WHATSAPP 🟢» in maiuscolo e
-  una riga vuota separa un socio dall'altro;
+  il telefono sta su una riga sua («📞 › +39…»), il link sotto è «💬 › APRI CHAT WHATSAPP» e
+  una riga vuota separa un socio dall'altro. 🟢 indica chi è iscritto nella stagione in corso, con 🎫 e il numero
+  di tessera; 🔴 indica chi non è iscritto quest'anno. Telegram non consente di colorare il testo HTML;
 - `/telefono NUMERO` (o il numero scritto senza comando, anche dopo il pulsante **Numero di telefono**; dalla 3.30.0):
   di chi è un numero, per esempio dopo una chiamata da un numero sconosciuto. Il numero si scrive com'è («333 123
   4567», «+39 333 1234567», «0039…»; basta anche un pezzo di almeno 6 cifre) e la risposta è «Il numero … è di:» con
@@ -48,6 +49,13 @@ pg_cron, ogni minuto → Edge Function bot-telegram (X-Pulizia-Bot) → deleteMe
   interrogare il database. In BotFather `/setjoingroups` è su **Disable** (27/11/2026), quindi il bot non si può
   aggiungere ai gruppi; la pagina non accetta i numeri di chat negativi, che sono quelli dei gruppi.
 - Un numero sta in lista una volta sola, in qualunque forma sia scritto (indice unico su `telegram_phone_key`).
+
+## Aggiornamenti del solo bot
+
+Per modifiche limitate alla Edge Function `bot-telegram`, senza schema SQL o pagine web, eseguire test e review,
+poi pubblicare direttamente la funzione su Supabase e verificarne la versione e il codice. Non avviare un rilascio
+GitHub con ramo, PR e tag, salvo richiesta esplicita dell'utente. Conservare le modifiche locali per un eventuale
+commit successivo.
 
 ## Pubblicazione (una volta sola)
 

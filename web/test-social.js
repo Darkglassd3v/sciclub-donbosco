@@ -280,7 +280,7 @@ assert.strictEqual(dayOfMonth(null), "");
   // Calendario del mese: la tessera col mese e quante gite, il giorno corto, il corso.
   const rows = [["g0", "10/01", "Prato Nevoso", true], ["g6", "16/01", "Sestriere", false]];
   const cal = drawCalendar("Calendario di gennaio", rows, "2027-01");
-  assert.ok(cal.includes('font-size:54px">gennaio</span><b>2</b>') && cal.includes(">Dom 10<") && cal.includes('class="corso">corso<')
+  assert.ok(cal.includes('font-size:54px">gennaio</span><b>2</b>') && cal.includes(">Dom 10/01<") && cal.includes('class="corso">corso<')
     && cal.includes("height:1350px"));
   // Il calendario anche in story.
   assert.ok(drawCalendar("Gennaio", rows, "2027-01", true).includes("height:1920px"), "manca la story del calendario");
@@ -883,3 +883,14 @@ try {
 }
 
 console.log("social: tutti i controlli passati");
+
+// Le date restano riconoscibili quando si condividono calendari di mesi diversi.
+for (const story of [false, true]) {
+  const html = drawCalendar("Calendario", [["g0", "03/01", "Pila", true], ["g2", "05/01", "Sestriere", false]], "2027-01", story);
+  assert.ok(html.includes(">Dom 3/01<") && html.includes(">Mar 5/01<"), "giorno senza zero iniziale e mese completo");
+  assert.ok(html.includes('class="avviso-meteo" data-avviso-meteo'), "avviso meteo nel calendario");
+  assert.ok(html.includes("Gite soggette<br>alle condizioni<br>meteo e di<br>innevamento"), "dicitura meteo completa");
+  const febbraio = drawCalendar("Febbraio", [["g6", "06/02", "Pila", false]], "2027-02", story);
+  assert.ok(febbraio.includes(">Sab 6/02<"), "mese della singola data");
+}
+assert.ok(!drawPost(postTemplate({ kind: "gita", title: "Pila", event_date: "2027-01-03" }, "post")).includes('class="avviso-meteo"'), "avviso riservato ai calendari");

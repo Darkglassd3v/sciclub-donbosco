@@ -41,6 +41,16 @@ GitHub Pages fa tenere i file nella cache del browser per 10 minuti: una pagina 
 script e fogli di stile con `?v=AAAAMMGGx`: **cambiato un `.js` o un `.css`, cambiare il numero in
 tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`).
 
+## Calendari social (3.36.0)
+
+Il generatore condiviso `monthK()` in `web/social-templates.js` produce post e story con date
+come «Dom 3/01»: giorno senza zero iniziale, mese a due cifre. Le etichette sono più larghe;
+le località lunghe vanno a capo. L'avviso «Gite soggette alle condizioni meteo e di innevamento»
+è un riquadro rosso pieno con testo bianco, inclinato leggermente, a destra dell'elenco.
+`fit()` riutilizza il posizionamento anticollisione della quota per spostarlo e, se necessario,
+ridurlo. Se non trova spazio, l'anteprima segnala l'eccesso: controllarla prima di scaricare.
+Prove: `web/test-social.js` e `test-browser/social-calendario.js`, post e story, desktop e mobile.
+
 ## Database
 
 - La connessione di produzione sta in `supabase/.postgre_connect` (fuori da git, **non
