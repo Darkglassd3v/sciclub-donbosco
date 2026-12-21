@@ -45,7 +45,7 @@ tutte le pagine** (`sed -i 's/?v=VECCHIO/?v=NUOVO/g' web/*.html ricerca/*.html`)
 
 Il generatore condiviso `monthK()` in `web/social-templates.js` produce post e story con date
 come «Dom 3/01»: giorno senza zero iniziale, mese a due cifre. Le etichette sono più larghe;
-le località lunghe vanno a capo. L'avviso «Gite soggette alle condizioni meteo e di innevamento»
+le località lunghe vanno a capo. L'avviso «Gite e mete soggette alle condizioni meteo e di innevamento» (dalla 3.37.1)
 è un riquadro rosso pieno con testo bianco, inclinato leggermente, a destra dell'elenco.
 `fit()` riutilizza il posizionamento anticollisione della quota per spostarlo e, se necessario,
 ridurlo. Se non trova spazio, l'anteprima segnala l'eccesso: controllarla prima di scaricare.

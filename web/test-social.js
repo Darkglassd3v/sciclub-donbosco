@@ -889,7 +889,7 @@ for (const story of [false, true]) {
   const html = drawCalendar("Calendario", [["g0", "03/01", "Pila", true], ["g2", "05/01", "Sestriere", false]], "2027-01", story);
   assert.ok(html.includes(">Dom 3/01<") && html.includes(">Mar 5/01<"), "giorno senza zero iniziale e mese completo");
   assert.ok(html.includes('class="avviso-meteo" data-avviso-meteo'), "avviso meteo nel calendario");
-  assert.ok(html.includes("Gite soggette<br>alle condizioni<br>meteo e di<br>innevamento"), "dicitura meteo completa");
+  assert.ok(html.includes("Gite e mete<br>soggette alle<br>condizioni<br>meteo e di<br>innevamento"), "dicitura meteo completa: gite e mete");
   const febbraio = drawCalendar("Febbraio", [["g6", "06/02", "Pila", false]], "2027-02", story);
   assert.ok(febbraio.includes(">Sab 6/02<"), "mese della singola data");
 }

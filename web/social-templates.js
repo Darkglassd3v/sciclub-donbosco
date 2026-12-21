@@ -937,7 +937,7 @@ function monthK(titleText, rows, month, story = false) {
     <div class="tit"><div data-righe="2" style="--t:${story ? 120 : 104}px">${escS(titleText)}</div></div>
     <div class="righe">${monthRows(rows, '<span class="corso">corso</span>')}</div></div>`;
   return bgK({ giallo: false, story, foto: null, fine: story ? 690 : 420 }, card, text, enrolments(),
-    '<div class="avviso-meteo" data-avviso-meteo>Gite soggette<br>alle condizioni<br>meteo e di<br>innevamento</div>');
+    '<div class="avviso-meteo" data-avviso-meteo>Gite e mete<br>soggette alle<br>condizioni<br>meteo e di<br>innevamento</div>');
 }
 
 // --- Carosello --------------------------------------------------------------------
