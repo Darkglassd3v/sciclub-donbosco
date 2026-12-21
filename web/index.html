@@ -1106,9 +1106,13 @@
     const items = Object.keys(CATEGORY_SELECT)
       .filter((id) => !(withPreski && id === "f_tipologia_tessera"))
       .reduce((sum, id) => sum + (parseFloat(choiceOf(id)?.value) || 0), 0);
-    // Il capofamiglia senza assicurazione non la paga (dalla 3.13); per un familiare la paga il capofamiglia.
-    const withoutInsurance = noInsurance() && !cover()?.capo ? num(familyInsurance().price) : 0;
-    return items + passesToCount().reduce((sum, a) => sum + num(a.price), 0) - withoutInsurance;
+    // Il capofamiglia non paga l'assicurazione di chi ne è senza: sua (dalla 3.13) e dei familiari a carico coperti
+    // dall'agevolazione (dalla 3.37; quando cambia il familiare la toglie il database, family_insurance_refund).
+    // Su un familiare non si toglie niente: la paga il capofamiglia.
+    const insurance = cover()?.capo ? 0 : num(familyInsurance()?.price);
+    const uninsured = (noInsurance() ? 1 : 0)
+      + dependants.filter((f) => f.no_insurance && !f.card_type && !f.family_discount).length;
+    return items + passesToCount().reduce((sum, a) => sum + num(a.price), 0) - insurance * uninsured;
   }
 
   /** L'assicurazione dell'agevolazione che copre il socio, sua o del capofamiglia ({ code, name, price }); null senza. */
@@ -1240,7 +1244,9 @@
     el("zonaSenzaAssicurazione").hidden = !insurance;
     const insuranceNote = el("notaSenzaAssicurazione");
     insuranceNote.textContent = !noInsurance() ? "" : c.capo
-      ? `La quota la paga ${c.capo.nome}: nella sua scheda abbassare il totale di ${fmt(insurance.price)} (Totale manuale).`
+      // Dalla 3.37 lo toglie il database (family_insurance_refund), tranne dal totale scritto a mano.
+      ? `La quota la paga ${c.capo.nome}: al salvataggio ${fmt(insurance.price)} dell'assicurazione si tolgono da soli `
+        + `dal totale di ${c.capo.nome} (se è scritto a mano, abbassarlo a mano).`
       : `Tolti dal totale ${fmt(insurance.price)} dell'assicurazione ${insurance.name}.`;
     insuranceNote.hidden = !insuranceNote.textContent;
     const family = Boolean(c?.famiglia);
