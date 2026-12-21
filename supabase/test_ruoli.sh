@@ -1541,6 +1541,68 @@ reset role;
 delete from public.members where id in ('aaaaaaaa-0000-0000-0000-000000000031', 'aaaaaaaa-0000-0000-0000-000000000032',
   'aaaaaaaa-0000-0000-0000-000000000033', 'aaaaaaaa-0000-0000-0000-000000000030');
 
+-- Nucleo di 3 con 2 assicurati e 1 no (dalla 3.37, 21/12/2026: 90 € invece di 110 €). Il familiare segnato
+-- senza assicurazione toglie dal totale del capofamiglia il prezzo dell'assicurazione dell'agevolazione; tolta
+-- la spunta, data una tessera sua, uscito dal nucleo o cancellato, il prezzo torna. Il totale scritto a mano
+-- non si tocca, e nemmeno quello di un capofamiglia fuori stagione (chiusura).
+reset role;
+insert into public.members (id, last_name, first_name, enrolled_at, tax_code, family_discount, total) values
+  ('aaaaaaaa-0000-0000-0000-000000000034', 'VERDI', 'CAPO', now(), 'VRDCPA80A01F205X', 'PROVA 3 PERSONE CON ASSICURAZIONE', 110),
+  ('aaaaaaaa-0000-0000-0000-000000000037', 'VERDI', 'SENZA', now(), 'VRDSNZ80A01F205X', 'PROVA 4 PERSONE SENZA ASSICURAZIONE', 65);
+insert into public.members (id, last_name, first_name, enrolled_at, tax_code, payer_id, no_insurance) values
+  ('aaaaaaaa-0000-0000-0000-000000000035', 'VERDI', 'FIGLIO', now(), 'VRDFGL80A01F205X', 'aaaaaaaa-0000-0000-0000-000000000034', false),
+  ('aaaaaaaa-0000-0000-0000-000000000036', 'VERDI', 'MOGLIE', now(), 'VRDMGL80A01F205X', 'aaaaaaaa-0000-0000-0000-000000000034', true);
+set role authenticated;
+do $$
+declare
+  capo   constant uuid := 'aaaaaaaa-0000-0000-0000-000000000034';
+  moglie constant uuid := 'aaaaaaaa-0000-0000-0000-000000000036';
+  senza  constant uuid := 'aaaaaaaa-0000-0000-0000-000000000037';
+  totale numeric;
+begin
+  perform set_config('test.uid', '44444444-4444-4444-4444-444444444444', false);
+  select total into totale from public.members where id = capo;
+  assert totale = 90, format('familiare inserito senza assicurazione: capofamiglia a %s invece di 90', totale);
+  update public.members set no_insurance = false where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 110, format('tolta la spunta: capofamiglia a %s invece di 110', totale);
+  update public.members set no_insurance = true where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 90, format('rimessa la spunta: capofamiglia a %s invece di 90', totale);
+  update public.members set card_type = 'PROVA TESSERA ORDINARIA' where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 110, format('familiare con la sua tessera: capofamiglia a %s invece di 110', totale);
+  update public.members set card_type = null, payer_id = null where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 110, format('familiare uscito dal nucleo: capofamiglia a %s invece di 110', totale);
+  update public.members set payer_id = capo where id = moglie;
+  update public.members set total_manual = true where id = capo;
+  update public.members set no_insurance = false where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 90, format('totale a mano toccato: capofamiglia a %s invece di 90', totale);
+  update public.members set total_manual = false, total = 110 where id = capo;
+  update public.members set no_insurance = true where id = moglie;
+  delete from public.members where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 110, format('familiare cancellato: capofamiglia a %s invece di 110', totale);
+  -- L'agevolazione senza assicurazione non ha niente da togliere.
+  update public.members set payer_id = senza where id = 'aaaaaaaa-0000-0000-0000-000000000035';
+  update public.members set no_insurance = true where id = 'aaaaaaaa-0000-0000-0000-000000000035';
+  assert (select total from public.members where id = senza) = 65, 'agevolazione senza assicurazione: totale cambiato';
+end $$;
+reset role;
+-- Chiusura: capofamiglia e familiare azzerati nello stesso UPDATE, il capofamiglia resta a 0.
+update public.members set payer_id = 'aaaaaaaa-0000-0000-0000-000000000034', no_insurance = true
+ where id = 'aaaaaaaa-0000-0000-0000-000000000035';
+update public.members set enrolled_at = null, total = 0, payer_id = null, no_insurance = false
+ where id in ('aaaaaaaa-0000-0000-0000-000000000034', 'aaaaaaaa-0000-0000-0000-000000000035');
+do $$ begin
+  assert (select total from public.members where id = 'aaaaaaaa-0000-0000-0000-000000000034') = 0,
+         'chiusura: il capofamiglia azzerato ha ripreso il prezzo dell''assicurazione';
+end $$;
+delete from public.members where id in ('aaaaaaaa-0000-0000-0000-000000000035', 'aaaaaaaa-0000-0000-0000-000000000034',
+  'aaaaaaaa-0000-0000-0000-000000000037');
+
 -- La ricerca dell'assicurazione si ferma a 20 risultati.
 reset role;
 do $$ begin perform set_config('test.uid', '22222222-2222-2222-2222-222222222222', false); end $$;
