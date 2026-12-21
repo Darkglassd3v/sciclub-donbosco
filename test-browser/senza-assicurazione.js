@@ -55,6 +55,22 @@
       test("salvato", WRITES.length === 1 && WRITES[0].no_insurance === true && Number(WRITES[0].total) === 125,
         JSON.stringify(WRITES.map((w) => [w.no_insurance, w.total])));
 
+      // Capofamiglia aperto con un familiare a carico senza assicurazione (dalla 3.37): il listino lo toglie anche
+      // a lui, così togliere «Totale manuale» o cambiare agevolazione non riporta il prezzo pieno. Chi ha la sua
+      // tessera o la sua agevolazione non conta.
+      pick("f_agevolazioni_famiglia", CON); await wait(100);
+      if (box().checked) box().click();
+      dependants = [{ no_insurance: true, card_type: null, family_discount: null },
+        { no_insurance: true, card_type: "TESSERA ORDINARIA - REALE MUTUA NEVE", family_discount: null },
+        { no_insurance: true, card_type: null, family_discount: SENZA }];
+      recompute(); await wait(100);
+      test("capoConFamiliareSenza", priceListTotal() === 125, `listino ${priceListTotal()}`);
+      box().click(); await wait(100);
+      test("capoEFamiliareSenza", priceListTotal() === 105, `listino ${priceListTotal()}`);
+      pick("f_agevolazioni_famiglia", SENZA); await wait(100);
+      test("agevolazioneSenzaNienteDaTogliere", priceListTotal() === 65, `listino ${priceListTotal()}`);
+      dependants = [];
+
       // Familiare a carico di un capofamiglia con l'agevolazione: la nota dice che il suo totale scende da solo.
       selectByName("f_agevolazioni_famiglia", null);
       el("pagaFamiliare").checked = true;

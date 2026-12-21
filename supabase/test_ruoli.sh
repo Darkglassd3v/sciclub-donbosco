@@ -1582,6 +1582,15 @@ begin
   assert totale = 90, format('totale a mano toccato: capofamiglia a %s invece di 90', totale);
   update public.members set total_manual = false, total = 110 where id = capo;
   update public.members set no_insurance = true where id = moglie;
+  -- Chi ha la sua agevolazione è coperto da quella: il capofamiglia non perde niente.
+  update public.members set family_discount = 'PROVA 3 PERSONE CON ASSICURAZIONE' where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 110, format('familiare con la sua agevolazione: capofamiglia a %s invece di 110', totale);
+  update public.members set family_discount = null where id = moglie;
+  select total into totale from public.members where id = capo;
+  assert totale = 90, format('tolta la sua agevolazione: capofamiglia a %s invece di 90', totale);
+  update public.members set no_insurance = false where id = moglie;
+  update public.members set no_insurance = true where id = moglie;
   -- L'agevolazione senza assicurazione non ha niente da togliere.
   update public.members set payer_id = senza where id = 'aaaaaaaa-0000-0000-0000-000000000035';
   update public.members set no_insurance = true where id = 'aaaaaaaa-0000-0000-0000-000000000035';
