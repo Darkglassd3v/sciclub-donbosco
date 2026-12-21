@@ -74,8 +74,10 @@ alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
   sta, gli serve la sua tessera.
 - **Senza assicurazione nel nucleo**: se una persona coperta da un'agevolazione «con assicurazione» (il
   capofamiglia o un familiare) non va assicurata, spunta **Senza assicurazione** sotto l'agevolazione. Non
-  entra nelle liste dell'assicurazione. Sul capofamiglia il totale scende da solo del prezzo
-  dell'assicurazione; su un familiare la nota ricorda di abbassare il totale del capofamiglia, che paga lui.
+  entra nelle liste dell'assicurazione. Il totale scende da solo del prezzo dell'assicurazione: sul
+  capofamiglia nella sua scheda, su un familiare nel totale del capofamiglia, che paga lui (per esempio 3
+  persone con 2 assicurate: 90 € invece di 110 €). Se il totale del capofamiglia è scritto a mano, va
+  abbassato a mano.
 - **Abbonamenti gite**: premi **+ Aggiungi** sull'abbonamento. Se lo paga
   subito sul pullman, spunta **già pagato**.
 - **Corso**: sceglilo e poi scegli il **giorno** (sabato o domenica).

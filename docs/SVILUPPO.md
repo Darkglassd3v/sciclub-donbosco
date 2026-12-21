@@ -498,6 +498,13 @@ le lancia il deploy.
   obbligatoria solo per chi non è coperto; il nucleo si conta e un familiare oltre le persone
   dell'agevolazione deve avere la tessera; chi è coperto dall'agevolazione ha la presciistica
   «solo corso» (CORSO PRESCIISTICA - FAMIGLIA, 50 €, `prices.course_only`).
+- Familiare senza assicurazione (dalla 3.37, 21/12/2026: nucleo di 3 con 2 assicurati, 90 € invece di
+  110 €): il trigger `family_insurance_refund` su `members` toglie dal totale del capofamiglia il prezzo
+  dell'assicurazione della sua agevolazione quando un familiare a carico senza tessera sua ha
+  `no_insurance`, e lo rimette quando non lo è più (spunta tolta, tessera sua, altro capofamiglia,
+  cancellato). Salta il totale scritto a mano (`total_manual`) e il capofamiglia fuori stagione
+  (chiusura e «Togli dalla stagione»). Il motivo finisce in `member_amount_changes`. Prove in
+  `supabase/test_ruoli.sh` (nucleo VERDI) e `test-browser/senza-assicurazione.js`.
 - «Da assicurare» (dal 21/10/2026) è a pagine di 25, una per tipo; il titolo del gruppo dice
   quanti sono senza codice fiscale. Dopo Salva si resta sulla pagina; un codice fiscale scritto e
   non salvato si chiede prima di cambiare pagina. Excel e «Segna come assicurati» prendono tutti i
