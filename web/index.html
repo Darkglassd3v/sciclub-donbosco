@@ -1240,7 +1240,9 @@
     el("zonaSenzaAssicurazione").hidden = !insurance;
     const insuranceNote = el("notaSenzaAssicurazione");
     insuranceNote.textContent = !noInsurance() ? "" : c.capo
-      ? `La quota la paga ${c.capo.nome}: nella sua scheda abbassare il totale di ${fmt(insurance.price)} (Totale manuale).`
+      // Dalla 3.37 lo toglie il database (family_insurance_refund), tranne dal totale scritto a mano.
+      ? `La quota la paga ${c.capo.nome}: al salvataggio ${fmt(insurance.price)} dell'assicurazione si tolgono da soli `
+        + `dal totale di ${c.capo.nome} (se è scritto a mano, abbassarlo a mano).`
       : `Tolti dal totale ${fmt(insurance.price)} dell'assicurazione ${insurance.name}.`;
     insuranceNote.hidden = !insuranceNote.textContent;
     const family = Boolean(c?.famiglia);

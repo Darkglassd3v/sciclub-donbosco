@@ -1582,15 +1582,19 @@ begin
   assert totale = 90, format('totale a mano toccato: capofamiglia a %s invece di 90', totale);
   update public.members set total_manual = false, total = 110 where id = capo;
   update public.members set no_insurance = true where id = moglie;
-  delete from public.members where id = moglie;
-  select total into totale from public.members where id = capo;
-  assert totale = 110, format('familiare cancellato: capofamiglia a %s invece di 110', totale);
   -- L'agevolazione senza assicurazione non ha niente da togliere.
   update public.members set payer_id = senza where id = 'aaaaaaaa-0000-0000-0000-000000000035';
   update public.members set no_insurance = true where id = 'aaaaaaaa-0000-0000-0000-000000000035';
   assert (select total from public.members where id = senza) = 65, 'agevolazione senza assicurazione: totale cambiato';
 end $$;
 reset role;
+-- Cancellare un socio lo fa solo il database (nessuna policy di delete): il prezzo torna lo stesso.
+do $$ begin perform set_config('test.uid', '', false); end $$;
+delete from public.members where id = 'aaaaaaaa-0000-0000-0000-000000000036';
+do $$ begin
+  assert (select total from public.members where id = 'aaaaaaaa-0000-0000-0000-000000000034') = 110,
+         'familiare cancellato: il capofamiglia non ha ripreso il prezzo dell''assicurazione';
+end $$;
 -- Chiusura: capofamiglia e familiare azzerati nello stesso UPDATE, il capofamiglia resta a 0.
 update public.members set payer_id = 'aaaaaaaa-0000-0000-0000-000000000034', no_insurance = true
  where id = 'aaaaaaaa-0000-0000-0000-000000000035';

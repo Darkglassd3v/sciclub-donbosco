@@ -3,7 +3,8 @@
 // - La casella si vede solo per chi è coperto da un'agevolazione famiglia con l'assicurazione, sua o del capofamiglia;
 //   con una tessera o con l'agevolazione senza assicurazione no, e allora si salva sempre false.
 // - Sul capofamiglia spuntata toglie dal totale il prezzo dell'assicurazione dell'agevolazione (Base, 20 €).
-// - Su un familiare a carico il totale lo paga il capofamiglia: la nota dice di quanto abbassare il suo totale.
+// - Su un familiare a carico il totale lo paga il capofamiglia: dalla 3.37 il database toglie da solo l'assicurazione
+//   dal suo totale (trigger family_insurance_refund), e la nota lo dice.
 // - La finestra di conferma lo dice sotto il tipo di tessera; il salvataggio scrive no_insurance.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
@@ -54,7 +55,7 @@
       test("salvato", WRITES.length === 1 && WRITES[0].no_insurance === true && Number(WRITES[0].total) === 125,
         JSON.stringify(WRITES.map((w) => [w.no_insurance, w.total])));
 
-      // Familiare a carico di un capofamiglia con l'agevolazione: la nota dice quanto togliere al suo totale.
+      // Familiare a carico di un capofamiglia con l'agevolazione: la nota dice che il suo totale scende da solo.
       selectByName("f_agevolazioni_famiglia", null);
       el("pagaFamiliare").checked = true;
       householdHead = { nome: "ROSSI MARIO", agevolazione: CON, coperti: 1 };
@@ -62,7 +63,7 @@
       if (!box().checked) box().click();
       recompute(); await wait(100);
       const note = el("notaSenzaAssicurazione")?.textContent.replace(/\s+/g, " ") || "";
-      test("familiare", visible() && /ROSSI MARIO/.test(note) && /€ 20,00/.test(note), `visibile ${visible()}, nota «${note}»`);
+      test("familiare", visible() && /dal totale di ROSSI MARIO/.test(note) && /€ 20,00/.test(note) && !/abbassare/.test(note), `visibile ${visible()}, nota «${note}»`);
     } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
