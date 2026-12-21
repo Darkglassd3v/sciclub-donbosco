@@ -1593,11 +1593,13 @@ comment on function public.member_insurance(public.members) is 'Assicurazione de
 
 -- Nucleo con un familiare senza assicurazione (dalla 3.37, 21/12/2026: 3 persone, 2 assicurate, 90 € invece
 -- di 110 €). Il capofamiglia non paga l'assicurazione di chi ne è senza: il familiare coperto
--- dall'agevolazione (senza tessera sua) e segnato no_insurance la toglie dal totale del capofamiglia, e la
+-- dall'agevolazione (senza tessera né agevolazione sua) e segnato no_insurance la toglie dal totale del capofamiglia, e la
 -- rimette quando non lo è più (spunta tolta, tessera sua, altro capofamiglia, cancellato). Prima la nota del
 -- form diceva di abbassare il totale a mano. Non tocca il totale scritto a mano né un capofamiglia fuori
 -- stagione: la chiusura azzera tutti nello stesso UPDATE e i trigger AFTER lo vedono già azzerato.
 -- Security definer come log_amount_change: tocca solo il totale del capofamiglia.
+-- shortcut: rimette il prezzo di oggi dell'assicurazione, non quello tolto; se cambia a stagione in corso,
+-- correggere a mano il totale del capofamiglia (i prezzi si fissano a inizio stagione).
 create or replace function public.family_insurance_refund()
 returns trigger
 language plpgsql
@@ -1607,12 +1609,12 @@ as $$
 declare
   motivo constant text := current_setting('sciclub.motivo', true);
 begin
-  if tg_op = 'UPDATE' and (old.payer_id, old.card_type, old.no_insurance)
-                          is not distinct from (new.payer_id, new.card_type, new.no_insurance) then
+  if tg_op = 'UPDATE' and (old.payer_id, old.card_type, old.family_discount, old.no_insurance)
+                          is not distinct from (new.payer_id, new.card_type, new.family_discount, new.no_insurance) then
     return null;
   end if;
   if tg_op <> 'INSERT' then
-    if old.no_insurance and old.card_type is null and old.payer_id is not null then
+    if old.no_insurance and old.card_type is null and old.family_discount is null and old.payer_id is not null then
       perform set_config('sciclub.motivo', 'Familiare senza assicurazione tolto dal nucleo o assicurato', true);
       update public.members c set total = c.total + i.price
         from public.prices p join public.insurances i on i.code = p.insurance
@@ -1621,7 +1623,7 @@ begin
     end if;
   end if;
   if tg_op <> 'DELETE' then
-    if new.no_insurance and new.card_type is null and new.payer_id is not null then
+    if new.no_insurance and new.card_type is null and new.family_discount is null and new.payer_id is not null then
       perform set_config('sciclub.motivo', 'Familiare senza assicurazione nel nucleo', true);
       update public.members c set total = c.total - i.price
         from public.prices p join public.insurances i on i.code = p.insurance
@@ -1638,7 +1640,7 @@ revoke all on function public.family_insurance_refund() from public;
 
 drop trigger if exists family_insurance_refund on public.members;
 create trigger family_insurance_refund
-  after insert or update of payer_id, card_type, no_insurance or delete on public.members
+  after insert or update of payer_id, card_type, family_discount, no_insurance or delete on public.members
   for each row execute function public.family_insurance_refund();
 
 -- Tesserato: ha la tessera, o ne è coperto (presciistica che la comprende,
