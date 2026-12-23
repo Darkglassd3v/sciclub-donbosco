@@ -4,6 +4,7 @@ Riepilogo sessioni lavoro (anche `/ecc:dev-team`). Task: `TODO.md`; workflow (ri
 
 - **Progetto**: gestionale soci+pagamenti Sci Club Don Bosco (soci, nucleo, riepilogo, bilancio, gite, assicurazione, social). Usato da volontari, spesso anziani con vista debole: leggibilità prima di tutto.
 - **Stack**: HTML statico + Bulma 0.9.4 + supabase-js 2.45.4 CDN, no build; Supabase Postgres con RLS e ruoli (`supabase/schema.sql`, idempotente); deploy GitHub Pages dal branch. Test node (`web/test-*.js`, `ricerca/test-ricerca.js`), prove in Chrome (`test-browser/esegui.sh`) e `supabase/test_ruoli.sh` docker.
+- **Release 3.38.0**: «A carico di un familiare» propone solo gli iscritti della stagione con un'agevolazione famiglia e posti liberi. `docs/releases/3.38.0.md`.
 - **Release 3.37.1**: avviso dei calendari «Gite e mete soggette alle condizioni meteo e di innevamento». `docs/releases/3.37.1.md`.
 - **Release 3.37.0**: nucleo familiare con un familiare «Senza assicurazione»: il totale del capofamiglia scende da solo del prezzo dell'assicurazione (trigger `family_insurance_refund`, 3 persone con 2 assicurate = 90 €), tranne il totale scritto a mano. Evidenze in `docs/releases/3.37.0.md`.
 - **Release 3.36.0**: calendari social con date complete di mese e avviso meteo rosso su post e story; bot con stato iscritto/non iscritto, tessera e collegamenti chiamata/WhatsApp distinti. Evidenze in `docs/releases/3.36.0.md`.
