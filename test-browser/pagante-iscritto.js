@@ -3,6 +3,8 @@
 // prendeva tutto l'archivio, e un familiare poteva finire sotto un socio dell'anno scorso.
 // - I posti: le persone dell'agevolazione meno il capofamiglia e i familiari a carico senza tessera loro. Il socio
 //   aperto non si conta: chi è già in un nucleo pieno deve poter ritrovare il suo capofamiglia.
+//   Lo ritrova sempre anche chi ci sta con la tessera sua (openedMember.payer_id).
+// - Un'agevolazione messa nel listino a pagina aperta si rilegge, non passa per piena.
 // - La ricerca in alto resta su tutto l'archivio.
 // - Senza risultati la pagina dice cosa fare; se una lettura non riesce no: non si sa.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
@@ -19,9 +21,9 @@
   ];
   const has = (r, ...filter) => r.filtri.some((f) => JSON.stringify(f) === JSON.stringify(filter));
   const search = (r) => r.filtri.some((f) => f[0] === "or");
-  let capi = CAPI, broken = null;
+  let capi = CAPI, broken = null, listino = [TRE];
   FAKE.risposta = (t, r) => {
-    if (t === "prices") return [{ category: "FAMIGLIA", name: TRE, price: 110, min_role: "utente", insurance: null, people: 3 }];
+    if (t === "prices") return listino.map((name) => ({ category: "FAMIGLIA", name, price: 110, min_role: "utente", insurance: null, people: 3 }));
     if (t !== "members") return [];
     if (search(r)) {
       return has(r, "not", "enrolled_at", "is", null) && has(r, "not", "family_discount", "is", null) ? capi : [...CAPI, VECCHIO];
@@ -54,7 +56,17 @@
       el("f_id").value = "p2";
       await cerca("bianco");
       test("suoCapofamiglia", /PIENO/.test(text()), text());
+      el("f_id").value = "p3";
+      openedMember = { id: "p3", payer_id: "P", card_type: "TESSERA ORDINARIA" };
+      await cerca("bianco");
+      test("suoCapofamigliaConTessera", /PIENO/.test(text()), text());
       el("f_id").value = "";
+      openedMember = null;
+
+      listino = [TRE, "3 PERSONE NUOVA"];
+      capi = [{ ...capo("N", "NUOVA"), family_discount: "3 PERSONE NUOVA" }];
+      await cerca("bianco");
+      test("listinoRiletto", /NUOVA/.test(text()), text());
 
       capi = [capo("P", "PIENO")];
       await cerca("bianco");
