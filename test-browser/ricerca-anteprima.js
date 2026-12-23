@@ -14,7 +14,10 @@
     { id: "C", last_name: "BIANCO", first_name: "<b>MATTIA</b>", birth_date: null, tax_code: "BNCMTT91T18A479X",
       address: null, city: null, card_number: null },
   ];
-  FAKE.risposta = (t, r) => (t === "members" && r.filtri.some((f) => f[0] === "or") ? SOCI : []);
+  // Il pagante si sceglie fra chi ha un'agevolazione con posti liberi (dalla 3.38): qui ce l'hanno tutti.
+  SOCI.forEach((s) => { s.family_discount = "3 PERSONE"; });
+  FAKE.risposta = (t, r) => (t === "members" && r.filtri.some((f) => f[0] === "or") ? SOCI
+    : t === "prices" ? [{ category: "FAMIGLIA", name: "3 PERSONE", price: 50, min_role: "utente", insurance: null, people: 3 }] : []);
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const text = (node) => node?.textContent.replace(/\s+/g, " ").trim() || "";
 

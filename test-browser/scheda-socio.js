@@ -14,13 +14,16 @@ const isSearch = (t, r) => t === "members" && !theValue(r, "id") && !theValue(r,
 FAKE.risposta = (t, r) => {
   if (t === "members" && theValue(r, "id")) return [MEMBERS[theValue(r, "id")]];
   if (t === "members" && theValue(r, "payer_id")) return [];
+  // Il pagante si sceglie fra chi ha un'agevolazione con posti liberi (dalla 3.38): i nuclei trovati sono vuoti.
+  if (t === "members" && r.filtri.some((f) => f[0] === "in")) return [];
+  if (t === "prices") return [{ category: "FAMIGLIA", name: "3 PERSONE", price: 50, min_role: "utente", insurance: null, people: 3 }];
   if (t === "pass_status") {
     const chi = theValue(r, "member_id");
     return [{ pass_id: "p" + chi, pass_type: "ABBONAMENTO DI " + chi, trips_used: 0, trips_total: 5, trips_left: 5, price: 100, day: "DOMENICA" }];
   }
   if (isSearch(t, r)) {
-    return searchText(r).includes("%MA%") ? [{ id: "B", last_name: "ROSSI", first_name: "MARIO" }]
-                                       : [{ id: "X", last_name: "ROMANO", first_name: "VECCHIO" }];
+    return searchText(r).includes("%MA%") ? [{ id: "B", last_name: "ROSSI", first_name: "MARIO", family_discount: "3 PERSONE" }]
+                                       : [{ id: "X", last_name: "ROMANO", first_name: "VECCHIO", family_discount: "3 PERSONE" }];
   }
   return [];
 };

@@ -498,6 +498,10 @@ le lancia il deploy.
   obbligatoria solo per chi non è coperto; il nucleo si conta e un familiare oltre le persone
   dell'agevolazione deve avere la tessera; chi è coperto dall'agevolazione ha la presciistica
   «solo corso» (CORSO PRESCIISTICA - FAMIGLIA, 50 €, `prices.course_only`).
+- Ricerca di chi paga (dalla 3.38, 23/12/2026): `searchHeads()` in `web/index.html` propone solo gli iscritti
+  della stagione con un'agevolazione famiglia che ha ancora posti (persone meno capofamiglia e familiari a
+  carico senza tessera loro, senza contare il socio aperto). La ricerca in alto resta su tutto l'archivio. Il
+  controllo è solo nella pagina, il database non lo impone. Prova: `test-browser/pagante-iscritto.js`.
 - Familiare senza assicurazione (dalla 3.37, 21/12/2026: nucleo di 3 con 2 assicurati, 90 € invece di
   110 €): il trigger `family_insurance_refund` su `members` toglie dal totale del capofamiglia il prezzo
   dell'assicurazione della sua agevolazione quando un familiare a carico senza tessera sua ha
