@@ -1445,7 +1445,7 @@
 
   /**
    * Chi può pagare per un familiare (dalla 3.38): iscritto nella stagione in corso, con un'agevolazione famiglia
-   * che ha ancora un posto. Il socio aperto non occupa posti: chi è già nel nucleo ritrova il suo capofamiglia.
+   * che ha ancora un posto. Il capofamiglia già salvato sul socio aperto c'è sempre, anche a nucleo pieno.
    * null se una lettura non riesce.
    */
   async function searchHeads(query) {
@@ -1455,9 +1455,16 @@
     if (!heads?.length) return heads;
     const { data, error } = await sb.from("members").select("id, payer_id, card_type").in("payer_id", heads.map((h) => h.id));
     if (error) { showToast(errorMessage(error), "is-danger"); return null; }
+    const discount = (h) => (PRICES.FAMIGLIA || []).find((p) => p.name === h.family_discount);
+    // Un'agevolazione aggiunta o rinominata a pagina aperta: si rilegge il listino, come in loadMember().
+    if (!heads.every(discount)) {
+      try { PRICES.FAMIGLIA = (await loadPrices()).FAMIGLIA; }
+      catch (e) { showToast(errorMessage(e), "is-danger"); return null; }
+    }
     return heads.filter((h) => {
-      const places = (PRICES.FAMIGLIA || []).find((p) => p.name === h.family_discount)?.people || 1;
-      return 1 + data.filter((f) => f.payer_id === h.id && !f.card_type && f.id !== openId).length < places;
+      const places = discount(h)?.people || 1;
+      return h.id === openedMember?.payer_id
+        || 1 + data.filter((f) => f.payer_id === h.id && !f.card_type && f.id !== openId).length < places;
     }).slice(0, 6);
   }
 
