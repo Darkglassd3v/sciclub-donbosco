@@ -97,7 +97,9 @@ alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
   **Contanti**, **Bonifico**, **POS** o **Satispay**. Va scelto a ogni nuovo versamento, altrimenti la scheda non si salva; i
   pagamenti registrati prima dell'11/12/2026 restano senza.
 - **Chi paga**: se paga un familiare, scegli **"A carico di un familiare"** e
-  cerca il suo cognome.
+  cerca il suo cognome. Compare solo chi è iscritto quest'anno e ha un'**agevolazione famiglia con posti
+  liberi**: quindi registra e salva prima chi paga, poi i familiari. Se il nucleo è pieno, passa prima il
+  capofamiglia a un'agevolazione per più persone.
 
 In fondo allo schermo vedi **Totale** e **Residuo**. Premi il pulsante
 giallo **Salva**: compare una finestra con, in cima, il **numero di tessera** e il **tipo di

@@ -1386,7 +1386,7 @@
 
     const results = await searchDatabase(query, 8);
     if (turn !== searchTurn) return;
-    box.innerHTML = results.length
+    box.innerHTML = results?.length
       ? results.map((s) => `
           <div class="result-item box p-2 mb-1" data-id="${esc(s.id)}">
             <strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>
@@ -1414,9 +1414,11 @@
   // Le colonne che i risultati mostrano (nome, tessera, memberHint(), nota): la ricerca parte a ogni tasto, non serve tutto.
   const SEARCH_COLUMNS = "id,last_name,first_name,card_number,birth_date,address,city,tax_code,notes";
 
-  async function searchDatabase(query, limitValue, excludeId) {
+  /** I soci trovati; null se la lettura non riesce. Con onlyHeads solo gli iscritti con un'agevolazione famiglia. */
+  async function searchDatabase(query, limitValue, excludeId, onlyHeads = false) {
     const termini = query.split(/\s+/).filter(Boolean);
-    let request = sb.from("members").select(SEARCH_COLUMNS).limit(limitValue);
+    let request = sb.from("members").select(onlyHeads ? `${SEARCH_COLUMNS},family_discount` : SEARCH_COLUMNS).limit(limitValue);
+    if (onlyHeads) request = request.not("enrolled_at", "is", null).not("family_discount", "is", null);
 
     // Ogni termine deve comparire in cognome, nome o codice fiscale; o nella
     // chiave del nome, così "D'ANGELO" trova anche "DANGELO" e viceversa.
@@ -1437,8 +1439,26 @@
     if (excludeId) request = request.neq("id", excludeId);
 
     const { data, error } = await request.order("last_name").order("first_name");
-    if (error) { showToast(errorMessage(error), "is-danger"); return []; }
+    if (error) { showToast(errorMessage(error), "is-danger"); return null; }
     return data;
+  }
+
+  /**
+   * Chi può pagare per un familiare (dalla 3.38): iscritto nella stagione in corso, con un'agevolazione famiglia
+   * che ha ancora un posto. Il socio aperto non occupa posti: chi è già nel nucleo ritrova il suo capofamiglia.
+   * null se una lettura non riesce.
+   */
+  async function searchHeads(query) {
+    const openId = el("f_id").value;
+    // I capifamiglia sono poche decine: 50 bastano a non perderne prima di togliere i nuclei pieni.
+    const heads = await searchDatabase(query, 50, openId || undefined, true);
+    if (!heads?.length) return heads;
+    const { data, error } = await sb.from("members").select("id, payer_id, card_type").in("payer_id", heads.map((h) => h.id));
+    if (error) { showToast(errorMessage(error), "is-danger"); return null; }
+    return heads.filter((h) => {
+      const places = (PRICES.FAMIGLIA || []).find((p) => p.name === h.family_discount)?.people || 1;
+      return 1 + data.filter((f) => f.payer_id === h.id && !f.card_type && f.id !== openId).length < places;
+    }).slice(0, 6);
   }
 
   // -------------------------------------------------------------------------
@@ -1857,11 +1877,16 @@
 
     if (query.length < 2) { box.style.display = "none"; return; }
 
-    const results = await searchDatabase(query, 6, el("f_id").value || undefined);
+    const results = await searchHeads(query);
     if (turn !== payerTurn) return;
-    if (!results.length) { box.style.display = "none"; return; }
+    if (!results) { box.style.display = "none"; return; }
 
     box.style.display = "block";
+    if (!results.length) {
+      box.innerHTML = '<p class="help p-2">Nessun socio iscritto quest\'anno con un\'agevolazione famiglia e posti liberi. '
+        + "Registrare prima chi paga, o cambiare la sua agevolazione.</p>";
+      return;
+    }
     box.innerHTML = results.map((s) => `
       <div class="result-item" data-id="${esc(s.id)}" data-nome="${esc(`${s.last_name} ${s.first_name}`)}">
         <strong>${esc(s.last_name)} ${esc(s.first_name)}</strong>
