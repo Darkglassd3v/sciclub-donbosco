@@ -34,6 +34,9 @@
     return null;
   };
   FAKE.risposta = (t) => {
+    if (t === "print_sheets") return [
+      { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "luogo", "telefono"], sort_by: "cognome", by_course: false },
+      { sheet: "abbonamenti", fields: ["tessera", "cognome", "nome", "partenza", "luogo", "nascita", "gite", "telefono"], sort_by: "cognome", by_course: false }];
     if (t === "members") return [member("m1", "BIANCHI", null), member("m2", "MORRA", 9), member("m3", "CARLI", null)];
     if (t === "pass_status") return [
       { member_id: "m1", day: "SABATO", trips_used: 1, trips_total: 5 },

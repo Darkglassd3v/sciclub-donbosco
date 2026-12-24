@@ -44,6 +44,7 @@ declare -A NOME=(
   [season_history]="stagioni_chiuse|Totali delle stagioni chiuse"
   [season_breakdown]="stagioni_chiuse_dettaglio|Conteggi per tipologia delle stagioni chiuse"
   [settings]="impostazioni|Impostazioni del sito"
+  [print_sheets]="fogli_pullman|Colonne, ordine e gruppi dei fogli pullman"
   [profiles]="profili|Ruolo di ogni account"
   [role_grants]="permessi|Permessi di ogni ruolo"
   [role_grant_changes]="permessi_modifiche|Chi ha cambiato i permessi e quando"

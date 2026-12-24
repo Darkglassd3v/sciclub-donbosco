@@ -82,6 +82,80 @@ function clubMembers(members, choice) {
 
 const perNome = (a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "it");
 
+/** Gli anni compiuti: "2016-12-25" il 24/12/2026 → 9. Vuoto senza data di nascita. */
+function ageOf(iso, today = new Date()) {
+  if (!iso) return "";
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  return today.getFullYear() - y - (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d) ? 1 : 0);
+}
+
+/** Il corso scritto in un modo solo; «NO» nei fogli vecchi vuol dire niente corso. */
+const courseName = (s) => (departureName(s.course_type) === "NO" ? "" : departureName(s.course_type));
+
+/**
+ * Contenuto dei fogli (dalla 3.39): si sceglie in Gestione › Fogli pullman (fogli.html) e sta nella tabella
+ * print_sheets, una riga per foglio: i corsisti e, con una scelta sola, abbonamenti del giorno e jolly.
+ * Le colonne possibili: [chiave, intestazione, valore(socio, { partenze, gite })]. Una chiave nuova va anche nel
+ * vincolo print_sheets_valid di schema.sql.
+ */
+const SHEET_FIELDS = [
+  ["tessera", "N. tessera", (s) => s.card_number || ""],
+  ["cognome", "Cognome", (s) => s.last_name],
+  ["nome", "Nome", (s) => s.first_name],
+  ["partenza", "Partenza", (s, { partenze }) => partenze.get(s.id) || ""],
+  ["corso", "Corso", courseName],
+  ["luogo", "Luogo di nascita", (s) => s.birth_place || ""],
+  ["nascita", "Data di nascita", (s) => dataExcel(s.birth_date)],
+  ["eta", "Età", (s) => ageOf(s.birth_date)],
+  ["gite", "Gite fatte", (s, { gite }) => gite(s.id)],
+  ["telefono", "Telefono", (s) => s.phone || ""],
+  ["note", "Note", (s) => s.notes || ""],
+];
+const SHEET_KINDS = {
+  corsisti: { nome: "Corsisti", campi: SHEET_FIELDS.filter(([key]) => key !== "gite"), gruppi: true },
+  abbonamenti: { nome: "Abbonamenti e jolly", campi: SHEET_FIELDS, gruppi: false },
+};
+/** L'ordine dei soci; a pari merito per cognome e nome, e chi non ha il dato in fondo. */
+const SHEET_ORDERS = {
+  cognome: ["Cognome e nome", () => 0],
+  tessera: ["Numero di tessera", (a, b) => (Number(a.card_number) || Infinity) - (Number(b.card_number) || Infinity) || 0],
+  eta: ["Età, dai più piccoli", (a, b) => (b.birth_date || "").localeCompare(a.birth_date || "")],
+};
+const fieldLabel = (key) => SHEET_FIELDS.find(([k]) => k === key)[1];
+
+/** Le righe di print_sheets per foglio: { corsisti: { fields, sort_by, by_course }, abbonamenti: … }. */
+function sheetConfigs(rows) {
+  return Object.fromEntries(Object.entries(SHEET_KINDS).map(([kind, { campi: known }]) => {
+    const row = rows.find((r) => r.sheet === kind);
+    if (!row || !SHEET_ORDERS[row.sort_by]) throw new Error(`configurazione dei fogli «${kind}» non trovata`);
+    // Un campo di una versione più nuova del sito si lascia cadere.
+    return [kind, { ...row, fields: [...new Set(row.fields)].filter((key) => known.some(([k]) => k === key)) }];
+  }));
+}
+
+const sheetKind = (sheet) => (sheet.titolo === "Corsisti" ? "corsisti" : "abbonamenti");
+
+/**
+ * Le righe di un foglio di lavoro secondo la configurazione: titolo, nomi delle colonne, soci. Coi gruppi per corso,
+ * prima di ogni corso una riga «CORSO SCI ADULTI: 9»; `sezioni` dice quali sono. La partenza c'è solo nel foglio
+ * «Tutti»: negli altri è già il nome del foglio.
+ */
+function sheetTable(keyName, sheet, group, configs, passList) {
+  const { fields, sort_by: sortBy, by_course: byCourse } = configs[sheetKind(sheet)];
+  const columns = fields.filter((key) => key !== "partenza" || group.tutti).map((key) => SHEET_FIELDS.find(([k]) => k === key));
+  const context = { partenze: group.partenze, gite: (id) => tripsDone(passList, id, sheet.gite || []) };
+  const people = [...group.soci].sort((a, b) => SHEET_ORDERS[sortBy][1](a, b) || perNome(a, b));
+  const rows = [[excelTitle(keyName, sheet.titolo)], columns.map(([, label]) => label)];
+  const sections = [];
+  const courses = byCourse ? [...new Set(people.map(courseName))].sort((a, b) => a.localeCompare(b, "it")) : [null];
+  for (const course of courses) {
+    const inCourse = course === null ? people : people.filter((s) => courseName(s) === course);
+    if (course !== null) { sections.push(rows.length); rows.push([`${course}: ${inCourse.length}`]); }
+    rows.push(...inCourse.map((s) => columns.map(([, , theValue]) => theValue(s, context))));
+  }
+  return { rows, sezioni: sections };
+}
+
 /**
  * Soci in gruppi per partenza, "Senza partenza" in fondo: chi non l'ha deve
  * esserci lo stesso. `righe` sono coppie [socio, giorni]: la partenza è quella

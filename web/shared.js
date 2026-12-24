@@ -828,6 +828,50 @@ function dataExcel(iso) {
   return new Date(a, m - 1, g);
 }
 
+/**
+ * Scelta delle colonne (Elenco soci e, dalla 3.39, Fogli pullman): una riga per colonna in `list`, con la casella e i
+ * pulsanti «Su» e «Giù». Prima quelle in `ticked`, nel loro ordine, poi le altre di `columns` ([[chiave, nome], …]);
+ * quelle in `locked` non si possono togliere.
+ */
+function fillColumnPicker(list, columns, ticked, locked = []) {
+  const path = { su: '<path d="m6 15 6-6 6 6"/>', giu: '<path d="m6 9 6 6 6-6"/>' };
+  const arrow = (dir, key, label) => `<button type="button" class="button is-light" data-colonna="${key}" data-sposta="${dir}" `
+    + `aria-label="Sposta ${esc(label)} più ${dir === "su" ? "su" : "giù"}"><svg class="icona" viewBox="0 0 24 24" fill="none" `
+    + `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path[dir]}</svg>`
+    + `<span>${dir === "su" ? "Su" : "Giù"}</span></button>`;
+  const order = [...ticked.map((key) => columns.find(([k]) => k === key)), ...columns.filter(([key]) => !ticked.includes(key))];
+  list.innerHTML = order.map(([key, label]) => `<li><label class="checkbox"><input type="checkbox" value="${key}"`
+    + `${ticked.includes(key) ? " checked" : ""}${locked.includes(key) ? " disabled" : ""}> ${esc(label)}</label>`
+    + `${arrow("su", key, label)}${arrow("giu", key, label)}</li>`).join("");
+  markColumnEnds(list);
+}
+
+/** Il primo non sale e l'ultimo non scende. */
+function markColumnEnds(list) {
+  [...list.children].forEach((li, i, items) => {
+    li.querySelector('[data-sposta="su"]').disabled = i === 0;
+    li.querySelector('[data-sposta="giu"]').disabled = i === items.length - 1;
+  });
+}
+
+/**
+ * «Su» e «Giù» spostano la colonna di un posto; il lettore di schermo sente in `live` dove è finita (`first`: il
+ * numero della prima) e il fuoco resta sul pulsante, o passa all'altro se questo arriva in cima o in fondo.
+ */
+function moveColumn(event, live, first = 1) {
+  const button = event.target.closest("[data-sposta]");
+  if (!button || button.disabled) return;
+  const item = button.closest("li"), list = item.parentElement;
+  const up = button.dataset.sposta === "su";
+  const other = up ? item.previousElementSibling : item.nextElementSibling;
+  if (!other) return;
+  if (up) other.before(item); else other.after(item);
+  markColumnEnds(list);
+  const items = [...list.children];
+  live.textContent = `${item.querySelector("label").textContent.trim()} ora è la colonna ${items.indexOf(item) + first} di ${items.length + first - 1}.`;
+  (button.disabled ? item.querySelector(`[data-sposta="${up ? "giu" : "su"}"]`) : button).focus();
+}
+
 /** Lunghezza a schermo di una cella: una data vale "31/12/2026", non il numero di serie di Excel. */
 const cellLength = (v) => (v instanceof Date ? 10 : String(v ?? "").length);
 
@@ -852,11 +896,13 @@ function columnWidths(rows, heading = 0, factor = 1, headFactor = factor) {
  * quanto il testo, dati in corpo 14 (prima 12), intestazione delle colonne in
  * grassetto 15 bianco sul blu del club, così non si confonde coi dati. Le
  * righe prima di `intestazione` sono titoli: grassetto 18, unite su tutte le
- * colonne. `opzioni` passa ad aoa_to_sheet (dateNF).
+ * colonne. `sezioni`: i numeri delle righe che fanno da titolo a un gruppo di soci (i corsi nelle Stampe), unite
+ * e su fondo chiaro. `aCapo`: i testi più lunghi della colonna (50 al massimo) vanno a capo in una riga più alta.
+ * `opzioni` passa ad aoa_to_sheet (dateNF).
  */
-function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, ...options } = {}) {
+function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, sezioni: sections = [], aCapo: wrap = false, ...options } = {}) {
   const sheet = XLSX.utils.aoa_to_sheet(rows, options);
-  const cols = columnWidths(rows, heading, 1.3, 1.5);
+  const cols = columnWidths(rows.filter((_, r) => !sections.includes(r)), heading, 1.3, 1.5);
   sheet["!cols"] = cols;
   const font = { name: "Calibri", sz: 14 };
   const styles = {
@@ -865,16 +911,22 @@ function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null,
       alignment: { vertical: "center" } },
     // A sinistra anche date e numeri: a destra una data toccava la colonna dopo.
     dati: { font, alignment: { vertical: "center", horizontal: "left" } },
+    sezione: { font: { ...font, sz: 15, bold: true, color: { rgb: "084C8D" } }, fill: { patternType: "solid", fgColor: { rgb: tint("084C8D") } },
+      alignment: { vertical: "center" } },
   };
+  // In una colonna larga 50 stanno circa 36 caratteri in corpo 14.
+  const lines = (v) => Math.ceil(cellLength(v) / 36);
   for (const [addressText, cell] of Object.entries(sheet)) {
     if (addressText[0] === "!") continue;
     const { r } = XLSX.utils.decode_cell(addressText);
-    const stile = styles[r < heading ? "titolo" : r === heading ? "testa" : "dati"];
+    const stile = styles[r < heading ? "titolo" : r === heading ? "testa" : sections.includes(r) ? "sezione" : "dati"];
     // Il formato delle date (dateNF) va dentro lo stile, se no lo stile lo cancella.
     cell.s = cell.z ? { ...stile, numFmt: cell.z } : stile;
+    if (wrap && r > heading && !sections.includes(r) && lines(cell.v) > 1) cell.s = { ...cell.s, alignment: { ...cell.s.alignment, wrapText: true } };
   }
   // Altezze delle righe per il corpo più grande: Excel non le rifà da solo.
-  sheet["!rows"] = rows.map((_, r) => ({ hpt: r < heading ? 30 : r === heading ? 26 : 22 }));
+  sheet["!rows"] = rows.map((row, r) => ({ hpt: r < heading ? 30 : r === heading ? 26
+    : wrap && !sections.includes(r) ? 22 * Math.max(1, ...row.map(lines)) : 22 }));
   if (groups) {
     // Gruppi di colonne (`gruppi`: [{ nome, colore, colonne }], nella riga subito sopra i nomi delle
     // colonne): ognuno col suo colore, unito sulle sue colonne; i nomi delle colonne nello stesso
@@ -895,6 +947,7 @@ function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null,
   } else if (heading > 0) {
     sheet["!merges"] = Array.from({ length: heading }, (_, r) => ({ s: { r, c: 0 }, e: { r, c: Math.max(0, cols.length - 1) } }));
   }
+  if (sections.length) sheet["!merges"] = [...(sheet["!merges"] || []), ...sections.map((r) => ({ s: { r, c: 0 }, e: { r, c: Math.max(0, cols.length - 1) } }))];
   return sheet;
 }
 

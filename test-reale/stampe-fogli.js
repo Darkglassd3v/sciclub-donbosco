@@ -9,11 +9,14 @@
   window.addEventListener("load", () => setTimeout(async () => { try {
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
-    const preview = (day) => document.querySelector(`[data-anteprima="${day}"]`)?.textContent.replace(/\s+/g, " ").trim() || "";
+    const preview = (day) => [...document.querySelectorAll(`[data-anteprima="${day}"] .blocco-anteprima`)]
+      .map((b) => `${b.firstChild.textContent}: ${b.lastChild.textContent}`).join(" · ");
     const expected = (day) => [
       ...(day === "MARTEDI" ? [] : [`Corsisti: ${EXPECTED.corsisti[day] || 0}`]),
       `Abbonamenti 5 gite: ${EXPECTED.abbonati[day] || 0}`, `Jolly: ${EXPECTED.jolly}`].join(" · ");
     for (const day of ["SABATO", "DOMENICA", "MARTEDI"]) test(`anteprima${day}`, preview(day) === expected(day), `«${preview(day)}» contro «${expected(day)}»`);
+    // Dalla 3.39 il contenuto dei fogli viene da print_sheets: chi ha «stampe» lo legge.
+    test("contenuto", /Per corso/.test(document.getElementById("contenutoFogli")?.textContent), document.getElementById("contenutoFogli")?.textContent.slice(0, 120));
     test("senzaErrori", !errors.length, errors.join(" / ").slice(0, 160));
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 150)})`; } }, 4000));

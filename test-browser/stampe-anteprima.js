@@ -24,6 +24,9 @@
   const member = (id, last_name, extra = {}) => ({ id, last_name, first_name: "PROVA", card_number: id.slice(1), birth_place: "ASTI",
     birth_date: "2012-03-04", phone: "333", saturday_departure: null, sunday_departure: null, course_type: null, course_day: null, ...extra });
   FAKE.risposta = (t) => {
+    if (t === "print_sheets") return [
+      { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "luogo", "telefono"], sort_by: "cognome", by_course: false },
+      { sheet: "abbonamenti", fields: ["tessera", "cognome", "nome", "partenza", "luogo", "nascita", "gite", "telefono"], sort_by: "cognome", by_course: false }];
     if (t === "members") return [
       member("m1", "BIANCHI", { course_type: "CORSO SCI 10 - 14", course_day: "SABATO" }),
       member("m2", "ALBERTI", { course_type: "CORSO SCI ADULTI", course_day: "SABATO", sunday_departure: "OPESSINA - MONTEGROSSO" }),

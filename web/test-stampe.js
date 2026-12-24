@@ -9,9 +9,10 @@ const fs = require("fs");
 const path = require("path");
 
 const source = fs.readFileSync(path.join(__dirname, "stampe.js"), "utf8");
-const { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople, clubMembers } =
+const { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople, clubMembers, sheetConfigs, sheetTable, sheetKind, ageOf } =
   (0, eval)(`(() => { ${source}; return { daySheets, departureName, excelSheetName, excelTitle, tripsDone, sheetPeople,
-    clubMembers: typeof clubMembers === "function" ? clubMembers : null }; })()`);
+    clubMembers: typeof clubMembers === "function" ? clubMembers : null,
+    ...(typeof sheetTable === "function" ? { sheetConfigs, sheetTable, sheetKind, ageOf } : {}) }; })()`);
 
 const member = (id, last_name, extra = {}) => ({ id, last_name, first_name: "A", ...extra });
 const members = [
@@ -186,6 +187,57 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
   assert.strictEqual(ids("tutti"), "d1,m1,d2,x1", "Tutti: manca qualcuno");
   assert.strictEqual(ids("9"), "m1", "Moncalvo: entrano altri soci, o non entra il suo");
   assert.strictEqual(ids(undefined), "d1,d2", "senza scelta non vale Don Bosco");
+}
+
+// Contenuto dei fogli scelto in Gestione › Fogli pullman (dalla 3.39, tabella print_sheets): colonne nel loro
+// ordine, ordine dei soci e gruppi per corso, una scelta per i corsisti e una per abbonamenti e jolly.
+{
+  assert.ok(sheetTable, "manca sheetTable() in stampe.js");
+  globalThis.dataExcel = (iso) => iso || "";   // in shared.js, qui basta il testo
+  const saved = [
+    { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "telefono"], sort_by: "cognome", by_course: true },
+    { sheet: "abbonamenti", fields: ["cognome", "nome", "partenza", "gite", "nascita", "vecchio"], sort_by: "tessera", by_course: false },
+  ];
+  const configs = sheetConfigs(saved);
+  assert.deepStrictEqual(configs.abbonamenti.fields, ["cognome", "nome", "partenza", "gite", "nascita"], "un campo sconosciuto resta");
+  assert.throws(() => sheetConfigs([saved[0]]), /abbonamenti/i, "senza una configurazione si va avanti lo stesso");
+
+  const people = [
+    member("a", "ZORZI", { card_number: "10", course_type: "CORSO SCI ADULTI", course_day: "SABATO", saturday_departure: "ASTI", phone: "1", birth_date: "1990-01-01" }),
+    member("b", "BIANCHI", { card_number: "9", course_type: "CORSO SCI BABY FINO 10", course_day: "SABATO", phone: "2", birth_date: "2019-01-01" }),
+    member("c", "ABATE", { card_number: null, course_type: " corso sci  adulti ", course_day: "SABATO", phone: "3" }),
+  ];
+  const [courses] = daySheets("SABATO", people, []);
+  assert.strictEqual(sheetKind(courses), "corsisti");
+  const all = sheetTable("SABATO", courses, courses.gruppi[0], configs, []);
+  assert.deepStrictEqual(all.rows, [
+    ["CORSI SABATO"],
+    ["N. tessera", "Cognome", "Nome", "Partenza", "Corso", "Telefono"],
+    ["CORSO SCI ADULTI: 2"],
+    ["", "ABATE", "A", "", "CORSO SCI ADULTI", "3"],
+    ["10", "ZORZI", "A", "ASTI", "CORSO SCI ADULTI", "1"],
+    ["CORSO SCI BABY FINO 10: 1"],
+    ["9", "BIANCHI", "A", "", "CORSO SCI BABY FINO 10", "2"],
+  ]);
+  assert.deepStrictEqual(all.sezioni, [2, 5], "righe dei gruppi");
+  // Nel foglio di una partenza la colonna Partenza non serve.
+  assert.deepStrictEqual(sheetTable("SABATO", courses, courses.gruppi[1], configs, []).rows[1], ["N. tessera", "Cognome", "Nome", "Corso", "Telefono"]);
+
+  // Abbonamenti e jolly: la stessa configurazione, in ordine di tessera come numero, chi non l'ha in fondo.
+  const passes = ["a", "b", "c"].map((id) => ({ member_id: id, day: "JOLLY", trips_used: 1, trips_total: 5 }));
+  const jolly = daySheets("SABATO", people, passes)[2];
+  assert.strictEqual(sheetKind(jolly), "abbonamenti");
+  const table = sheetTable("SABATO", jolly, jolly.gruppi[0], configs, passes);
+  assert.deepStrictEqual(table.rows.slice(1), [["Cognome", "Nome", "Partenza", "Gite fatte", "Data di nascita"],
+    ["BIANCHI", "A", "", "1/5", "2019-01-01"], ["ZORZI", "A", "ASTI", "1/5", "1990-01-01"], ["ABATE", "A", "", "1/5", ""]]);
+  assert.deepStrictEqual(table.sezioni, []);
+
+  // Per età: prima i più piccoli, chi non ha la data in fondo.
+  const byAge = sheetConfigs([{ ...saved[0], sort_by: "eta", by_course: false }, saved[1]]);
+  assert.deepStrictEqual(sheetTable("SABATO", courses, courses.gruppi[0], byAge, []).rows.slice(2).map((r) => r[1]), ["BIANCHI", "ZORZI", "ABATE"]);
+  assert.strictEqual(ageOf("2016-12-25", new Date(2026, 11, 24)), 9, "il compleanno è domani");
+  assert.strictEqual(ageOf("2016-12-24", new Date(2026, 11, 24)), 10, "il compleanno è oggi");
+  assert.strictEqual(ageOf(null), "");
 }
 
 console.log("test stampe: tutto a posto");
