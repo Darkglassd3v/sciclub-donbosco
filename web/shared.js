@@ -856,9 +856,9 @@ function markColumnEnds(list) {
 
 /**
  * «Su» e «Giù» spostano la colonna di un posto; il lettore di schermo sente in `live` dove è finita (`first`: il
- * numero della prima) e il fuoco resta sul pulsante, o passa all'altro se questo arriva in cima o in fondo.
+ * numero della prima, `what`: come si chiama) e il fuoco resta sul pulsante, o passa all'altro se questo arriva in cima o in fondo.
  */
-function moveColumn(event, live, first = 1) {
+function moveColumn(event, live, first = 1, what = "la colonna") {
   const button = event.target.closest("[data-sposta]");
   if (!button || button.disabled) return;
   const item = button.closest("li"), list = item.parentElement;
@@ -868,7 +868,7 @@ function moveColumn(event, live, first = 1) {
   if (up) other.before(item); else other.after(item);
   markColumnEnds(list);
   const items = [...list.children];
-  live.textContent = `${item.querySelector("label").textContent.trim()} ora è la colonna ${items.indexOf(item) + first} di ${items.length + first - 1}.`;
+  live.textContent = `${item.querySelector("label").textContent.trim()} ora è ${what} ${items.indexOf(item) + first} di ${items.length + first - 1}.`;
   (button.disabled ? item.querySelector(`[data-sposta="${up ? "giu" : "su"}"]`) : button).focus();
 }
 
@@ -896,13 +896,14 @@ function columnWidths(rows, heading = 0, factor = 1, headFactor = factor) {
  * quanto il testo, dati in corpo 14 (prima 12), intestazione delle colonne in
  * grassetto 15 bianco sul blu del club, così non si confonde coi dati. Le
  * righe prima di `intestazione` sono titoli: grassetto 18, unite su tutte le
- * colonne. `sezioni`: i numeri delle righe che fanno da titolo a un gruppo di soci (i corsi nelle Stampe), unite
- * e su fondo chiaro. `aCapo`: i testi più lunghi della colonna (50 al massimo) vanno a capo in una riga più alta.
+ * colonne. `sezioni` ([[riga, livello], …]): le righe che fanno da titolo a un gruppo di soci (i corsi nelle
+ * Stampe), unite e su fondo chiaro, sempre più chiaro e rientrato scendendo di livello. `aCapo`: i testi più lunghi della colonna (50 al massimo) vanno a capo in una riga più alta.
  * `opzioni` passa ad aoa_to_sheet (dateNF).
  */
-function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, sezioni: sections = [], aCapo: wrap = false, ...options } = {}) {
+function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, sezioni: sectionList = [], aCapo: wrap = false, ...options } = {}) {
   const sheet = XLSX.utils.aoa_to_sheet(rows, options);
-  const cols = columnWidths(rows.filter((_, r) => !sections.includes(r)), heading, 1.3, 1.5);
+  const sections = new Map(sectionList);
+  const cols = columnWidths(rows.filter((_, r) => !sections.has(r)), heading, 1.3, 1.5);
   sheet["!cols"] = cols;
   const font = { name: "Calibri", sz: 14 };
   const styles = {
@@ -911,22 +912,23 @@ function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null,
       alignment: { vertical: "center" } },
     // A sinistra anche date e numeri: a destra una data toccava la colonna dopo.
     dati: { font, alignment: { vertical: "center", horizontal: "left" } },
-    sezione: { font: { ...font, sz: 15, bold: true, color: { rgb: "084C8D" } }, fill: { patternType: "solid", fgColor: { rgb: tint("084C8D") } },
-      alignment: { vertical: "center" } },
   };
+  const sectionStyle = (depth) => ({ font: { ...font, sz: depth ? 14 : 15, bold: true, color: { rgb: "084C8D" } },
+    fill: { patternType: "solid", fgColor: { rgb: tint("084C8D", Math.min(.95, .75 + .12 * depth)) } },
+    alignment: { vertical: "center", horizontal: "left", ...(depth ? { indent: depth } : {}) } });
   // In una colonna larga 50 stanno circa 36 caratteri in corpo 14.
   const lines = (v) => Math.ceil(cellLength(v) / 36);
   for (const [addressText, cell] of Object.entries(sheet)) {
     if (addressText[0] === "!") continue;
     const { r } = XLSX.utils.decode_cell(addressText);
-    const stile = styles[r < heading ? "titolo" : r === heading ? "testa" : sections.includes(r) ? "sezione" : "dati"];
+    const stile = sections.has(r) ? sectionStyle(sections.get(r)) : styles[r < heading ? "titolo" : r === heading ? "testa" : "dati"];
     // Il formato delle date (dateNF) va dentro lo stile, se no lo stile lo cancella.
     cell.s = cell.z ? { ...stile, numFmt: cell.z } : stile;
-    if (wrap && r > heading && !sections.includes(r) && lines(cell.v) > 1) cell.s = { ...cell.s, alignment: { ...cell.s.alignment, wrapText: true } };
+    if (wrap && r > heading && !sections.has(r) && lines(cell.v) > 1) cell.s = { ...cell.s, alignment: { ...cell.s.alignment, wrapText: true } };
   }
   // Altezze delle righe per il corpo più grande: Excel non le rifà da solo.
   sheet["!rows"] = rows.map((row, r) => ({ hpt: r < heading ? 30 : r === heading ? 26
-    : wrap && !sections.includes(r) ? 22 * Math.max(1, ...row.map(lines)) : 22 }));
+    : wrap && !sections.has(r) ? 22 * Math.max(1, ...row.map(lines)) : 22 }));
   if (groups) {
     // Gruppi di colonne (`gruppi`: [{ nome, colore, colonne }], nella riga subito sopra i nomi delle
     // colonne): ognuno col suo colore, unito sulle sue colonne; i nomi delle colonne nello stesso
@@ -947,7 +949,7 @@ function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null,
   } else if (heading > 0) {
     sheet["!merges"] = Array.from({ length: heading }, (_, r) => ({ s: { r, c: 0 }, e: { r, c: Math.max(0, cols.length - 1) } }));
   }
-  if (sections.length) sheet["!merges"] = [...(sheet["!merges"] || []), ...sections.map((r) => ({ s: { r, c: 0 }, e: { r, c: Math.max(0, cols.length - 1) } }))];
+  if (sections.size) sheet["!merges"] = [...(sheet["!merges"] || []), ...[...sections.keys()].map((r) => ({ s: { r, c: 0 }, e: { r, c: Math.max(0, cols.length - 1) } }))];
   return sheet;
 }
 

@@ -16,7 +16,7 @@
       `Abbonamenti 5 gite: ${EXPECTED.abbonati[day] || 0}`, `Jolly: ${EXPECTED.jolly}`].join(" · ");
     for (const day of ["SABATO", "DOMENICA", "MARTEDI"]) test(`anteprima${day}`, preview(day) === expected(day), `«${preview(day)}» contro «${expected(day)}»`);
     // Dalla 3.39 il contenuto dei fogli viene da print_sheets: chi ha «stampe» lo legge.
-    test("contenuto", /Per corso/.test(document.getElementById("contenutoFogli")?.textContent), document.getElementById("contenutoFogli")?.textContent.slice(0, 120));
+    test("contenuto", /Corso(?!,)/.test(document.getElementById("contenutoFogli")?.textContent), document.getElementById("contenutoFogli")?.textContent.slice(0, 120));
     test("senzaErrori", !errors.length, errors.join(" / ").slice(0, 160));
     document.title = "RISULTATO " + r.join(" ");
   } catch (e) { document.title = `RISULTATO eccezione=NO(${String(e?.message || e).slice(0, 150)})`; } }, 4000));

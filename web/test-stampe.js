@@ -195,8 +195,8 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
   assert.ok(sheetTable, "manca sheetTable() in stampe.js");
   globalThis.dataExcel = (iso) => iso || "";   // in shared.js, qui basta il testo
   const saved = [
-    { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "telefono"], sort_by: "cognome", by_course: true },
-    { sheet: "abbonamenti", fields: ["cognome", "nome", "partenza", "gite", "nascita", "vecchio"], sort_by: "tessera", by_course: false },
+    { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "telefono"], sort_by: "cognome", group_by: ["corso"] },
+    { sheet: "abbonamenti", fields: ["cognome", "nome", "partenza", "gite", "nascita", "vecchio"], sort_by: "tessera", group_by: [] },
   ];
   const configs = sheetConfigs(saved);
   assert.deepStrictEqual(configs.abbonamenti.fields, ["cognome", "nome", "partenza", "gite", "nascita"], "un campo sconosciuto resta");
@@ -219,7 +219,7 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
     ["CORSO SCI BABY FINO 10: 1"],
     ["9", "BIANCHI", "A", "", "CORSO SCI BABY FINO 10", "2"],
   ]);
-  assert.deepStrictEqual(all.sezioni, [2, 5], "righe dei gruppi");
+  assert.deepStrictEqual(all.sezioni, [[2, 0], [5, 0]], "righe dei gruppi");
   // Nel foglio di una partenza la colonna Partenza non serve.
   assert.deepStrictEqual(sheetTable("SABATO", courses, courses.gruppi[1], configs, []).rows[1], ["N. tessera", "Cognome", "Nome", "Corso", "Telefono"]);
 
@@ -232,8 +232,47 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
     ["BIANCHI", "A", "", "1/5", "2019-01-01"], ["ZORZI", "A", "ASTI", "1/5", "1990-01-01"], ["ABATE", "A", "", "1/5", ""]]);
   assert.deepStrictEqual(table.sezioni, []);
 
+  // Dalla 3.40 più livelli, nell'ordine scelto. Nel foglio «Tutti» chi ha due partenze sta sotto ognuna, chi non ha il
+  // dato in fondo; il conteggio è di persone.
+  {
+    const two = [...people, member("d", "DORIA", { card_number: "4", course_type: "CORSO SCI ADULTI", course_day: "SABATO", saturday_departure: "FELIZZANO, ASTI" })];
+    const [sheet] = daySheets("SABATO", two, []);
+    const grouped = (group, levels, f = sheet) => {
+      const config = sheetConfigs([{ ...saved[0], fields: ["cognome", "nome"], group_by: levels }, { ...saved[1], fields: ["cognome", "nome"], group_by: levels }]);
+      const { rows, sezioni } = sheetTable("SABATO", f, group, config, []);
+      const depth = new Map(sezioni);
+      return rows.slice(2).map((r, i) => (depth.has(i + 2) ? "#".repeat(depth.get(i + 2) + 1) + r[0] : r[0]));
+    };
+    assert.deepStrictEqual(grouped(sheet.gruppi[0], ["partenza", "corso"]), ["#ASTI: 2", "##CORSO SCI ADULTI: 2", "DORIA", "ZORZI",
+      "#FELIZZANO: 1", "##CORSO SCI ADULTI: 1", "DORIA", "#Senza partenza: 2", "##CORSO SCI ADULTI: 1", "ABATE", "##CORSO SCI BABY FINO 10: 1", "BIANCHI"]);
+    assert.deepStrictEqual(grouped(sheet.gruppi[0], ["corso", "partenza"]), ["#CORSO SCI ADULTI: 3", "##ASTI: 2", "DORIA", "ZORZI", "##FELIZZANO: 1", "DORIA",
+      "##Senza partenza: 1", "ABATE", "#CORSO SCI BABY FINO 10: 1", "##Senza partenza: 1", "BIANCHI"]);
+    // Il foglio di una partenza e il martedì saltano quel livello.
+    assert.strictEqual(sheet.gruppi[1].titolo, "Partenza da ASTI");
+    assert.deepStrictEqual(grouped(sheet.gruppi[1], ["partenza", "corso"]), ["#CORSO SCI ADULTI: 2", "DORIA", "ZORZI"]);
+    const [tuesday] = daySheets("MARTEDI", [member("m", "MARTE")], [{ member_id: "m", day: "MARTEDI" }]);
+    assert.deepStrictEqual(grouped(tuesday.gruppi[0], ["partenza", "corso"], tuesday), ["#Senza corso: 1", "MARTE"]);
+    // Negli abbonamenti il corso può essere di un altro giorno: si scrive quale, nel gruppo e nella colonna.
+    const subscriber = member("s", "SARTI", { course_type: "CORSO SCI ADULTI", course_day: "DOMENICA" });
+    const pass = [{ member_id: "s", day: "SABATO" }];
+    const subscribers = daySheets("SABATO", [subscriber], pass)[1];
+    assert.deepStrictEqual(grouped(subscribers.gruppi[0], ["corso"], subscribers), ["#CORSO SCI ADULTI (DOMENICA): 1", "SARTI"]);
+    assert.strictEqual(sheetTable("SABATO", subscribers, subscribers.gruppi[0],
+      sheetConfigs([saved[0], { ...saved[1], fields: ["cognome", "nome", "corso"] }]), pass).rows[2][2], "CORSO SCI ADULTI (DOMENICA)");
+    // «NO» nei fogli vecchi vuol dire nessuna partenza, come nelle viste del database.
+    const [noPlace] = daySheets("SABATO", [member("n", "NERI", { course_type: "CORSO", course_day: "SABATO", saturday_departure: "no" })], []);
+    assert.deepStrictEqual(noPlace.gruppi.map((g) => g.titolo), ["Tutti", "Senza partenza"]);
+    assert.deepStrictEqual(grouped(noPlace.gruppi[0], ["partenza"]), ["#Senza partenza: 1", "NERI"]);
+    // Le età in ordine di numero, non di testo.
+    const year = new Date().getFullYear();
+    const ages = [["x", 9], ["y", 10], ["z", 1]].map(([id, age]) => member(id, id.toUpperCase(), { course_type: "CORSO", course_day: "SABATO", birth_date: `${year - age}-01-01` }));
+    const [byYears] = daySheets("SABATO", [...ages, member("w", "W", { course_type: "CORSO", course_day: "SABATO" })], []);
+    assert.deepStrictEqual(grouped(byYears.gruppi[0], ["eta"]), ["#1 anno: 1", "Z", "#9 anni: 1", "X", "#10 anni: 1", "Y", "#Senza data di nascita: 1", "W"]);
+    assert.deepStrictEqual(sheetConfigs([{ ...saved[0], group_by: ["vecchio", "corso"] }, saved[1]]).corsisti.group_by, ["corso"], "un livello sconosciuto resta");
+  }
+
   // Per età: prima i più piccoli, chi non ha la data in fondo.
-  const byAge = sheetConfigs([{ ...saved[0], sort_by: "eta", by_course: false }, saved[1]]);
+  const byAge = sheetConfigs([{ ...saved[0], sort_by: "eta", group_by: [] }, saved[1]]);
   assert.deepStrictEqual(sheetTable("SABATO", courses, courses.gruppi[0], byAge, []).rows.slice(2).map((r) => r[1]), ["BIANCHI", "ZORZI", "ABATE"]);
   assert.strictEqual(ageOf("2016-12-25", new Date(2026, 11, 24)), 9, "il compleanno è domani");
   assert.strictEqual(ageOf("2016-12-24", new Date(2026, 11, 24)), 10, "il compleanno è oggi");

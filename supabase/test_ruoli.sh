@@ -325,7 +325,7 @@ begin
     -- Contenuto dei fogli pullman (dalla 3.39): lo legge chi scarica i fogli, lo cambia solo Gestione; le due righe
     -- non si aggiungono e non si tolgono.
     ('leggi',  'select 1 from public.print_sheets',                              'SSxxSxx'),
-    ('scrivi', 'update public.print_sheets set by_course = by_course',            'Sxxxxxx'),
+    ('scrivi', 'update public.print_sheets set group_by = group_by',            'Sxxxxxx'),
     ('scrivi', 'insert into public.print_sheets (sheet, fields) values (''prova'', array[''cognome'', ''nome''])', 'xxxxxxx'),
     ('scrivi', 'delete from public.print_sheets',                                'xxxxxxx'),
     ('leggi',  'select 1 from public.telegram_phones',                           'Sxxxxxx'),
@@ -3253,13 +3253,14 @@ reset role;
 do $$
 declare sbagliata text;
 begin
-  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'] and sort_by = 'cognome' and by_course
+  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'] and sort_by = 'cognome' and group_by = array['corso']
           from public.print_sheets where sheet = 'corsisti'), 'fogli: configurazione di partenza dei corsisti';
-  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'] and sort_by = 'cognome' and not by_course
+  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'] and sort_by = 'cognome' and group_by = '{}'
           from public.print_sheets where sheet = 'abbonamenti'), 'fogli: configurazione di partenza degli abbonamenti';
   foreach sbagliata in array array[
     'fields = array[''cognome'']', 'fields = array[''cognome'', ''nome'', ''tax_code'']', 'fields = array[''cognome'', ''nome'', null]',
-    'fields = array[''cognome'', ''nome'', ''gite'']', 'sort_by = ''prova''', 'fields = null'] loop
+    'fields = array[''cognome'', ''nome'', ''gite'']', 'sort_by = ''prova''', 'fields = null',
+    'group_by = array[''note'']', 'group_by = array[''corso'', null]', 'group_by = null'] loop
     begin
       execute 'update public.print_sheets set ' || sbagliata || ' where sheet = ''corsisti''';
       raise exception 'ASSERZIONE: fogli, accettato %', sbagliata;
@@ -3271,14 +3272,23 @@ begin
     raise exception 'ASSERZIONE: fogli, abbonamenti raggruppati per corso';
   exception when check_violation then null;
   end;
-  update public.print_sheets set sort_by = 'eta' where sheet = 'corsisti';
+  update public.print_sheets set sort_by = 'eta', group_by = array['partenza', 'corso'] where sheet = 'corsisti';
 end $$;
 FINE
 # Riapplicare lo schema non rimette la configurazione di partenza sopra quella scelta.
 psql_ < "$QUI/schema.sql" >/dev/null
 psql_ <<'FINE'
 do $$ begin
-  assert (select sort_by from public.print_sheets where sheet = 'corsisti') = 'eta', 'fogli: lo schema riapplicato cancella la scelta';
+  assert (select sort_by = 'eta' and group_by = array['partenza', 'corso'] from public.print_sheets where sheet = 'corsisti'), 'fogli: lo schema riapplicato cancella la scelta';
+end $$;
+-- Dalla 3.39 alla 3.40: la casella «Raggruppa per corso» (by_course) diventa il primo livello di group_by.
+alter table public.print_sheets drop column group_by;
+FINE
+psql_ < "$QUI/schema.sql" >/dev/null
+psql_ <<'FINE'
+do $$ begin
+  assert (select group_by = array['corso'] from public.print_sheets where sheet = 'corsisti')
+    and (select group_by = '{}' from public.print_sheets where sheet = 'abbonamenti'), 'fogli: by_course non è passato a group_by';
 end $$;
 
 -- 3.28: il sesso del socio (members.sex), scelto a mano nella scheda: M, F o vuoto, nient'altro.

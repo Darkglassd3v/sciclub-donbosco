@@ -19,8 +19,8 @@
     book_append_sheet: (book, sheet, name) => { book.SheetNames.push(name); book.Sheets[name] = sheet; SHEETS.push([name, sheet]); },
   } };
   const config = [
-    { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "corso", "telefono"], sort_by: "cognome", by_course: true },
-    { sheet: "abbonamenti", fields: ["cognome", "nome", "gite"], sort_by: "tessera", by_course: false }];
+    { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "corso", "telefono"], sort_by: "cognome", group_by: ["corso"] },
+    { sheet: "abbonamenti", fields: ["cognome", "nome", "gite"], sort_by: "tessera", group_by: [] }];
   let broken = false;
   const member = (id, last_name, course_type) => ({ id, last_name, first_name: "PROVA", card_number: id.slice(1), birth_place: "ASTI",
     birth_date: "2012-03-04", phone: "333", saturday_departure: null, sunday_departure: null, course_type, course_day: "SABATO", notes: last_name === "BIANCHI" ? "ALLERGIA ".repeat(20) : "NOTA" });
@@ -41,7 +41,7 @@
     try {
       window.downloadPrintableExcel = (book, file) => FILES.push(file);
       const rows = () => [...document.querySelectorAll("#contenutoFogli tr")].map((tr) => [...tr.children].map(text).join("|"));
-      test("tabella", rows()[0] === "Corsisti|N. tessera, Cognome, Nome, Corso, Telefono|Cognome e nome|Per corso"
+      test("tabella", rows()[0] === "Corsisti|N. tessera, Cognome, Nome, Corso, Telefono|Cognome e nome|Corso"
         && rows()[1] === "Abbonamenti e jolly|Cognome, Nome, Gite fatte|Numero di tessera|Nessuno", rows().join(" / "));
       test("dentroLoSchermo", document.documentElement.scrollWidth <= innerWidth, `largo ${document.documentElement.scrollWidth}`);
       await download();
@@ -53,13 +53,20 @@
       test("titoloCorso", sheet?.A3?.s?.font?.bold && !sheet.A4.s.font.bold && sheet["!merges"].some((m) => m.s.r === 2 && m.e.r === 2 && m.e.c === 4)
         && sheet["!cols"][0].wch < 25, JSON.stringify([sheet?.A3?.s?.font, sheet?.["!merges"], sheet?.["!cols"]?.[0]]));
       test("senzaNote", COLUMNS.every((c) => !/notes/.test(c)), COLUMNS.join(" / "));
-      config[0] = { ...config[0], fields: ["cognome", "nome", "note"], by_course: false };
+      config[0] = { ...config[0], fields: ["cognome", "nome", "note"], group_by: [] };
       await download();
       test("riletta", SHEETS[0]?.[1].rows[2].join("|") === "ALBERTI|PROVA|NOTA" && /notes/.test(COLUMNS.at(-1)) && /Note/.test(rows()[0]),
         `${SHEETS[0]?.[1].rows[2]} / ${rows()[0]}`);
       // Una nota lunga va a capo in una riga più alta, le altre righe restano come sono.
       const book = SHEETS[0]?.[1], tall = book?.["!rows"].map((row) => row.hpt) || [];
       test("notaLunga", book?.C4?.s?.alignment?.wrapText && tall[3] > 60 && tall[2] === 22, `${book?.C4?.s?.alignment?.wrapText} ${tall}`);
+      // Due livelli: la tabella li dice in ordine e nel file il primo è più marcato e meno rientrato del secondo.
+      config[0] = { ...config[0], group_by: ["partenza", "corso"] };
+      await download();
+      const levels = SHEETS[0]?.[1];
+      test("dueLivelli", /Partenza, poi Corso/.test(rows()[0]) && levels?.rows[2][0] === "Senza partenza: 3" && levels.rows[3][0] === "CORSO SCI ADULTI: 2"
+        && levels.A3.s.fill.fgColor.rgb !== levels.A4.s.fill.fgColor.rgb && !levels.A3.s.alignment.indent && levels.A4.s.alignment.indent === 1,
+        `${rows()[0]} ${JSON.stringify(levels?.rows.slice(2, 4))}`);
       broken = true;
       await download();
       test("illeggibile", !FILES.length && !SHEETS.length && /non disponibile/i.test(text(el("contenutoFogli"))), `${FILES} «${text(el("contenutoFogli"))}»`);

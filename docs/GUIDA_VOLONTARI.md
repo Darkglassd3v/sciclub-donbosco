@@ -164,10 +164,11 @@ Sopra i pulsanti, **Sci club nei fogli** sceglie chi entra: **Don Bosco** (di pa
 organizza i suoi pullman), **Tutti**, oppure un solo sci club affiliato. La scelta resta salvata per tutti i
 computer, e sotto c'è scritto quanti soci restano fuori.
 
-In fondo alla pagina, **Contenuto dei fogli** dice quali colonne ci sono, in che ordine sono i soci e se sono divisi
-per corso. Lo cambia chi ha Gestione, nella pagina **Fogli pullman** del menu: una scelta per i corsisti e una per
+In fondo alla pagina, **Contenuto dei fogli** dice quali colonne ci sono, in che ordine sono i soci e come sono
+raggruppati. Lo cambia chi ha Gestione, nella pagina **Fogli pullman** del menu: una scelta per i corsisti e una per
 abbonamenti e jolly. Si spuntano le colonne, si spostano con **Su** e **Giù**, si sceglie l'ordine dei soci e si preme
-**Salva**. Vale per tutti dal download successivo.
+**Salva**. Con **Raggruppa per** si dividono i soci per partenza, corso o età, anche insieme: il primo della lista fa i
+gruppi grandi, il successivo li divide (per esempio partenza e poi corso, o il contrario). Vale per tutti dal download successivo.
 
 ## Quanti soci sono assicurati
 
