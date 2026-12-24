@@ -42,7 +42,7 @@
       fail = true; save.click(); await wait(200);
       test("nonSalvato", !saved.length && /rete assente/i.test(text(document.body)) && !save.disabled && !courses.querySelector("[data-gruppi]").checked, "errore non mostrato o scelte perse");
       fail = false; none = true; save.click(); await wait(200);
-      test("nessunaRiga", /non salvat/i.test(text(document.body)), "nessuna riga cambiata e nessun avviso");
+      test("nessunaRiga", /nessuna riga cambiata/i.test(text(document.body)), "nessuna riga cambiata e nessun avviso");
       none = false; save.click(); await wait(200);
       test("salvato", JSON.stringify(saved) === JSON.stringify([[{ fields: ["cognome", "corso", "nome", "telefono"], sort_by: "eta", by_course: false }, ["eq", "sheet", "corsisti"]]]),
         JSON.stringify(saved));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Elenco soci — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261211metodo">
+  <link rel="stylesheet" href="brand.css?v=20261224fogli">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
     /* Elenco dei soci della stagione (dal 18/11/2026), nello stile dei Pagamenti: le classi qui sotto sono quelle
@@ -52,13 +52,6 @@
     .pagine + .tabella-scorrevole, .tabella-scorrevole + .pagine { border-top: 1px solid var(--filo); }
     .unit-title:focus { outline: none; }
     .unit-title:focus-visible { outline: 3px solid var(--blu-dark); outline-offset: 4px; }
-
-    /* La finestra delle colonne: una riga per colonna, la casella e i pulsanti Su e Giù (mai solo trascinare). */
-    .colonne-scelta { list-style: none; margin: 0; padding: 0; }
-    .colonne-scelta li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--filo); }
-    .colonne-scelta li:first-child { border-top: 0; }
-    .colonne-scelta .checkbox { flex: 1; font-size: 1.0625rem; }
-    .colonne-scelta .button { min-height: var(--tocco); gap: 6px; }
 
     @media screen and (max-width: 768px) {
       .custom-table th, .custom-table td, .elenco-soci tr.riga-nucleo th { padding-left: 20px; padding-right: 20px; }
@@ -124,6 +117,7 @@
       <a href="utenti.html">Utenti</a>
       <a href="impostazioni.html">Impostazioni</a>
       <a href="gestione.html">Ruoli e permessi</a>
+      <a href="fogli.html">Fogli pullman</a>
       <a href="bot.html">Bot Telegram</a>
     </details>
     <div class="menu-fondo">
@@ -210,7 +204,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261211pos"></script>
+<script src="shared.js?v=20261224fogli"></script>
 <script>
   // Elenco dei soci della stagione (richieste del 18/11/2026): in ordine di tessera, con i numeri liberi, a pagine,
   // con la ricerca della pagina Soci e le colonne scelte (e ordinate) da chi lo usa. Nello stile dei Pagamenti: i
@@ -258,7 +252,6 @@
     ["note", "Note", (s) => s.notes],
   ];
   const DEFAULT_COLUMNS = ["tipo", "abbonamento", "corso", "club"];
-  const columnLabel = (key) => LIST_COLUMNS.find(([k]) => k === key)[1];
 
   /* Colonne dell'Excel dei soci, a gruppi ognuno col suo colore (richieste del 29/10, spostato dal Riepilogo).
    * Un campo nuovo va letto anche in loadMembers(). */
@@ -334,22 +327,40 @@
       });
     }
     el("btnColonne").addEventListener("click", openColumns);
-    el("sceltaColonne").addEventListener("click", moveColumn);
+    // La colonna del socio è sempre la prima: queste partono dalla seconda.
+    el("sceltaColonne").addEventListener("click", (event) => moveColumn(event, el("annuncioColonne"), 2));
     el("annullaColonne").addEventListener("click", () => el("dlgColonne").close());
     el("predefiniteColonne").addEventListener("click", () => {
-      fillColumns(LIST_COLUMNS.map(([key]) => key), DEFAULT_COLUMNS);
+      fillColumns(DEFAULT_COLUMNS);
       el("annuncioColonne").textContent = "Ripristinate le colonne di partenza.";
     });
     el("applicaColonne").addEventListener("click", applyColumns);
-    await loadMembers();
+    // Il punto della pagina, prima di aprire una scheda: con «Indietro» si torna lì (restoreList()).
+    document.addEventListener("click", (event) => {
+      if (event.target.closest('a[href^="index.html?socio="]')) history.replaceState({ ...history.state, y: scrollY }, "");
+    });
+    const before = history.state;
+    await loadMembers(before);
+    if (before?.y) scrollTo(0, before.y);
   })();
+
+  /**
+   * Tornando indietro da una scheda (dalla 3.39) l'elenco si ritrova com'era: ricerca, sci club, pagina e punto della
+   * pagina, che draw() e il clic sul socio tengono nella voce della cronologia. Dal menu si riparte dall'inizio.
+   */
+  function restoreList(before) {
+    el("cercaSoci").value = before.q || "";
+    el("filtroClub").value = before.club || "";
+    if (el("filtroClub").selectedIndex < 0) el("filtroClub").value = "";   // uno sci club tolto nel frattempo
+    page = before.page || 0;
+  }
 
   /**
    * I tesserati della stagione in corso (con la tessera o coperti da presciistica o agevolazione famiglia,
    * card_holder()), con gli abbonamenti della stagione, in ordine di tessera; poi, in una richiesta a parte, il
    * nome dei capofamiglia che quest'anno non sono tesserati. Ricerca, pagine ed Excel lavorano su questi.
    */
-  async function loadMembers() {
+  async function loadMembers(before) {
     setLoading(true);
     try {
       const { data: seasonValue, error } = await sb.rpc("current_season");
@@ -388,6 +399,7 @@
       el("titolo").textContent = `Elenco soci ${seasonLabel}`;
       el("stagioneOcchiello").textContent = seasonLabel;
       drawFreeCards();
+      if (before) restoreList(before);
       applySearch();
     } catch (error) {
       el("elencoSoci").innerHTML = `<tbody><tr><td class="vuota">Elenco non caricato: ${esc(errorMessage(error))}</td></tr></tbody>`;
@@ -579,6 +591,7 @@
     el("paginaSociSotto").textContent = label;
     for (const id of ["pagPrecedente", "pagPrecedenteSotto"]) el(id).disabled = page === 0;
     for (const id of ["pagSuccessiva", "pagSuccessivaSotto"]) el(id).disabled = page >= pages.length - 1;
+    history.replaceState({ q: el("cercaSoci").value, club: el("filtroClub").value, page }, "");
   }
 
   /** Un <tbody> per nucleo, con la sua fascia; i soci da soli uno dopo l'altro, a righe alterne. */
@@ -610,53 +623,14 @@
       + `</td>${columns.map(([, label, value]) => `<td data-etichetta="${esc(label)}">${esc(value(s) ?? "")}</td>`).join("")}</tr>`;
   }
 
+  const fillColumns = (keys) => fillColumnPicker(el("sceltaColonne"), LIST_COLUMNS, keys);
+
   /** La finestra delle colonne: prima quelle mostrate nel loro ordine, poi le altre. */
   function openColumns() {
     const keys = chosenKeys();
-    fillColumns([...keys, ...LIST_COLUMNS.map(([key]) => key).filter((key) => !keys.includes(key))], keys);
+    fillColumns(keys);
     el("annuncioColonne").textContent = "";
     el("dlgColonne").showModal();
-  }
-
-  const ARROW = { su: '<path d="m6 15 6-6 6 6"/>', giu: '<path d="m6 9 6 6 6-6"/>' };
-  function fillColumns(order, ticked) {
-    const arrow = (dir, key, label) => `<button type="button" class="button is-light" data-colonna="${key}" data-sposta="${dir}" `
-      + `aria-label="Sposta ${esc(label)} più ${dir === "su" ? "su" : "giù"}"><svg class="icona" viewBox="0 0 24 24" fill="none" `
-      + `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ARROW[dir]}</svg>`
-      + `<span>${dir === "su" ? "Su" : "Giù"}</span></button>`;
-    el("sceltaColonne").innerHTML = order.map((key) => {
-      const label = columnLabel(key);
-      return `<li><label class="checkbox"><input type="checkbox" value="${key}"${ticked.includes(key) ? " checked" : ""}> ${esc(label)}</label>`
-        + `${arrow("su", key, label)}${arrow("giu", key, label)}</li>`;
-    }).join("");
-    markEnds();
-  }
-
-  /** Il primo non sale e l'ultimo non scende. */
-  function markEnds() {
-    const items = [...el("sceltaColonne").children];
-    items.forEach((li, i) => {
-      li.querySelector('[data-sposta="su"]').disabled = i === 0;
-      li.querySelector('[data-sposta="giu"]').disabled = i === items.length - 1;
-    });
-  }
-
-  /**
-   * «Su» e «Giù» spostano la colonna di un posto; il lettore di schermo sente dove è finita (la colonna del socio
-   * è la prima) e il fuoco resta sul pulsante, o passa all'altro se questo arriva in cima o in fondo.
-   */
-  function moveColumn(event) {
-    const button = event.target.closest("[data-sposta]");
-    if (!button || button.disabled) return;
-    const item = button.closest("li");
-    const up = button.dataset.sposta === "su";
-    const other = up ? item.previousElementSibling : item.nextElementSibling;
-    if (!other) return;
-    if (up) other.before(item); else other.after(item);
-    markEnds();
-    const items = [...el("sceltaColonne").children];
-    el("annuncioColonne").textContent = `${columnLabel(button.dataset.colonna)} ora è la colonna ${items.indexOf(item) + 2} di ${items.length + 1}.`;
-    (button.disabled ? item.querySelector(`[data-sposta="${up ? "giu" : "su"}"]`) : button).focus();
   }
 
   /** Le colonne spuntate, nell'ordine della finestra; la scelta resta nel browser, come tema e grandezza del testo. */

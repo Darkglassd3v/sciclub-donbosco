@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fogli dei soci — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261211metodo">
+  <link rel="stylesheet" href="brand.css?v=20261224fogli">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
 
@@ -27,6 +27,12 @@
     .blocco-anteprima:first-child { border-top: 0; }
     .blocco-etichetta { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
     .blocco-numero { font-size: 1.875rem; font-weight: 700; line-height: 1.1; color: var(--testo); font-variant-numeric: tabular-nums; }
+
+    .tabella-contenuto { width: 100%; border-collapse: collapse; }
+    .tabella-contenuto th { text-align: left; padding: 10px 8px; color: var(--testo-soft); font-weight: 600; font-size: .9375rem;
+      border-bottom: 1px solid var(--filo); }
+    .tabella-contenuto td { padding: 12px 8px; border-top: 1px solid var(--filo); vertical-align: top; }
+    .tabella-contenuto td:first-child { font-weight: 600; }
 
     .esito ul { margin: 0; padding-left: 1.2em; }
     .esito li { padding: 4px 0; }
@@ -77,6 +83,7 @@
       <a href="utenti.html">Utenti</a>
       <a href="impostazioni.html">Impostazioni</a>
       <a href="gestione.html">Ruoli e permessi</a>
+      <a href="fogli.html">Fogli pullman</a>
       <a href="bot.html">Bot Telegram</a>
     </details>
     <div class="menu-fondo">
@@ -124,12 +131,25 @@
   </div>
 
   <div id="esito" class="riquadro esito" hidden></div>
+
+  <!-- Dalla 3.39: cosa c'è nei fogli, dalla tabella print_sheets. -->
+  <div class="riquadro">
+    <h2>Contenuto dei fogli</h2>
+    <p class="occhiello">Si cambia in Gestione › Fogli pullman, con il permesso di gestione. La partenza compare solo
+      nel foglio «Tutti»: gli altri sono già divisi per partenza.</p>
+    <div class="tabella-scorrevole">
+      <table class="tabella-contenuto a-schede">
+        <thead><tr><th scope="col">Foglio</th><th scope="col">Colonne</th><th scope="col">Ordine dei soci</th><th scope="col">Gruppi</th></tr></thead>
+        <tbody id="contenutoFogli"><tr><td colspan="4">Caricamento…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261211pos"></script>
-<script src="stampe.js?v=20261130club"></script>
+<script src="shared.js?v=20261224fogli"></script>
+<script src="stampe.js?v=20261224fogli"></script>
 <script>
   // Chi ha il permesso gite (ruolo gite, admin, superadmin) legge soci e
   // abbonamenti della stagione: è quello che serve sul pullman.
@@ -147,6 +167,7 @@
     } catch (error) {
       el("notaClub").textContent = "Scelta degli sci club non disponibile: ricaricare la pagina per scaricare i fogli.";
       previewsUnavailable();
+      readConfigs().catch(() => {});   // la tabella del contenuto si vede lo stesso, o dice che non è disponibile
       return;
     }
     dayButtons(true);
@@ -217,12 +238,34 @@
     try { drawPreviews(await readData()); } catch (e) { previewsUnavailable(); }
   }
 
+  /** La configurazione dei fogli (Gestione › Fogli pullman), scritta anche nella tabella «Contenuto dei fogli». */
+  async function readConfigs() {
+    try {
+      const { data, error } = await sb.from("print_sheets").select("sheet, fields, sort_by, by_course");
+      if (error) throw error;
+      const configs = sheetConfigs(data);
+      el("contenutoFogli").innerHTML = Object.entries(SHEET_KINDS).map(([kind, { nome: kindName }]) => {
+        const { fields, sort_by: sortBy, by_course: byCourse } = configs[kind];
+        return `<tr><td>${esc(kindName)}</td><td data-etichetta="Colonne">${esc(fields.map(fieldLabel).join(", "))}</td>`
+          + `<td data-etichetta="Ordine dei soci">${esc(SHEET_ORDERS[sortBy][0])}</td>`
+          + `<td data-etichetta="Gruppi">${byCourse ? "Per corso" : "Nessuno"}</td></tr>`;
+      }).join("");
+      return configs;
+    } catch (error) {
+      el("contenutoFogli").innerHTML = '<tr><td colspan="4">Configurazione dei fogli non disponibile: ricaricare la pagina.</td></tr>';
+      throw error;
+    }
+  }
+
   /** Soci della stagione (solo degli sci club scelti) e abbonamenti letti al momento: si stampa quello che c'è ora. */
   async function readData() {
+    const configs = await readConfigs();
+    // Le note sono dati delicati: si leggono solo se un foglio le mostra.
+    const notes = Object.values(configs).some((c) => c.fields.includes("note")) ? ", notes" : "";
     const [members, passList] = await Promise.all([
       allRows(() => sb.from("members")
         .select("id, card_number, last_name, first_name, birth_place, birth_date, phone, "
-          + "saturday_departure, sunday_departure, course_type, course_day, club_id")
+          + "saturday_departure, sunday_departure, course_type, course_day, club_id" + notes)
         .not("enrolled_at", "is", null)
         .order("id")),
       allRows(() => sb.from("pass_status").select("member_id, day, trips_used, trips_total").order("pass_id")),
@@ -232,7 +275,7 @@
     el("notaClub").textContent = !out ? ""
       : clubChoice === "donbosco" ? `Esclusi dai fogli: ${out} ${out === 1 ? "socio" : "soci"} di altri sci club.`
       : `Solo i soci di ${clubNames.get(clubChoice) || "questo sci club"}: ${out} ${out === 1 ? "socio escluso" : "soci esclusi"}.`;
-    return { soci: kept, abbonamenti: passList };
+    return { soci: kept, abbonamenti: passList, configs };
   }
 
   async function download(keyName, button) {
@@ -250,7 +293,7 @@
         return;
       }
       await loadXlsx();
-      const downloaded = sheets.map((f) => excelSheet(keyName, f, passList));
+      const downloaded = sheets.map((f) => excelSheet(keyName, f, data.configs, passList));
       showOutcome(`Fogli di ${dayName} scaricati:`, downloaded);
     } catch (error) {
       showToast("Errore: " + errorMessage(error), "is-danger");
@@ -263,28 +306,17 @@
   /**
    * Un file per foglio (Corsisti, Abbonamenti, Jolly) e, dentro, un foglio di
    * lavoro per partenza: ogni pullman ha il suo. In cima a ogni foglio il
-   * titolo, poi le colonne. Restituisce la riga per l'elenco dei file.
+   * titolo, poi le colonne scelte. Restituisce la riga per l'elenco dei file.
    */
-  function excelSheet(keyName, sheet, passList) {
+  function excelSheet(keyName, sheet, configs, passList) {
     const dayName = PRINT_DAYS[keyName].nome;
     const today = new Date().toLocaleDateString("sv-SE");   // AAAA-MM-GG
     const book = XLSX.utils.book_new();
     const usedNames = new Set();   // excelSheetName(): due fogli uguali fermerebbero lo scarico
     for (const g of sheet.gruppi) {
-      // Luogo e data di nascita: sul pullman servono a essere sicuri della persona (due MARIO ROSSI).
-      // Nei fogli degli abbonamenti anche le gite fatte ("1/5"), contate al momento dello scarico.
-      // Nel foglio «Tutti» anche la partenza, vuota per chi non l'ha indicata.
-      const tripList = sheet.gite ? (s) => [tripsDone(passList, s.id, sheet.gite)] : () => [];
-      const departure = g.tutti ? (s) => [g.partenze.get(s.id) || ""] : () => [];
-      const rows = [
-        [excelTitle(keyName, sheet.titolo)],
-        ["N. tessera", "Cognome", "Nome", ...(g.tutti ? ["Partenza"] : []), "Luogo di nascita", "Data di nascita",
-          ...(sheet.gite ? ["Gite fatte"] : []), "Telefono"],
-        ...g.soci.map((s) => [s.card_number || "", s.last_name, s.first_name, ...departure(s), s.birth_place || "",
-          dataExcel(s.birth_date), ...tripList(s), s.phone || ""]),
-      ];
-      // Il titolo in grassetto su tutta la riga, poi le colonne: vedi readableSheet().
-      const work = readableSheet(rows, { intestazione: 1, dateNF: "dd/mm/yyyy" });
+      // Colonne, ordine e gruppi scelti in Gestione › Fogli pullman; il titolo su tutta la riga: vedi readableSheet().
+      const { rows, sezioni: sections } = sheetTable(keyName, sheet, g, configs, passList);
+      const work = readableSheet(rows, { intestazione: 1, sezioni: sections, dateNF: "dd/mm/yyyy" });
       XLSX.utils.book_append_sheet(book, work, excelSheetName(g.titolo || sheet.titolo, usedNames));
     }
     const file = `${sheet.titolo} ${dayName.toLowerCase()} ${today}.xlsx`;

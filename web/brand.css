@@ -845,3 +845,11 @@ html[data-ruolo="superadmin"] .container-main, html[data-ruolo="superadmin"] .wr
   .barra, .barra-voci { display: none !important; }
   body:has(> .barra-voci) { padding: 0; }
 }
+
+/* Scelta delle colonne (fillColumnPicker() in shared.js): una riga per colonna, la casella e i pulsanti Su e Giù (mai
+ * solo trascinare). */
+.colonne-scelta { list-style: none; margin: 0; padding: 0; }
+.colonne-scelta li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--filo); }
+.colonne-scelta li:first-child { border-top: 0; }
+.colonne-scelta .checkbox { flex: 1; font-size: 1.0625rem; }
+.colonne-scelta .button { min-height: var(--tocco); gap: 6px; }

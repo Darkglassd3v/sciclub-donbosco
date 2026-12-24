@@ -4900,6 +4900,40 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Contenuto dei fogli pullman (dalla 3.39, 24/12/2026): una riga per i corsisti e una per abbonamenti e jolly, con le
+-- colonne nel loro ordine, l'ordine dei soci e i gruppi per corso. La legge chi scarica i fogli, la cambia Gestione ›
+-- Fogli pullman. I nomi dei campi sono le chiavi di SHEET_FIELDS in web/stampe.js.
+-- ---------------------------------------------------------------------------
+create table if not exists public.print_sheets (
+  sheet      text primary key,
+  fields     text[] not null,
+  sort_by    text not null default 'cognome',
+  by_course  boolean not null default false
+);
+alter table public.print_sheets drop constraint if exists print_sheets_valid;
+alter table public.print_sheets add constraint print_sheets_valid check (
+  sheet in ('corsisti', 'abbonamenti')
+  and fields @> array['cognome', 'nome']
+  and fields <@ array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'nascita', 'eta', 'gite', 'telefono', 'note']
+  and sort_by in ('cognome', 'tessera', 'eta')
+  -- Le gite sono degli abbonamenti, i gruppi per corso dei corsisti.
+  and (sheet = 'abbonamenti' or not fields @> array['gite'])
+  and (sheet = 'corsisti' or not by_course));
+insert into public.print_sheets (sheet, fields, by_course) values
+  ('corsisti',    array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'], true),
+  ('abbonamenti', array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'], false)
+on conflict (sheet) do nothing;
+comment on table public.print_sheets is 'Colonne, ordine dei soci e gruppi dei fogli pullman (corsisti; abbonamenti e jolly).';
+
+alter table public.print_sheets enable row level security;
+drop policy if exists print_sheets_select on public.print_sheets;
+drop policy if exists print_sheets_update on public.print_sheets;
+create policy print_sheets_select on public.print_sheets
+  for select to authenticated using ((select public.can('stampe', 'gestione')));
+create policy print_sheets_update on public.print_sheets
+  for update to authenticated using ((select public.can('gestione'))) with check ((select public.can('gestione')));
+
+-- ---------------------------------------------------------------------------
 -- Bot Telegram (dalla 3.15, 26/11/2026): i volontari chiedono al bot i primi numeri di tessera liberi e il
 -- telefono di un socio. Lo interroga solo la Edge Function bot-telegram, con la service_role, dopo aver
 -- controllato che la chat sia abilitata (telegram_users). Ogni domanda resta in telegram_queries.
