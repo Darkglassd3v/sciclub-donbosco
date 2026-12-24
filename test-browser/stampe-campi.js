@@ -23,7 +23,7 @@
     { sheet: "abbonamenti", fields: ["cognome", "nome", "gite"], sort_by: "tessera", by_course: false }];
   let broken = false;
   const member = (id, last_name, course_type) => ({ id, last_name, first_name: "PROVA", card_number: id.slice(1), birth_place: "ASTI",
-    birth_date: "2012-03-04", phone: "333", saturday_departure: null, sunday_departure: null, course_type, course_day: "SABATO", notes: "NOTA" });
+    birth_date: "2012-03-04", phone: "333", saturday_departure: null, sunday_departure: null, course_type, course_day: "SABATO", notes: last_name === "BIANCHI" ? "ALLERGIA ".repeat(20) : "NOTA" });
   FAKE.rpc.print_clubs = "donbosco";
   FAKE.errore = (t) => (broken && t === "print_sheets" ? { message: "rete assente" } : null);
   FAKE.risposta = (t, r) => {
@@ -57,6 +57,9 @@
       await download();
       test("riletta", SHEETS[0]?.[1].rows[2].join("|") === "ALBERTI|PROVA|NOTA" && /notes/.test(COLUMNS.at(-1)) && /Note/.test(rows()[0]),
         `${SHEETS[0]?.[1].rows[2]} / ${rows()[0]}`);
+      // Una nota lunga va a capo in una riga più alta, le altre righe restano come sono.
+      const book = SHEETS[0]?.[1], tall = book?.["!rows"].map((row) => row.hpt) || [];
+      test("notaLunga", book?.C4?.s?.alignment?.wrapText && tall[3] > 60 && tall[2] === 22, `${book?.C4?.s?.alignment?.wrapText} ${tall}`);
       broken = true;
       await download();
       test("illeggibile", !FILES.length && !SHEETS.length && /non disponibile/i.test(text(el("contenutoFogli"))), `${FILES} «${text(el("contenutoFogli"))}»`);

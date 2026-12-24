@@ -19,6 +19,8 @@
       test("ritrovata", el("cercaSoci").value === "cognome" && el("filtroClub").value === "DON BOSCO" && /^Pagina 2 di 3 · 119 soci/.test(label()),
         `«${el("cercaSoci").value}» ${el("filtroClub").value} ${label()}`);
       test("punto", Math.abs(scrollY - 300) < 5, `a ${scrollY}`);
+      // Avanti e di nuovo Indietro, senza toccare niente: il punto deve restare.
+      test("puntoTenuto", history.state?.y === 300, JSON.stringify(history.state));
       el("pagSuccessiva").click();
       test("paginaRicordata", history.state?.page === 2 && history.state.q === "cognome", JSON.stringify(history.state));
       el("cercaSoci").value = "rossi";
@@ -32,9 +34,15 @@
       document.addEventListener("click", (e) => e.preventDefault(), { once: true });
       link.click();
       test("puntoRicordato", Math.abs((history.state?.y ?? -1) - scrollY) < 2 && scrollY > 0, `${JSON.stringify(history.state)} a ${scrollY}`);
+      el("filtroClub").value = "";
       restoreList({ q: "", club: "CLUB TOLTO", page: 0 });
       test("clubTolto", el("filtroClub").value === "", `filtro «${el("filtroClub").value}»`);
-      await wait(50);
+      // Una ricerca scritta mentre l'elenco si carica vale più di quella ritrovata.
+      const loading = loadMembers({ q: "cognome", club: "", page: 1 });
+      el("cercaSoci").value = "rossi";
+      el("cercaSoci").dispatchEvent(new Event("input"));
+      await loading;
+      test("ricercaNuova", el("cercaSoci").value === "rossi" && /^Pagina 1 di 1 · 1 socio/.test(label()), `«${el("cercaSoci").value}» ${label()}`);
     } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
   }, 900));
