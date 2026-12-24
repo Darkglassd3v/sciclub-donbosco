@@ -26,10 +26,11 @@ function departureName(text) {
 
 /**
  * Le partenze scritte nella scheda: chi ne spunta due le ha separate da virgola («ASTI, FELIZZANO», vedi
- * selectedDepartures() in index.html). Ognuna ripulita come departureName(), senza doppioni.
+ * selectedDepartures() in index.html). Ognuna ripulita come departureName(), senza doppioni; «NO» nei fogli vecchi vuol
+ * dire nessuna partenza.
  */
 function departureList(text) {
-  return [...new Set(String(text || "").split(",").map(departureName).filter(Boolean))];
+  return [...new Set(String(text || "").split(",").map(departureName).filter((p) => p && p !== "NO"))];
 }
 
 /**
@@ -91,11 +92,13 @@ function ageOf(iso, today = new Date()) {
 
 /** Il corso scritto in un modo solo; «NO» nei fogli vecchi vuol dire niente corso. */
 const courseName = (s) => (departureName(s.course_type) === "NO" ? "" : departureName(s.course_type));
+/** Il corso in un foglio: negli abbonamenti anche il giorno, perché può non essere quello del foglio. */
+const courseIn = (s, { abbonamenti }) => courseName(s) && courseName(s) + (abbonamenti && s.course_day ? ` (${s.course_day})` : "");
 
 /**
  * Contenuto dei fogli (dalla 3.39): si sceglie in Gestione › Fogli pullman (fogli.html) e sta nella tabella
  * print_sheets, una riga per foglio: i corsisti e, con una scelta sola, abbonamenti del giorno e jolly.
- * Le colonne possibili: [chiave, intestazione, valore(socio, { partenze, gite })]. Una chiave nuova va anche nel
+ * Le colonne possibili: [chiave, intestazione, valore(socio, { partenze, gite, abbonamenti })]. Una chiave nuova va anche nel
  * vincolo print_sheets_valid di schema.sql.
  */
 const SHEET_FIELDS = [
@@ -103,7 +106,7 @@ const SHEET_FIELDS = [
   ["cognome", "Cognome", (s) => s.last_name],
   ["nome", "Nome", (s) => s.first_name],
   ["partenza", "Partenza", (s, { partenze }) => partenze.get(s.id) || ""],
-  ["corso", "Corso", courseName],
+  ["corso", "Corso", courseIn],
   ["luogo", "Luogo di nascita", (s) => s.birth_place || ""],
   ["nascita", "Data di nascita", (s) => dataExcel(s.birth_date)],
   ["eta", "Età", (s) => ageOf(s.birth_date)],
@@ -117,12 +120,12 @@ const SHEET_KINDS = {
 };
 /**
  * I livelli dei gruppi (dalla 3.40), quanti e nell'ordine che si vuole: { chiave: [nome, titolo di chi non ha il dato,
- * valori(socio, partenze)] }. Più valori: il socio sta in ognuno, come chi ha due partenze. Una chiave nuova va anche
+ * valori(socio, { partenze, abbonamenti })] }. Più valori: il socio sta in ognuno, come chi ha due partenze. Una chiave nuova va anche
  * nel vincolo print_sheets_valid di schema.sql.
  */
 const SHEET_GROUPS = {
-  partenza: ["Partenza", "Senza partenza", (s, places) => departureList(places.get(s.id))],
-  corso: ["Corso", "Senza corso", (s) => [courseName(s)].filter(Boolean)],
+  partenza: ["Partenza", "Senza partenza", (s, { partenze }) => departureList(partenze.get(s.id))],
+  corso: ["Corso", "Senza corso", (s, context) => [courseIn(s, context)].filter(Boolean)],
   eta: ["Età", "Senza data di nascita", (s) => (s.birth_date ? [ageOf(s.birth_date)].map((n) => `${n} ${n === 1 ? "anno" : "anni"}`) : [])],
 };
 /** L'ordine dei soci; a pari merito per cognome e nome, e chi non ha il dato in fondo. */
@@ -156,7 +159,8 @@ function sheetTable(keyName, sheet, group, configs, passList) {
   const { fields, sort_by: sortBy, group_by: groupBy } = configs[sheetKind(sheet)];
   const here = (key) => key !== "partenza" || group.tutti;
   const columns = fields.filter(here).map((key) => SHEET_FIELDS.find(([k]) => k === key));
-  const context = { partenze: group.partenze, gite: (id) => tripsDone(passList, id, sheet.gite || []) };
+  const context = { partenze: group.partenze, gite: (id) => tripsDone(passList, id, sheet.gite || []),
+    abbonamenti: sheetKind(sheet) === "abbonamenti" };
   const rows = [[excelTitle(keyName, sheet.titolo)], columns.map(([, label]) => label)];
   const sections = [];
   const addRows = (people, [level, ...deeper], depth) => {
@@ -164,7 +168,7 @@ function sheetTable(keyName, sheet, group, configs, passList) {
     const [, missing, valuesOf] = SHEET_GROUPS[level];
     const byValue = new Map();
     for (const s of people) {
-      const values = valuesOf(s, group.partenze);
+      const values = valuesOf(s, context);
       for (const v of values.length ? values : [""]) byValue.set(v, [...(byValue.get(v) || []), s]);
     }
     // Chi non ha il dato in fondo; «9 anni» prima di «10 anni».
