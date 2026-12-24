@@ -50,6 +50,8 @@ const LISTS = {
   "web/stagione.html": ["tabellaStagioni", "tabellaChiuse"],
   "web/impostazioni.html": ["tabellaPrezzi", "tabellaAssicurazioni", "tabellaPartenze"],
   "web/utenti.html": ["tabellaUtenti"],
+  "web/fogli.html": ["configurazioni"],
+  "web/stampe.html": ["contenutoFogli"],
 };
 for (const [page, ids] of Object.entries(LISTS)) {
   const text = fs.readFileSync(path.join(root, page), "utf8");
@@ -86,6 +88,17 @@ for (const f of file.filter((x) => /\.html$/.test(x))) {
   assert.ok(/<a href="(\.\.\/)?bot\.html"[^>]*>Bot Telegram<\/a>\s*<\/details>/.test(gruppo),
     `${path.relative(root, f)}: manca la voce «Bot Telegram» in fondo al gruppo Gestione del menu`);
 }
+// Fogli pullman (dalla 3.39): la sua voce nel gruppo Gestione di ogni pagina, prima di Bot Telegram.
+for (const f of file.filter((x) => /\.html$/.test(x))) {
+  const text = fs.readFileSync(f, "utf8");
+  if (!text.includes('class="barra-voci"')) continue;
+  assert.ok(/<a href="(\.\.\/)?fogli\.html"[^>]*>Fogli pullman<\/a>\s*<a href="(\.\.\/)?bot\.html"/.test(text),
+    `${path.relative(root, f)}: manca la voce «Fogli pullman» nel gruppo Gestione del menu`);
+}
+const sheetsPage = fs.readFileSync(path.join(root, "web/fogli.html"), "utf8");
+assert.ok(/<a href="fogli\.html" aria-current="page">Fogli pullman<\/a>/.test(sheetsPage), "fogli.html: la voce segnata non è Fogli pullman");
+assert.ok(/requirePermission\("gestione"\)/.test(sheetsPage), "fogli.html: non chiede il permesso gestione");
+
 const botPage = fs.readFileSync(path.join(root, "web/bot.html"), "utf8");
 assert.ok(/<a href="bot\.html" aria-current="page">Bot Telegram<\/a>/.test(botPage), "bot.html: la voce segnata non è Bot Telegram");
 assert.ok(/requirePermission\("gestione"\)/.test(botPage), "bot.html: non chiede il permesso gestione");

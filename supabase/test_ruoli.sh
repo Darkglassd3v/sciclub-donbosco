@@ -322,6 +322,12 @@ begin
     -- Nel where: con count(*) Postgres non chiamerebbe nemmeno la funzione, e il permesso non si proverebbe.
     ('leggi',  'select 1 where public.print_clubs() is not null',               'SSxxSxx'),
     ('scrivi', 'select public.set_print_clubs(''tutti'')',                        'SSxxSxx'),
+    -- Contenuto dei fogli pullman (dalla 3.39): lo legge chi scarica i fogli, lo cambia solo Gestione; le due righe
+    -- non si aggiungono e non si tolgono.
+    ('leggi',  'select 1 from public.print_sheets',                              'SSxxSxx'),
+    ('scrivi', 'update public.print_sheets set by_course = by_course',            'Sxxxxxx'),
+    ('scrivi', 'insert into public.print_sheets (sheet, fields) values (''prova'', array[''cognome'', ''nome''])', 'xxxxxxx'),
+    ('scrivi', 'delete from public.print_sheets',                                'xxxxxxx'),
     ('leggi',  'select 1 from public.telegram_phones',                           'Sxxxxxx'),
     ('scrivi', 'insert into public.telegram_phones (phone, name) values (''3330009002'', ''PROVA'')', 'Sxxxxxx'),
     ('scrivi', 'update public.telegram_phones set name = ''PROVA NUOVO'' where phone = ''3330009001''', 'Sxxxxxx'),
@@ -3242,6 +3248,38 @@ do $$ begin
   end;
 end $$;
 reset role;
+
+-- Contenuto dei fogli pullman (dalla 3.39): la configurazione di partenza e quello che la tabella rifiuta.
+do $$
+declare sbagliata text;
+begin
+  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'] and sort_by = 'cognome' and by_course
+          from public.print_sheets where sheet = 'corsisti'), 'fogli: configurazione di partenza dei corsisti';
+  assert (select fields = array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'] and sort_by = 'cognome' and not by_course
+          from public.print_sheets where sheet = 'abbonamenti'), 'fogli: configurazione di partenza degli abbonamenti';
+  foreach sbagliata in array array[
+    'fields = array[''cognome'']', 'fields = array[''cognome'', ''nome'', ''tax_code'']', 'fields = array[''cognome'', ''nome'', null]',
+    'fields = array[''cognome'', ''nome'', ''gite'']', 'sort_by = ''prova''', 'fields = null'] loop
+    begin
+      execute 'update public.print_sheets set ' || sbagliata || ' where sheet = ''corsisti''';
+      raise exception 'ASSERZIONE: fogli, accettato %', sbagliata;
+    exception when check_violation or not_null_violation then null;
+    end;
+  end loop;
+  begin
+    update public.print_sheets set by_course = true where sheet = 'abbonamenti';
+    raise exception 'ASSERZIONE: fogli, abbonamenti raggruppati per corso';
+  exception when check_violation then null;
+  end;
+  update public.print_sheets set sort_by = 'eta' where sheet = 'corsisti';
+end $$;
+FINE
+# Riapplicare lo schema non rimette la configurazione di partenza sopra quella scelta.
+psql_ < "$QUI/schema.sql" >/dev/null
+psql_ <<'FINE'
+do $$ begin
+  assert (select sort_by from public.print_sheets where sheet = 'corsisti') = 'eta', 'fogli: lo schema riapplicato cancella la scelta';
+end $$;
 
 -- 3.28: il sesso del socio (members.sex), scelto a mano nella scheda: M, F o vuoto, nient'altro.
 insert into public.members (id, last_name, first_name, sex) values ('aaaaaaaa-0000-0000-0000-0000000000f1', 'SESSO', 'PROVA', 'F');
