@@ -135,8 +135,8 @@
   <!-- Dalla 3.39: cosa c'è nei fogli, dalla tabella print_sheets. -->
   <div class="riquadro">
     <h2>Contenuto dei fogli</h2>
-    <p class="occhiello">Si cambia in Gestione › Fogli pullman, con il permesso di gestione. La partenza compare solo
-      nel foglio «Tutti»: gli altri sono già divisi per partenza.</p>
+    <p class="occhiello">Si cambia in Gestione › Fogli pullman, con il permesso di gestione. La partenza, come
+      colonna e come gruppo, compare solo nel foglio «Tutti»: gli altri sono già divisi per partenza.</p>
     <div class="tabella-scorrevole">
       <table class="tabella-contenuto a-schede">
         <thead><tr><th scope="col">Foglio</th><th scope="col">Colonne</th><th scope="col">Ordine dei soci</th><th scope="col">Gruppi</th></tr></thead>
@@ -148,8 +148,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261224fogli"></script>
-<script src="stampe.js?v=20261224fogli"></script>
+<script src="shared.js?v=20261224gruppi"></script>
+<script src="stampe.js?v=20261224gruppi"></script>
 <script>
   // Chi ha il permesso gite (ruolo gite, admin, superadmin) legge soci e
   // abbonamenti della stagione: è quello che serve sul pullman.
@@ -241,14 +241,14 @@
   /** La configurazione dei fogli (Gestione › Fogli pullman), scritta anche nella tabella «Contenuto dei fogli». */
   async function readConfigs() {
     try {
-      const { data, error } = await sb.from("print_sheets").select("sheet, fields, sort_by, by_course");
+      const { data, error } = await sb.from("print_sheets").select("sheet, fields, sort_by, group_by");
       if (error) throw error;
       const configs = sheetConfigs(data);
       el("contenutoFogli").innerHTML = Object.entries(SHEET_KINDS).map(([kind, { nome: kindName }]) => {
-        const { fields, sort_by: sortBy, by_course: byCourse } = configs[kind];
+        const { fields, sort_by: sortBy, group_by: groupBy } = configs[kind];
         return `<tr><td>${esc(kindName)}</td><td data-etichetta="Colonne">${esc(fields.map(fieldLabel).join(", "))}</td>`
           + `<td data-etichetta="Ordine dei soci">${esc(SHEET_ORDERS[sortBy][0])}</td>`
-          + `<td data-etichetta="Gruppi">${byCourse ? "Per corso" : "Nessuno"}</td></tr>`;
+          + `<td data-etichetta="Gruppi">${esc(groupBy.map((key) => SHEET_GROUPS[key][0]).join(", poi ") || "Nessuno")}</td></tr>`;
       }).join("");
       return configs;
     } catch (error) {

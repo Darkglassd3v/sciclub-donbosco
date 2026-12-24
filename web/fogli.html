@@ -74,15 +74,15 @@
 
 <div class="container-main" role="main">
   <h1 class="title is-4">Fogli pullman</h1>
-  <p class="occhiello">Cosa compare nei fogli Excel della pagina Stampe: le colonne, il loro ordine e l'ordine dei soci.
+  <p class="occhiello">Cosa compare nei fogli Excel della pagina Stampe: le colonne, i gruppi e l'ordine dei soci.
     Le scelte valgono per tutti dal prossimo download.</p>
   <div id="configurazioni" class="due-fogli">Caricamento…</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261224fogli"></script>
-<script src="stampe.js?v=20261224fogli"></script>
+<script src="shared.js?v=20261224gruppi"></script>
+<script src="stampe.js?v=20261224gruppi"></script>
 <script>
   // Il contenuto dei fogli pullman (tabella print_sheets), un riquadro per foglio: le Stampe lo leggono a ogni scarico.
   const el = (id) => document.getElementById(id);
@@ -95,7 +95,7 @@
   (async function init() {
     if (!(await requirePermission("gestione"))) return;
     try {
-      const { data, error } = await sb.from("print_sheets").select("sheet, fields, sort_by, by_course");
+      const { data, error } = await sb.from("print_sheets").select("sheet, fields, sort_by, group_by");
       if (error) throw error;
       draw(sheetConfigs(data));
     } catch (error) {
@@ -104,39 +104,44 @@
   })();
 
   function draw(configs) {
-    el("configurazioni").innerHTML = Object.entries(SHEET_KINDS).map(([kind, { nome: kindName, gruppi: canGroup }]) => `
+    el("configurazioni").innerHTML = Object.entries(SHEET_KINDS).map(([kind, { nome: kindName }]) => `
       <section class="riquadro" data-foglio="${kind}" aria-labelledby="titolo-${kind}">
         <h2 id="titolo-${kind}">${esc(kindName)}</h2>
         <p class="occhiello">${esc(NOTES[kind])}</p>
         <h3>Colonne</h3>
-        <ol class="colonne-scelta" aria-label="Colonne: ${esc(kindName)}"></ol>
+        <ol class="colonne-scelta" data-campi aria-label="Colonne: ${esc(kindName)}"></ol>
         <p class="is-sr-only" aria-live="polite"></p>
+        <h3>Raggruppa per</h3>
+        <p class="help">Il primo spuntato fa i gruppi grandi, il successivo li divide. Nessuno spuntato: un elenco unico.
+          La partenza vale nel foglio «Tutti»; gli altri sono già divisi per partenza.</p>
+        <ol class="colonne-scelta" data-livelli aria-label="Raggruppa per: ${esc(kindName)}"></ol>
         <div class="field">
           <label class="label" for="ordine-${kind}">Ordine dei soci</label>
           <div class="select"><select id="ordine-${kind}">${Object.entries(SHEET_ORDERS)
             .map(([key, [label]]) => `<option value="${key}">${esc(label)}</option>`).join("")}</select></div>
         </div>
-        ${canGroup ? '<div class="field"><label class="checkbox"><input type="checkbox" data-gruppi> Raggruppa per corso</label></div>' : ""}
         <div class="field"><button type="button" class="button is-link" data-salva aria-label="Salva: ${esc(kindName)}">Salva</button></div>
       </section>`).join("");
     for (const box of document.querySelectorAll("[data-foglio]")) {
       const kind = box.dataset.foglio, config = configs[kind];
-      const list = box.querySelector(".colonne-scelta");
+      const list = box.querySelector("[data-campi]"), levels = box.querySelector("[data-livelli]"), live = box.querySelector("[aria-live]");
       fillColumnPicker(list, SHEET_KINDS[kind].campi, config.fields, LOCKED);
-      list.addEventListener("click", (event) => moveColumn(event, box.querySelector("[aria-live]")));
+      list.addEventListener("click", (event) => moveColumn(event, live));
+      fillColumnPicker(levels, Object.entries(SHEET_GROUPS).map(([key, [label]]) => [key, label]), config.group_by);
+      levels.addEventListener("click", (event) => moveColumn(event, live, 1, "il livello"));
       box.querySelector("select").value = config.sort_by;
-      if (SHEET_KINDS[kind].gruppi) box.querySelector("[data-gruppi]").checked = config.by_course;
       box.querySelector("[data-salva]").addEventListener("click", (event) => save(box, kind, event.currentTarget));
     }
   }
 
   async function save(box, kind, button) {
     button.disabled = true;
+    const ticked = (list) => [...box.querySelectorAll(`[${list}] input:checked`)].map((input) => input.value);
     try {
       const { data, error } = await sb.from("print_sheets").update({
-        fields: [...box.querySelectorAll("li input:checked")].map((input) => input.value),
+        fields: ticked("data-campi"),
         sort_by: box.querySelector("select").value,
-        by_course: Boolean(box.querySelector("[data-gruppi]")?.checked),
+        group_by: ticked("data-livelli"),
       }).eq("sheet", kind).select("sheet");
       if (error) throw error;
       // Senza permesso il database non dà errore: non cambia nessuna riga.

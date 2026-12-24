@@ -4901,8 +4901,8 @@ end $$;
 
 -- ---------------------------------------------------------------------------
 -- Contenuto dei fogli pullman (dalla 3.39, 24/12/2026): una riga per i corsisti e una per abbonamenti e jolly, con le
--- colonne nel loro ordine, l'ordine dei soci e i gruppi per corso. La legge chi scarica i fogli, la cambia Gestione ›
--- Fogli pullman. I nomi dei campi sono le chiavi di SHEET_FIELDS in web/stampe.js.
+-- colonne nel loro ordine, l'ordine dei soci e i livelli dei gruppi. La legge chi scarica i fogli, la cambia Gestione ›
+-- Fogli pullman. I nomi dei campi sono le chiavi di SHEET_FIELDS e SHEET_GROUPS in web/stampe.js.
 -- ---------------------------------------------------------------------------
 create table if not exists public.print_sheets (
   sheet      text primary key,
@@ -4910,18 +4910,28 @@ create table if not exists public.print_sheets (
   sort_by    text not null default 'cognome',
   by_course  boolean not null default false
 );
+-- Dalla 3.40 i gruppi sono livelli in ordine (group_by), per esempio partenza e poi corso. by_course, la casella della
+-- 3.39, passa qui una volta sola e resta solo per le pagine della 3.39 ancora aperte: da togliere dopo la 3.40.
+do $$ begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'print_sheets' and column_name = 'group_by') then
+    alter table public.print_sheets add column group_by text[] not null default '{}';
+    update public.print_sheets set group_by = array['corso'] where by_course;
+  end if;
+end $$;
 alter table public.print_sheets drop constraint if exists print_sheets_valid;
 alter table public.print_sheets add constraint print_sheets_valid check (
   sheet in ('corsisti', 'abbonamenti')
   and fields @> array['cognome', 'nome']
   and fields <@ array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'nascita', 'eta', 'gite', 'telefono', 'note']
   and sort_by in ('cognome', 'tessera', 'eta')
+  and group_by <@ array['partenza', 'corso', 'eta']
   -- Le gite sono degli abbonamenti, i gruppi per corso dei corsisti.
   and (sheet = 'abbonamenti' or not fields @> array['gite'])
   and (sheet = 'corsisti' or not by_course));
-insert into public.print_sheets (sheet, fields, by_course) values
-  ('corsisti',    array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'], true),
-  ('abbonamenti', array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'], false)
+insert into public.print_sheets (sheet, fields, by_course, group_by) values
+  ('corsisti',    array['tessera', 'cognome', 'nome', 'partenza', 'corso', 'luogo', 'telefono'], true, array['corso']),
+  ('abbonamenti', array['tessera', 'cognome', 'nome', 'partenza', 'luogo', 'nascita', 'gite', 'telefono'], false, '{}')
 on conflict (sheet) do nothing;
 comment on table public.print_sheets is 'Colonne, ordine dei soci e gruppi dei fogli pullman (corsisti; abbonamenti e jolly).';
 
