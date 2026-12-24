@@ -252,6 +252,17 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
     assert.deepStrictEqual(grouped(sheet.gruppi[1], ["partenza", "corso"]), ["#CORSO SCI ADULTI: 2", "DORIA", "ZORZI"]);
     const [tuesday] = daySheets("MARTEDI", [member("m", "MARTE")], [{ member_id: "m", day: "MARTEDI" }]);
     assert.deepStrictEqual(grouped(tuesday.gruppi[0], ["partenza", "corso"], tuesday), ["#Senza corso: 1", "MARTE"]);
+    // Negli abbonamenti il corso può essere di un altro giorno: si scrive quale, nel gruppo e nella colonna.
+    const subscriber = member("s", "SARTI", { course_type: "CORSO SCI ADULTI", course_day: "DOMENICA" });
+    const pass = [{ member_id: "s", day: "SABATO" }];
+    const subscribers = daySheets("SABATO", [subscriber], pass)[1];
+    assert.deepStrictEqual(grouped(subscribers.gruppi[0], ["corso"], subscribers), ["#CORSO SCI ADULTI (DOMENICA): 1", "SARTI"]);
+    assert.strictEqual(sheetTable("SABATO", subscribers, subscribers.gruppi[0],
+      sheetConfigs([saved[0], { ...saved[1], fields: ["cognome", "nome", "corso"] }]), pass).rows[2][2], "CORSO SCI ADULTI (DOMENICA)");
+    // «NO» nei fogli vecchi vuol dire nessuna partenza, come nelle viste del database.
+    const [noPlace] = daySheets("SABATO", [member("n", "NERI", { course_type: "CORSO", course_day: "SABATO", saturday_departure: "no" })], []);
+    assert.deepStrictEqual(noPlace.gruppi.map((g) => g.titolo), ["Tutti", "Senza partenza"]);
+    assert.deepStrictEqual(grouped(noPlace.gruppi[0], ["partenza"]), ["#Senza partenza: 1", "NERI"]);
     // Le età in ordine di numero, non di testo.
     const year = new Date().getFullYear();
     const ages = [["x", 9], ["y", 10], ["z", 1]].map(([id, age]) => member(id, id.toUpperCase(), { course_type: "CORSO", course_day: "SABATO", birth_date: `${year - age}-01-01` }));
