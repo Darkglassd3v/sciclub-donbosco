@@ -552,6 +552,13 @@ le lancia il deploy.
   ognuna (`departureList()`). Sotto ogni pulsante l'anteprima di quanti soci ci saranno in ogni file
   (`previewParts()`, persone e non righe: `sheetPeople()`), letta all'apertura e a ogni scarico;
   `test-reale/stampe-fogli.js` la confronta col database.
+- Contenuto dei fogli (dalla 3.39, 24/12/2026): colonne, ordine dei soci e gruppi per corso stanno in `print_sheets`,
+  una riga per i corsisti e una per abbonamenti e jolly. Si cambia in Gestione › Fogli pullman (`web/fogli.html`,
+  permesso `gestione`); le Stampe la rileggono a ogni scarico (`readConfigs()`) e senza non generano file. Una colonna
+  nuova va in `SHEET_FIELDS` (`web/stampe.js`) e nel vincolo `print_sheets_valid`. Le note si leggono dal database solo
+  se un foglio le mostra. Prove: `web/test-stampe.js`, `test-browser/stampe-campi.js`, `test-browser/fogli.js`.
+- Elenco soci e «Indietro» (dalla 3.39): ricerca, sci club, pagina e punto della pagina stanno in `history.state`, non
+  nell'indirizzo; dal menu si riparte dall'inizio. Prova: `test-browser/elenco-indietro.js`.
 - Corsi: ogni socio sceglie se fare il corso di sabato o di domenica (voce nuova nel database e nel
   form Soci), indipendentemente dal tipo di corso.
 - Secondo abbonamento: dal telefono "Nuovo abbonamento · pagato / da pagare" per tutti; nel form
