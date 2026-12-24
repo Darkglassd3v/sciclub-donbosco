@@ -12,8 +12,8 @@
     club_id: club });
   FAKE.risposta = (t) => {
     if (t === "print_sheets") return [
-      { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "luogo", "telefono"], sort_by: "cognome", by_course: false },
-      { sheet: "abbonamenti", fields: ["tessera", "cognome", "nome", "partenza", "luogo", "nascita", "gite", "telefono"], sort_by: "cognome", by_course: false }];
+      { sheet: "corsisti", fields: ["tessera", "cognome", "nome", "partenza", "corso", "luogo", "telefono"], sort_by: "cognome", group_by: [] },
+      { sheet: "abbonamenti", fields: ["tessera", "cognome", "nome", "partenza", "luogo", "nascita", "gite", "telefono"], sort_by: "cognome", group_by: [] }];
     if (t === "members") return [member("m1", "BIANCHI", null), member("m2", "MORRA", 9)];
     if (t === "pass_status") return [{ member_id: "m1", day: "SABATO", trips_used: 1, trips_total: 5 },
       { member_id: "m2", day: "SABATO", trips_used: 0, trips_total: 5 }];
