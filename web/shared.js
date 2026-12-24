@@ -897,9 +897,10 @@ function columnWidths(rows, heading = 0, factor = 1, headFactor = factor) {
  * grassetto 15 bianco sul blu del club, così non si confonde coi dati. Le
  * righe prima di `intestazione` sono titoli: grassetto 18, unite su tutte le
  * colonne. `sezioni`: i numeri delle righe che fanno da titolo a un gruppo di soci (i corsi nelle Stampe), unite
- * e su fondo chiaro. `opzioni` passa ad aoa_to_sheet (dateNF).
+ * e su fondo chiaro. `aCapo`: i testi più lunghi della colonna (50 al massimo) vanno a capo in una riga più alta.
+ * `opzioni` passa ad aoa_to_sheet (dateNF).
  */
-function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, sezioni: sections = [], ...options } = {}) {
+function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null, sezioni: sections = [], aCapo: wrap = false, ...options } = {}) {
   const sheet = XLSX.utils.aoa_to_sheet(rows, options);
   const cols = columnWidths(rows.filter((_, r) => !sections.includes(r)), heading, 1.3, 1.5);
   sheet["!cols"] = cols;
@@ -913,15 +914,19 @@ function readableSheet(rows, { intestazione: heading = 0, gruppi: groups = null,
     sezione: { font: { ...font, sz: 15, bold: true, color: { rgb: "084C8D" } }, fill: { patternType: "solid", fgColor: { rgb: tint("084C8D") } },
       alignment: { vertical: "center" } },
   };
+  // In una colonna larga 50 stanno circa 36 caratteri in corpo 14.
+  const lines = (v) => Math.ceil(cellLength(v) / 36);
   for (const [addressText, cell] of Object.entries(sheet)) {
     if (addressText[0] === "!") continue;
     const { r } = XLSX.utils.decode_cell(addressText);
     const stile = styles[r < heading ? "titolo" : r === heading ? "testa" : sections.includes(r) ? "sezione" : "dati"];
     // Il formato delle date (dateNF) va dentro lo stile, se no lo stile lo cancella.
     cell.s = cell.z ? { ...stile, numFmt: cell.z } : stile;
+    if (wrap && r > heading && !sections.includes(r) && lines(cell.v) > 1) cell.s = { ...cell.s, alignment: { ...cell.s.alignment, wrapText: true } };
   }
   // Altezze delle righe per il corpo più grande: Excel non le rifà da solo.
-  sheet["!rows"] = rows.map((_, r) => ({ hpt: r < heading ? 30 : r === heading ? 26 : 22 }));
+  sheet["!rows"] = rows.map((row, r) => ({ hpt: r < heading ? 30 : r === heading ? 26
+    : wrap && !sections.includes(r) ? 22 * Math.max(1, ...row.map(lines)) : 22 }));
   if (groups) {
     // Gruppi di colonne (`gruppi`: [{ nome, colore, colonne }], nella riga subito sopra i nomi delle
     // colonne): ognuno col suo colore, unito sulle sue colonne; i nomi delle colonne nello stesso

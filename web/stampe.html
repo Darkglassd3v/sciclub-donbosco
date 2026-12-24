@@ -316,7 +316,7 @@
     for (const g of sheet.gruppi) {
       // Colonne, ordine e gruppi scelti in Gestione › Fogli pullman; il titolo su tutta la riga: vedi readableSheet().
       const { rows, sezioni: sections } = sheetTable(keyName, sheet, g, configs, passList);
-      const work = readableSheet(rows, { intestazione: 1, sezioni: sections, dateNF: "dd/mm/yyyy" });
+      const work = readableSheet(rows, { intestazione: 1, sezioni: sections, aCapo: true, dateNF: "dd/mm/yyyy" });
       XLSX.utils.book_append_sheet(book, work, excelSheetName(g.titolo || sheet.titolo, usedNames));
     }
     const file = `${sheet.titolo} ${dayName.toLowerCase()} ${today}.xlsx`;

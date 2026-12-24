@@ -335,13 +335,16 @@
       el("annuncioColonne").textContent = "Ripristinate le colonne di partenza.";
     });
     el("applicaColonne").addEventListener("click", applyColumns);
-    // Il punto della pagina, prima di aprire una scheda: con «Indietro» si torna lì (restoreList()).
-    document.addEventListener("click", (event) => {
-      if (event.target.closest('a[href^="index.html?socio="]')) history.replaceState({ ...history.state, y: scrollY }, "");
-    });
+    // Il punto della pagina, prima di aprire una scheda o un'altra pagina: con «Indietro» si torna lì (restoreList()).
+    const rememberPlace = (y) => history.replaceState({ ...history.state, y }, "");
+    document.addEventListener("click", (event) => { if (event.target.closest("a[href]")) rememberPlace(scrollY); });
     const before = history.state;
+    if (before?.q) el("cercaSoci").value = before.q;
     await loadMembers(before);
-    if (before?.y) scrollTo(0, before.y);
+    if (before?.y && el("cercaSoci").value === before.q) {
+      scrollTo(0, before.y);
+      rememberPlace(before.y);   // draw() l'ha appena tolto: serve ancora dopo Avanti e Indietro
+    }
   })();
 
   /**
@@ -349,7 +352,8 @@
    * pagina, che draw() e il clic sul socio tengono nella voce della cronologia. Dal menu si riparte dall'inizio.
    */
   function restoreList(before) {
-    el("cercaSoci").value = before.q || "";
+    // Ricerca o filtro cambiati mentre l'elenco si caricava: valgono quelli.
+    if (el("cercaSoci").value !== (before.q || "") || el("filtroClub").value) return;
     el("filtroClub").value = before.club || "";
     if (el("filtroClub").selectedIndex < 0) el("filtroClub").value = "";   // uno sci club tolto nel frattempo
     page = before.page || 0;
