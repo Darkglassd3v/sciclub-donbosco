@@ -59,8 +59,7 @@
       2. Il video nuovo è pubblicato il 16/11 con il brano commerciale «Give it to me like» e la didascalia con
          «Buffet finale»: resta da premere «Promuovi» su quello. In TikTok Studio la ricerca per nome dei suoni non
          rispetta il filtro «Uso commerciale»: i brani commerciali si trovano scorrendo l'elenco filtrato.
-      3. TikTok: nome utente `@sciculbdonboscoasti` con un refuso, modificabile solo dal 15/12/2026 (il nome
-         visualizzato dal 22/11); «Promuovi» solo dall'app («Raggiungi più persone», 5 giorni, 5–8 € al giorno).
+      3. TikTok: nome utente corretto in `@sciclubdonboscoasti` (27/12/2026); «Promuovi» solo dall'app («Raggiungi più persone», 5 giorni, 5–8 € al giorno).
          Monetizzazione: nessun programma idoneo con l'account di oggi.
       4. Le 5 clip del montaggio (`grafica/video-stagione/assets/clip/`, fuori da git) sono state cancellate il 16/11:
          servono solo per rifare l'inizio del Reel (`grafica/video-stagione/prepara-clip.sh`, con il via libero

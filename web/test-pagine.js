@@ -115,7 +115,7 @@ assert.deepStrictEqual([...linkText.matchAll(/<a href="([^"]+)"/g)].map((m) => m
   "https://www.sciclubdonboscoasti.it/",
   "https://www.instagram.com/sciclubdonbosco_asti/",
   "https://www.facebook.com/profile.php?id=100086153660108",
-  "https://www.tiktok.com/@sciculbdonboscoasti",
+  "https://www.tiktok.com/@sciclubdonboscoasti",
 ], "link/index.html: i link non sono quelli del club");
 assert.ok(!/<script|src="https?:|<link[^>]+href="https?:/.test(linkText), "link/index.html: carica script o risorse di altri siti");
 for (const [, src] of linkText.matchAll(/<img src="([^"]+)"/g))
