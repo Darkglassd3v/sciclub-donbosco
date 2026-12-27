@@ -7,10 +7,8 @@ un telefono con il profilo del club e i fotogrammi dei nostri video, e a sinistr
 
 <img src="post-profilo-tiktok.jpg" width="40%">
 
-Il nome utente del profilo, `@sciclubdonboscoasti`, ha un refuso («sciculb» invece di «sciclub») e TikTok
-permette di cambiarlo solo dal 15 dicembre 2026. Per questo il post fa cercare il nome del club, che è
-scritto giusto, e non mostra la @; il link sta nel testo del post. Quando il nome utente sarà corretto,
-va aggiornato il link della didascalia (il post non cambia).
+Il nome utente del profilo è `@sciclubdonboscoasti`, corretto il 27/12/2026: prima aveva un refuso («sciculb»), per
+questo il post non mostra la @ e fa cercare il nome del club.
 
 ## Didascalia
 
