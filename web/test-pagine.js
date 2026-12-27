@@ -103,6 +103,24 @@ const botPage = fs.readFileSync(path.join(root, "web/bot.html"), "utf8");
 assert.ok(/<a href="bot\.html" aria-current="page">Bot Telegram<\/a>/.test(botPage), "bot.html: la voce segnata non è Bot Telegram");
 assert.ok(/requirePermission\("gestione"\)/.test(botPage), "bot.html: non chiede il permesso gestione");
 
+// La pagina pubblica dei link (web/link/): si apre senza accesso, quindi niente script e niente risorse di altri siti.
+const linkPage = path.join(root, "web/link/index.html");
+assert.ok(fs.existsSync(linkPage), "manca web/link/index.html");
+const linkText = fs.readFileSync(linkPage, "utf8");
+assert.deepStrictEqual([...linkText.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), [
+  "https://whatsapp.com/channel/0029Vb98yLKIt5s3Y7pk0V2C",
+  "https://www.sciclubdonboscoasti.it/gite/",
+  "https://www.sciclubdonboscoasti.it/wp-content/uploads/2026/10/Modulo-iscrizione-sci-club-stagione-20262027-file-pdf.pdf",
+  "https://www.sciclubdonboscoasti.it/modulistica/",
+  "https://www.sciclubdonboscoasti.it/",
+  "https://www.instagram.com/sciclubdonbosco_asti/",
+  "https://www.facebook.com/profile.php?id=100086153660108",
+  "https://www.tiktok.com/@sciclubdonboscoasti",
+], "link/index.html: i link non sono quelli del club");
+assert.ok(!/<script|src="https?:|<link[^>]+href="https?:/.test(linkText), "link/index.html: carica script o risorse di altri siti");
+for (const [, src] of linkText.matchAll(/<img src="([^"]+)"/g))
+  assert.ok(fs.existsSync(path.join(root, "web/link", src)), `link/index.html: manca ${src}`);
+
 for (const pagina of ["index.html", "admin.html"]) {
   const html = fs.readFileSync(path.join(__dirname, pagina), "utf8");
   assert.ok(html.includes("MESSAGGIO_METODO_OBBLIGATORIO"), pagina + " deve usare il messaggio condiviso per il metodo obbligatorio");

@@ -177,6 +177,7 @@ aggiorna le pagine che lo caricano e la versione in `librerie.toml`.
   delle Entrate e Ministero dell'Interno (CC BY 4.0) e ISTAT (CC BY 3.0); le licenze sono accanto
   ai file in `web/vendor/`.
 Il workflow di GitHub Pages pubblica `web/` alla radice e `ricerca/` sotto `/ricerca/`.
+`web/link/` è la pagina pubblica con i link del club (`/link/`), senza accesso né script.
 Le pagine si linkano come online (il login sta alla radice, `ricerca/` sotto): per
 provarle insieme si serve una cartella con `web/` alla radice e `ricerca/` dentro.
 
