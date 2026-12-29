@@ -5,7 +5,7 @@
 - Rami, versioni e rilasci seguono `docs/SVILUPPO.md` (ramo
   `release/v<versione>` creato da `main`, PR verso `main` con CI verde, merge senza squash, tag
   `v<versione>` su `main`). Commit locali liberi, limitati ai file toccati
-  (`git commit -- file...`); prima di ogni push si controlla `git status`.
+  (`git commit -- file...`); prima di ogni push `git status`, `code-review` e il sì dell'utente.
 - Richieste nuove in **cima** a `TODO.md`, sezione "Richieste nuove", non in fondo.
 - "Riprendi il lavoro in cima a TODO.md": implementare la prima voce di "Richieste nuove"
   (modifiche, comandi, verifica, resoconto di cosa è fatto e cosa no).
