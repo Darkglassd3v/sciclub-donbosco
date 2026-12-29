@@ -160,6 +160,11 @@ assert.strictEqual(noteHtml(" <b>Paga</b> la sorella & co. "), '<p class="nota-s
 const buttons = contactsHtml("380 340 9158");
 assert.ok(buttons.includes('href="tel:3803409158"'), "manca il link di chiamata");
 assert.ok(buttons.includes("https://wa.me/393803409158"), "manca il link WhatsApp");
+// Dalla 3.42.0 la pagina passa phone_full, il numero col prefisso del paese: un numero estero apre il suo.
+const abroad = contactsHtml("+31612345678");
+assert.ok(abroad.includes('href="tel:+31612345678"') && abroad.includes("https://wa.me/31612345678"), "numero estero: " + abroad);
+const searchPage = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+assert.ok(searchPage.includes("contactsHtml(s.phone_full)") && searchPage.includes('ilike("phone_full"'), "Cerca socio non usa phone_full");
 
 // --- Errori ----------------------------------------------------------------
 

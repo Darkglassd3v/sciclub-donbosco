@@ -7,7 +7,9 @@
 // - Al Salva la provincia si ricava dalla città prima di scrivere: una città arrivata senza eventi (riempimento
 //   automatico, campo mai lasciato) non salva più una provincia vuota o sbagliata.
 // - Restano: la provincia scritta se ha un comune con quel nome (SAMONE c'è in AO e in TN), quella di una città
-//   che non è nell'elenco (scritta male) e il vuoto degli stati esteri.
+//   che non è nell'elenco (scritta male).
+// - Uno stato estero non ha provincia (29/12/2026: ROMANIA proponeva AT, presa da altre schede con lo stesso errore):
+//   resta vuota, e una scritta si toglie, anche al Salva.
 // - Un nome che nell'elenco di oggi è di un'altra provincia decide con le schede del club: CALLIANO (AT) dal 2021
 //   si chiama CALLIANO MONFERRATO e «CALLIANO» oggi è solo in TN, ma i 42 soci di CALLIANO sono di Asti.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
@@ -19,6 +21,7 @@
     if (t === "member_places") return [
       { kind: "citta", place: "CALLIANO", province: null, postal_code: "14031", n: 41 },
       { kind: "citta", place: "CALLIANO", province: "AT", postal_code: "14031", n: 1 },
+      { kind: "nascita", place: "ROMANIA", province: "AT", postal_code: null, n: 2 },
     ];
     if (t === "members" && r.filtri.some((f) => f[0] === "insert")) {
       inserted.push(r.filtri.find((f) => f[0] === "insert")[1]);
@@ -77,6 +80,11 @@
       await typeSame("f_luogo_nascita", "FRANCIA");
       await leave("f_luogo_nascita");
       test("esteroVuoto", el("f_provincia_nascita").value === "", `«${el("f_provincia_nascita").value}»`);
+      await typeSame("f_luogo_nascita", "ROMANIA");
+      test("esteroNonDalleSchede", el("f_provincia_nascita").value === "", `«${el("f_provincia_nascita").value}»`);
+      el("f_provincia_nascita").value = "AT";
+      await typeSame("f_luogo_nascita", "ROMANIA");
+      test("esteroSvuota", el("f_provincia_nascita").value === "", `«${el("f_provincia_nascita").value}»`);
 
       // Al Salva: città scritte senza nessun evento (riempimento automatico, campo mai lasciato).
       el("f_cognome").value = "PROVA"; el("f_nome").value = "PROVINCIA"; el("f_telefono").value = "333";

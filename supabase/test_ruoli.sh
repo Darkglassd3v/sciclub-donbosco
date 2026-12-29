@@ -2945,8 +2945,8 @@ begin
          format('telegram: numeri liberi sbagliati %s', liberi);
   assert (select count(*) from public.telegram_free_cards(500)) = 50, 'telegram: i numeri liberi non si fermano a 50';
   assert (select count(*) from public.telegram_phone_search('telegram')) = 3, 'telegram: la ricerca per cognome non trova i tre soci';
-  assert (select replace(phone, ' ', '') from public.telegram_phone_search('telegram primo')) = '3331111111', 'telegram: telefono del socio sbagliato';
-  assert (select replace(payer_phone, ' ', '') from public.telegram_phone_search('telegram secondo')) = '3331111111',
+  assert (select replace(phone, ' ', '') from public.telegram_phone_search('telegram primo')) = '+393331111111', 'telegram: telefono del socio sbagliato';
+  assert (select replace(payer_phone, ' ', '') from public.telegram_phone_search('telegram secondo')) = '+393331111111',
          'telegram: senza telefono suo manca quello di chi paga per lui';
   assert (select count(*) from public.telegram_phone_search('dangelo')) = 1, 'telegram: «dangelo» non trova D''ANGELO';
   assert (select count(*) from public.telegram_phone_search('')) = 0, 'telegram: la ricerca vuota restituisce soci';
@@ -2959,6 +2959,56 @@ begin
   assert (select string_agg(last_name, ',') from public.telegram_phone_search('2222222')) = 'D''ANGELO',
          'telegram: un pezzo del numero non trova il socio';
   assert (select count(*) from public.telegram_phone_search('33311')) = 0, 'telegram: cinque cifre cercate come telefono';
+end $$;
+
+-- Prefisso internazionale (dalla 3.42.0): +39 se non si dice altro; un numero scritto col suo prefisso si divide da solo,
+-- da qualunque pagina arrivi. phone_full è il numero da chiamare.
+do $$
+declare
+  socio constant uuid := 'cccccccc-0000-0000-0000-000000000903';
+  prova record; letto record;
+begin
+  for prova in select * from (values
+      -- scritto, prefisso della scheda, prefisso atteso, numero atteso, completo atteso
+      ('333 2222222',         '+39',  '+39',  '3332222222',   '+393332222222'),
+      ('+31 6 12345678',      '+39',  '+31',  '612345678',    '+31612345678'),
+      ('0031612345678',       '+39',  '+31',  '612345678',    '+31612345678'),
+      ('612345678',           '+31',  '+31',  '612345678',    '+31612345678'),
+      ('612345678',           '0031', '+31',  '612345678',    '+31612345678'),
+      ('612345678',           '31',   '+31',  '612345678',    '+31612345678'),
+      ('+1 212 555 0100',     '+39',  '+1',   '2125550100',   '+12125550100'),
+      ('+352 621 123 456',    '+39',  '+352', '621123456',    '+352621123456'),
+      ('+39 0141 123456',     '+39',  '+39',  '0141123456',   '+390141123456'),
+      ('+39 333 2222222',     '+31',  '+39',  '3332222222',   '+393332222222'),
+      ('393332222222',        '+39',  '+39',  '3332222222',   '+393332222222'),
+      -- Un numero tedesco che comincia per 39 resta tedesco.
+      ('39123456789',         '+49',  '+49',  '39123456789',  '+4939123456789'),
+      ('333 1111111 / 0141',  '+39',  '+39',  '333 1111111 / 0141', '333 1111111 / 0141'),
+      ('3332222222',          '',     '+39',  '3332222222',   '+393332222222'),
+      (null,                  '+39',  '+39',  null,           null)
+    ) as v (scritto, prefisso, atteso_prefisso, atteso_numero, atteso_completo)
+  loop
+    update public.members set phone = prova.scritto, phone_prefix = prova.prefisso where id = socio;
+    -- Salvata di nuovo com'è, la scheda non cambia.
+    update public.members set phone = phone where id = socio;
+    select phone, phone_prefix, phone_full into letto from public.members where id = socio;
+    assert (letto.phone_prefix, letto.phone, letto.phone_full) is not distinct from (prova.atteso_prefisso, prova.atteso_numero, prova.atteso_completo),
+           format('telefono «%s» con prefisso «%s»: letto %s', prova.scritto, prova.prefisso, letto);
+  end loop;
+  begin
+    update public.members set phone_prefix = '+12345' where id = socio;
+    raise exception 'ASSERZIONE: un prefisso di cinque cifre passa';
+  exception when check_violation then null;
+  end;
+  assert (select phone_prefix from public.members where id = 'cccccccc-0000-0000-0000-000000000902') = '+39',
+         'telefono: un socio senza prefisso scritto non ha +39';
+
+  -- Il bot: il numero completo, e la ricerca di un numero estero in ogni forma.
+  update public.members set phone = '+31 6 12345678' where id = socio;
+  assert (select phone from public.telegram_phone_search('+31 612345678')) = '+31612345678', 'telegram: numero estero col + non trovato';
+  assert (select phone from public.telegram_phone_search('0031612345678')) = '+31612345678', 'telegram: numero estero con 00 non trovato';
+  assert (select phone from public.telegram_phone_search('612345678')) = '+31612345678', 'telegram: numero estero senza prefisso non trovato';
+  update public.members set phone = '+39 333 2222222' where id = socio;
 end $$;
 set role authenticated;
 do $$ begin
