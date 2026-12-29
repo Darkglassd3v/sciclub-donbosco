@@ -21,8 +21,9 @@ restano:
 
 Dopo **10 minuti** si cancellano da soli i messaggi del volontario (i cognomi cercati) e le risposte con i telefoni
 dei soci (dalla 3.15.3, i messaggi del volontario dalla 3.15.9): i telefoni non devono restare sui telefoni dei
-volontari. Le altre risposte (benvenuto, tessere libere, «Scrivi il cognome…») restano: con l'ultima restano anche i
-pulsanti, che Telegram toglie insieme al messaggio che li ha mostrati.
+volontari. Dal 29/12/2026 anche quelle con le tessere libere, che dopo un po' possono essere già assegnate. Le altre
+risposte (benvenuto, «Scrivi il cognome…») restano, e solo loro mostrano i pulsanti: Telegram li toglie insieme al
+messaggio che li ha mostrati. Chi non vede i pulsanti scrive `/start` una volta.
 
 Chi non è abilitato riceve il pulsante «Condividi il mio numero»: se il suo numero è fra quelli della lista
 (`telegram_phones`), il bot si attiva da solo; altrimenti gli dice il numero della sua chat, da comunicare all'amministratore.
