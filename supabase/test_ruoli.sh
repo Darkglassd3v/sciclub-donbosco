@@ -3008,6 +3008,9 @@ begin
   assert (select phone from public.telegram_phone_search('+31 612345678')) = '+31612345678', 'telegram: numero estero col + non trovato';
   assert (select phone from public.telegram_phone_search('0031612345678')) = '+31612345678', 'telegram: numero estero con 00 non trovato';
   assert (select phone from public.telegram_phone_search('612345678')) = '+31612345678', 'telegram: numero estero senza prefisso non trovato';
+  -- Il 39 degli italiani non conta come un pezzo del numero: «393331» è di chi ha 393 331…, non di tutti i +39 333 1….
+  update public.members set phone = '+39 393 3310000' where id = socio;
+  assert (select string_agg(last_name, ',') from public.telegram_phone_search('393331')) = 'D''ANGELO', 'telegram: il prefisso 39 trovato come pezzo del numero';
   update public.members set phone = '+39 333 2222222' where id = socio;
 end $$;
 set role authenticated;
