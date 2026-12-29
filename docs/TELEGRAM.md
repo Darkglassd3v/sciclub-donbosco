@@ -8,7 +8,7 @@ restano:
   Impostazioni (`card_gaps_from`) in su, come nella pagina Soci;
 - `/telefono COGNOME NOME` (o solo il cognome, o scritto senza comando): fino a 5 soci con tessera e telefono; chi
   non ha un telefono suo ha quello di chi paga per lui. Prima gli iscritti di quest'anno. I telefoni sono scritti in formato internazionale
-  (`+39…`, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare. Dalla 3.30.0 sotto ogni
+  (`+39…`, o il prefisso scritto nella scheda dalla 3.42.0, senza spazi; dalla 3.15.4): così Telegram li rende toccabili per chiamare. Dalla 3.30.0 sotto ogni
   telefono c'è il link **WhatsApp** (`https://wa.me/39…`, prefisso internazionale senza `+` né `00`) che apre la chat;
   il telefono sta su una riga sua («📞 › +39…»), il link sotto è «💬 › APRI CHAT WHATSAPP» e
   una riga vuota separa un socio dall'altro. 🟢 indica chi è iscritto nella stagione in corso, con 🎫 e il numero

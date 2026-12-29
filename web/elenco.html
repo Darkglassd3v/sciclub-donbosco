@@ -243,7 +243,7 @@
     ["nascita", "Data di nascita", (s) => dataIt(s.birth_date)],
     ["luogo", "Luogo di nascita", (s) => s.birth_place],
     ["codice", "Codice fiscale", (s) => s.tax_code],
-    ["telefono", "Telefono", (s) => s.phone],
+    ["telefono", "Telefono", (s) => s.phone_full],
     ["email", "Email", (s) => s.email],
     ["indirizzo", "Indirizzo", (s) => s.address],
     ["citta", "Città", (s) => s.city],
@@ -273,7 +273,7 @@
       ["Abbonamento", (s) => s.passes.join(" + ")],
       ["Presciistica", (s) => s.preski_label]]],
     ["RECAPITI", "4A5868", [
-      ["Telefono", (s) => s.phone],
+      ["Telefono", (s) => s.phone_full],
       ["Email", (s) => s.email],
       ["Indirizzo", (s) => s.address],
       ["Città", (s) => s.city],
@@ -373,7 +373,7 @@
         allRows(() => sb
           .from("members")
           .select("id, last_name, first_name, sex, birth_date, birth_place, birth_province, tax_code, name_key, payer_id, "
-            + "phone, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, notes, "
+            + "phone_full, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, notes, "
             + "club:affiliated_clubs(name)")
           .not("enrolled_at", "is", null)
           .is("card_holder", true)
@@ -394,7 +394,7 @@
       // shortcut: un solo in() con tutti gli id (0 il 18/11/2026); con centinaia di capofamiglia fuori elenco l'indirizzo
       // della richiesta si allunga troppo, allora va letto a blocchi.
       const outside = missing.length
-        ? await allRows(() => sb.from("members").select("id, last_name, first_name, tax_code, name_key, phone").in("id", missing).order("id"))
+        ? await allRows(() => sb.from("members").select("id, last_name, first_name, tax_code, name_key, phone_full").in("id", missing).order("id"))
         : [];
       households = buildHouseholds(outside);
       householdOf = new Map(households.flatMap((h) => h.people.map((s) => [s.id, h])));
@@ -484,7 +484,7 @@
     const searching = Boolean(phone || words.length);
     const card = (n) => String(n ?? "").trim().replace(/^0+(?=\d)/, "");
     const matches = (s) => {
-      if (phone) return String(s.phone ?? "").replace(/\D/g, "").includes(phone);
+      if (phone) return String(s.phone_full ?? "").replace(/\D/g, "").includes(phone);
       const text = `${s.last_name || ""} ${s.first_name || ""} ${s.tax_code || ""}`.toUpperCase();
       const key = s.name_key || nameKey(`${s.last_name || ""} ${s.first_name || ""}`);
       return words.every((w) => /^\d+$/.test(w) ? card(s.card_number) === card(w)
@@ -533,7 +533,7 @@
     archiveTimer = setTimeout(async () => {
       try {
         let request = sb.from("members").select("id, last_name, first_name, birth_date").is("enrolled_at", null);
-        if (query.phone) request = request.ilike("phone", `%${query.phone}%`);
+        if (query.phone) request = request.ilike("phone_full", `%${query.phone}%`);
         for (const filter of filters) request = request.or(filter);
         // Uno in più del mostrato: dice se ce ne sono altri.
         const { data, error } = await request.order("last_name").order("first_name").limit(ARCHIVE_SIZE + 1);

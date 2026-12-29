@@ -33,7 +33,9 @@ alto, così puoi continuare a scrivere.
 2. Se non c'è, scrivi i suoi dati nel modulo: in alto c'è scritto **Socio
    nuovo**. Se avevi aperto un altro socio, premi **Chiudi scheda** accanto al
    suo nome.
-3. Scrivi almeno **Cognome** e **Nome**; il **telefono** è facoltativo. Il **codice fiscale** serve
+3. Scrivi almeno **Cognome** e **Nome**; il **telefono** è facoltativo. Accanto al telefono c'è il prefisso, già
+   **+39**: cambialo solo per un numero estero (per esempio **+31** per l'Olanda) e scrivi il numero senza lo 0
+   iniziale. Il **codice fiscale** serve
    per l'assicurazione: senza, il socio non è assicurato. Premi sempre **M** o **F**: il sesso si salva nella
    scheda e serve anche al controllo del codice fiscale. Se scrivi città di
    nascita, data di nascita e premi **M** o **F**, il modulo propone il codice:

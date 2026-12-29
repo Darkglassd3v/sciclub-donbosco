@@ -185,6 +185,14 @@ alter table public.members add constraint members_course_day_valid
 -- Dalla 3.28 il sesso del socio, scelto a mano nella scheda: M, F o vuoto se non si sa. Non si ricava dal codice
 -- fiscale: scelto a parte, permette alla scheda di accorgersi di un codice sbagliato e di proporre quello giusto.
 alter table public.members add column if not exists sex             text;
+-- Prefisso internazionale del telefono (dalla 3.42.0), a parte: serve ai link per chiamare, a WhatsApp e al bot. Finora
+-- tutti italiani. `phone` resta il numero senza prefisso; phone_full è quello intero (+393331234567), da leggere per
+-- chiamare, cercare e mostrare; un telefono che non è un numero unico resta com'è scritto.
+alter table public.members add column if not exists phone_prefix    text not null default '+39';
+alter table public.members add column if not exists phone_full      text
+  generated always as (case when phone ~ '^[0-9]{6,15}$' then phone_prefix || phone else phone end) stored;
+alter table public.members drop constraint if exists members_phone_prefix_valid;
+alter table public.members add constraint members_phone_prefix_valid check (phone_prefix ~ '^\+[1-9][0-9]{0,2}$');
 alter table public.members drop constraint if exists members_sex_valid;
 alter table public.members add constraint members_sex_valid check (sex in ('M', 'F'));
 -- La nota ha nel database lo stesso limite della scheda (dalla 3.28): dalla 3.24 la leggono tutti i volontari.
@@ -2176,7 +2184,9 @@ as $$ select upper(btrim(regexp_replace(translate(t, '’`´', ''''''''), '\s+',
 
 -- Email in minuscolo; anagrafica, codice fiscale e indirizzo in maiuscolo (normalize_member_word);
 -- senza spazi ai lati. Il telefono con le sole cifre (via spazi, punti, trattini), ma solo se ne
--- resta un numero unico: due numeri nello stesso campo restano come sono. Vale per ogni strada
+-- resta un numero unico: due numeri nello stesso campo restano come sono. Scritto col prefisso del
+-- paese (+31…, 0031…; per gli italiani anche 39 e nove o dieci cifre), il prefisso passa in
+-- phone_prefix (dalla 3.42.0). Vale per ogni strada
 -- (form, Excel caricati, funzioni): il 29/10/2026 metà delle email aveva maiuscole sparse, due
 -- codici fiscali erano in minuscolo, città e indirizzi avevano apostrofi e spazi misti.
 create or replace function public.normalize_member_text()
@@ -2185,8 +2195,25 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  digits text := regexp_replace(btrim(new.phone), '[ .\-]', '', 'g');
+  digits  text := regexp_replace(btrim(new.phone), '[ .\-]', '', 'g');
+  prefix  text := coalesce('+' || nullif(ltrim(regexp_replace(new.phone_prefix, '[^0-9]', '', 'g'), '0'), ''), '+39');
+  abroad  text;   -- il numero col prefisso del paese davanti, senza + né 00
+  country text;
 begin
+  if digits ~ '^(\+|00)[1-9][0-9]{6,14}$' then
+    abroad := regexp_replace(digits, '^(\+|00)', '');
+  elsif prefix = '+39' and digits ~ '^39[0-9]{9,10}$' then
+    abroad := digits;
+  end if;
+  if abroad is not null then
+    -- I prefissi dei paesi (ITU E.164): una cifra 1 e 7, due quelli elencati, tre tutti gli altri.
+    country := left(abroad, case when abroad ~ '^[17]' then 1
+                                 when abroad ~ '^(2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58])' then 2
+                                 else 3 end);
+    prefix := '+' || country;
+    digits := substr(abroad, length(country) + 1);
+  end if;
+  new.phone_prefix   := prefix;
   new.email          := lower(btrim(new.email));
   new.tax_code       := upper(btrim(new.tax_code));
   new.last_name      := public.normalize_member_word(new.last_name);
@@ -2205,6 +2232,10 @@ drop trigger if exists members_normalize_text on public.members;
 create trigger members_normalize_text
   before insert or update on public.members
   for each row execute function public.normalize_member_text();
+
+-- I numeri salvati prima della 3.42.0 col prefisso dentro: il trigger li divide. Rieseguibile.
+update public.members set phone = phone
+ where phone ~ '^(\+|00)[1-9][0-9]{6,14}$' or (phone_prefix = '+39' and phone ~ '^39[0-9]{9,10}$');
 
 -- Fino alla 2.5 il numero di polizza lo scriveva solo l'assicurazione
 -- (trigger check_policy_number). Il numero non c'è più: chi è assicurato
@@ -5050,7 +5081,7 @@ $$;
 -- lui. Prima gli iscritti di quest'anno; al massimo 5.
 -- Dalla 3.30.0 anche al contrario, di chi è un numero: se la ricerca è un telefono (solo cifre e separatori, almeno
 -- 6 cifre senza 00 e 39 davanti, telegram_phone_key()) trova chi ha quel numero, anche solo un pezzo. Come phoneKey()
--- di web/shared.js e ricerca/comune.js.
+-- di web/shared.js e ricerca/comune.js. Dalla 3.42.0 il numero, cercato e restituito, è phone_full: col prefisso del paese.
 create or replace function public.telegram_phone_search(query text)
 returns table (card_number text, last_name text, first_name text, phone text, payer_name text, payer_phone text, enrolled boolean)
 language sql
@@ -5064,13 +5095,13 @@ as $$
        numero as (select public.telegram_phone_key(query) as k
                    where btrim(coalesce(query, '')) ~ '^\+?[0-9[:space:]./()-]+$'
                      and length(public.telegram_phone_key(query)) >= 6)
-  select m.card_number, m.last_name, m.first_name, m.phone,
-         nullif(btrim(coalesce(p.last_name, '') || ' ' || coalesce(p.first_name, '')), ''), p.phone,
+  select m.card_number, m.last_name, m.first_name, m.phone_full,
+         nullif(btrim(coalesce(p.last_name, '') || ' ' || coalesce(p.first_name, '')), ''), p.phone_full,
          m.enrolled_at is not null
     from public.members m
     left join public.members p on p.id = m.payer_id
    where case when exists (select 1 from numero)
-              then position((select k from numero) in regexp_replace(coalesce(m.phone, ''), '[^0-9]', '', 'g')) > 0
+              then position((select k from numero) in regexp_replace(coalesce(m.phone_full, ''), '[^0-9]', '', 'g')) > 0
               else (select coalesce(sum(length(w)), 0) from parole) >= 2
                    and not exists (select 1 from parole where position(parole.w in m.name_key) = 0) end
    order by (m.enrolled_at is null), m.last_name, m.first_name

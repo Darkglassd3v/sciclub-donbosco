@@ -111,7 +111,7 @@ const SHEET_FIELDS = [
   ["nascita", "Data di nascita", (s) => dataExcel(s.birth_date)],
   ["eta", "Età", (s) => ageOf(s.birth_date)],
   ["gite", "Gite fatte", (s, { gite }) => gite(s.id)],
-  ["telefono", "Telefono", (s) => s.phone || ""],
+  ["telefono", "Telefono", (s) => s.phone_full || ""],
   ["note", "Note", (s) => s.notes || ""],
 ];
 const SHEET_KINDS = {

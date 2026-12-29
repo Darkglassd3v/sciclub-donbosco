@@ -81,6 +81,11 @@
     .cerca-titolo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .cerca-titolo h2 { margin-bottom: 0; }
     #payerResults { border: 1px solid var(--filo); border-radius: var(--raggio); display: none; position: relative; z-index: 100; background: var(--superficie); box-shadow: var(--ombra); }
+    /* I luoghi trovati, sopra i campi sotto: aprendosi e chiudendosi a ogni lettera non sposta la scheda. */
+    .elenco-luoghi { position: absolute; left: 0; right: 0; z-index: 20; max-height: 260px; overflow-y: auto; background: var(--superficie);
+                     border: 1px solid var(--filo); border-radius: var(--raggio); box-shadow: var(--ombra); }
+    .elenco-luoghi .result-item[aria-selected=true] { background: var(--blu-light); }
+    #f_prefisso { width: 5.5rem; }
 
     /* Testata della scheda: socio nuovo o quale socio è aperto, con Scarica
      * (la scheda in PDF) ed Elimina. Prima era una fascia gialla o blu incollata sotto la barra,
@@ -290,7 +295,7 @@
     <div class="columns is-multiline">
       <div class="column is-4"><label class="label" for="f_cognome">Cognome*</label><input class="input" id="f_cognome" required></div>
       <div class="column is-4"><label class="label" for="f_nome">Nome*</label><input class="input" id="f_nome" required></div>
-      <div class="column is-4"><label class="label" for="f_luogo_nascita">Città di nascita</label><input class="input" id="f_luogo_nascita"></div>
+      <div class="column is-4"><label class="label" for="f_luogo_nascita">Città di nascita</label><div class="control"><input class="input" id="f_luogo_nascita"></div></div>
       <div class="column is-3"><label class="label" for="f_provincia_nascita">Provincia di nascita</label><input class="input" id="f_provincia_nascita" maxlength="2"></div>
       <div class="column is-5">
         <label class="label" for="f_codice_fiscale">Codice fiscale</label>
@@ -312,10 +317,17 @@
       </div>
       <!-- Dall'indirizzo in giù come sul modulo di carta: residenza, poi telefono ed email. -->
       <div class="column is-8"><label class="label" for="f_indirizzo">Indirizzo di residenza</label><input class="input" id="f_indirizzo"></div>
-      <div class="column is-6"><label class="label" for="f_citta">Città di residenza</label><input class="input" id="f_citta"></div>
+      <div class="column is-6"><label class="label" for="f_citta">Città di residenza</label><div class="control"><input class="input" id="f_citta"></div></div>
       <div class="column is-3"><label class="label" for="f_provincia">Provincia</label><input class="input" id="f_provincia" maxlength="2"></div>
       <div class="column is-3"><label class="label" for="f_cap">CAP</label><input class="input" id="f_cap"></div>
-      <div class="column is-4"><label class="label" for="f_telefono">Telefono</label><input class="input" id="f_telefono" type="tel" autocomplete="off"></div>
+      <div class="column is-4">
+        <label class="label" for="f_telefono">Telefono</label>
+        <div class="field has-addons mb-0">
+          <div class="control"><input class="input" id="f_prefisso" type="tel" value="+39" maxlength="5" pattern="(\+|00)?[1-9][0-9]{0,2}"
+            aria-label="Prefisso internazionale" title="Prefisso del paese, per esempio +39 o +31" autocomplete="off"></div>
+          <div class="control is-expanded"><input class="input" id="f_telefono" type="tel" autocomplete="off"></div>
+        </div>
+      </div>
       <div class="column is-8"><label class="label" for="f_email">Email</label><input class="input" type="email" id="f_email"></div>
       <!-- Accordi particolari che i volontari devono vedere (un buono regalo da scalare, chi paga per il socio):
            si leggono anche nei risultati della ricerca. -->
@@ -640,10 +652,9 @@
       placesReady = loadPlaces().catch(() => {});
       // Città di residenza e di nascita: l'elenco ufficiale della libreria mentre si scrive, e uscendo dal campo
       // la provincia del comune; il CAP della residenza dalle schede (fillFromPlace).
-      for (const { city: input, list, province, cap, date, onlyCities, kind } of PLACE_FIELDS) {
-        document.body.append(Object.assign(document.createElement("datalist"), { id: list }));
-        el(input).setAttribute("list", list);
-        el(input).addEventListener("input", () => suggestPlaces(input, list, { date: date(), provincia: el(province).value, onlyCities }));
+      for (const field of PLACE_FIELDS) {
+        const { city: input, province, cap, date, kind } = field;
+        preparePlaces(field);
         // La città com'era entrando nel campo: se cambia, il CAP la segue (fillFromPlace).
         el(input).addEventListener("focus", () => { el(input).dataset.prima = el(input).value.trim().toUpperCase(); });
         // Anche «blur»: la città riscritta uguale non dà «change», e la provincia vuota o sbagliata restava (19/11/2026).
@@ -1608,17 +1619,77 @@
     }
   }
 
-  /** Mentre si scrive una città, i luoghi dell'elenco ufficiale (searchPlaces) nell'elenco suggerito `list`. */
+  /**
+   * L'elenco dei luoghi sotto una città: si apre scrivendo o toccando il campo già scritto, si sceglie col mouse o con
+   * frecce e Invio. È della pagina e non un <datalist>, che in Chrome toglie la voce uguale al testo: scritto ASTI per
+   * intero, ASTI spariva e bisognava cancellare una lettera (29/12/2026).
+   */
+  function preparePlaces(field) {
+    const input = el(field.city), box = document.createElement("div");
+    Object.assign(box, { id: field.list, className: "elenco-luoghi", hidden: true });
+    box.setAttribute("role", "listbox");
+    box.setAttribute("aria-label", "Luoghi trovati");
+    input.after(box);
+    for (const [name, value] of Object.entries({ role: "combobox", autocomplete: "off", "aria-autocomplete": "list",
+      "aria-expanded": "false", "aria-controls": field.list })) input.setAttribute(name, value);
+    for (const type of ["input", "click"]) input.addEventListener(type, () => suggestPlaces(field));
+    input.addEventListener("blur", () => closePlaces(field));
+    input.addEventListener("keydown", (event) => { if (placesKey(field, event.key)) event.preventDefault(); });
+    // Premendo una voce (o la barra di scorrimento) il campo non perde il fuoco, che chiuderebbe l'elenco prima del clic.
+    box.addEventListener("mousedown", (event) => event.preventDefault());
+    box.addEventListener("click", (event) => {
+      const row = event.target.closest("[role=option]");
+      if (row) choosePlace(field, row);
+    });
+  }
+
   const placesTurn = {};
-  async function suggestPlaces(input, list, options) {
-    // Il turno sale anche per una voce scelta: una ricerca ancora in corso non deve più rifare l'elenco.
-    const turn = placesTurn[input] = (placesTurn[input] || 0) + 1;
-    // Voce appena scelta dall'elenco: rifarlo lo farebbe riaprire a Chrome, e andrebbe scelta di nuovo.
-    const value = el(input).value.trim().toUpperCase();
-    if ([...el(list).options].some((o) => o.value === value)) return;
-    const found = await searchPlaces(value, options);
-    if (turn !== placesTurn[input]) return;
-    el(list).innerHTML = found.map((p) => `<option value="${esc(p.name)}">${esc(p.province || "Stato estero")}</option>`).join("");
+  async function suggestPlaces(field) {
+    const turn = placesTurn[field.city] = (placesTurn[field.city] || 0) + 1;
+    const found = await searchPlaces(el(field.city).value, { date: field.date(), provincia: el(field.province).value, onlyCities: field.onlyCities });
+    if (turn !== placesTurn[field.city]) return;
+    el(field.list).innerHTML = found.map((p, i) => `<div class="result-item" role="option" id="${field.list}${i}" aria-selected="false"
+      data-nome="${esc(p.name)}" data-provincia="${esc(p.province)}"><strong>${esc(p.name)}</strong> ${esc(p.province || "Stato estero")}</div>`).join("");
+    showPlaces(field, found.length > 0);
+  }
+
+  function showPlaces(field, open) {
+    el(field.list).hidden = !open;
+    el(field.city).setAttribute("aria-expanded", String(open));
+    el(field.city).removeAttribute("aria-activedescendant");
+  }
+
+  /** Il turno sale: una ricerca ancora in corso non deve riaprire l'elenco. */
+  function closePlaces(field) {
+    placesTurn[field.city] = (placesTurn[field.city] || 0) + 1;
+    showPlaces(field, false);
+  }
+
+  function choosePlace(field, row) {
+    // Fra due comuni con lo stesso nome (SAMONE, AO e TN) vale la provincia della voce scelta: syncProvince() la tiene.
+    const namesakes = [...el(field.list).children].filter((r) => r.dataset.nome === row.dataset.nome);
+    if (namesakes.length > 1) el(field.province).value = row.dataset.provincia;
+    el(field.city).value = row.dataset.nome;
+    closePlaces(field);
+    el(field.city).dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  /** Un tasto nel campo della città: vero se l'elenco lo ha usato. */
+  function placesKey(field, key) {
+    const rows = [...el(field.list).children], active = rows.findIndex((r) => r.getAttribute("aria-selected") === "true");
+    if (el(field.list).hidden) {
+      if (key === "ArrowDown") suggestPlaces(field);
+      return key === "ArrowDown";
+    }
+    if (key === "Escape") closePlaces(field);
+    else if (key === "Enter" && active >= 0) choosePlace(field, rows[active]);
+    else if (key === "ArrowDown" || key === "ArrowUp") {
+      const next = key === "ArrowDown" ? (active + 1) % rows.length : (active < 1 ? rows.length : active) - 1;
+      rows.forEach((r, i) => r.setAttribute("aria-selected", String(i === next)));
+      rows[next].scrollIntoView({ block: "nearest" });
+      el(field.city).setAttribute("aria-activedescendant", rows[next].id);
+    } else return false;
+    return true;
   }
 
   /**
@@ -1645,7 +1716,8 @@
    *   2. quella più usata con la città nelle schede del club: CALLIANO (AT) dal 2021 è CALLIANO MONFERRATO e oggi
    *      «CALLIANO» nell'elenco è solo in TN, ma i soci di CALLIANO sono di Asti;
    *   3. quella del comune dell'elenco ufficiale.
-   * Città sconosciuta o stato estero (senza provincia): la provincia resta com'è.
+   * Uno stato estero non ha provincia: si svuota, qualunque cosa dicano le altre schede (29/12/2026: ROMANIA dava AT).
+   * Città sconosciuta: la provincia resta com'è.
    * Restituisce la provincia ("" se non si sa), o null se intanto è partita una ricerca più nuova per la stessa città.
    */
   const provinceTurn = {};
@@ -1656,9 +1728,10 @@
     // Le schede del club servono al punto 2: aperta la pagina, la loro lettura può essere ancora in corso.
     const [place] = await Promise.all([city ? findPlace(city, written, date) : null, placesReady]);
     if (turn !== provinceTurn[cityId] || el(cityId).value.trim().toUpperCase() !== city) return null;
-    const province = !city ? "" : place?.province && place.province === written ? written
+    const abroad = place && !place.province;
+    const province = !city || abroad ? "" : place?.province && place.province === written ? written
       : mostUsedProvince(kind, city) || place?.province || "";
-    if (province && province !== written) {
+    if ((province || abroad) && province !== written) {
       el(provinceId).value = province;
       // «change» anche: la provincia di nascita rifà il controllo del codice fiscale.
       for (const type of ["input", "change"]) el(provinceId).dispatchEvent(new Event(type, { bubbles: true }));
@@ -1702,7 +1775,7 @@
     cognome: "last_name", nome: "first_name", luogo_nascita: "birth_place",
     provincia_nascita: "birth_province", codice_fiscale: "tax_code", data_nascita: "birth_date",
     indirizzo: "address", citta: "city", provincia: "province", cap: "postal_code",
-    telefono: "phone", email: "email",
+    prefisso: "phone_prefix", telefono: "phone", email: "email",
     numero_tessera: "card_number", acconto: "paid", club: "club_id", note: "notes", metodo_pagamento: "payment_method",
   };
 
@@ -2162,6 +2235,7 @@
       postal_code: el("f_cap").value.trim() || null,
       // Facoltativo dal 25/11/2026: vuoto è null, come l'email.
       phone: el("f_telefono").value.trim() || null,
+      phone_prefix: el("f_prefisso").value.trim() || "+39",
       email: el("f_email").value.trim() || null,
       // Com'è scritta, senza maiuscole forzate: è testo libero.
       notes: el("f_note").value.trim() || null,
@@ -2367,10 +2441,11 @@
     const dayKey = choiceOf("f_giorno_corso")?.value;
     const totalAmount = individualTotal(), deposit = num(el("f_acconto").value);
     const payer = el("pagaFamiliare").checked && el("f_payerDisplay").value.trim();
+    const phone = el("f_telefono").value.trim();
     const sections = [
       ["Anagrafica", [["Cognome", v("f_cognome")], ["Nome", v("f_nome")],
         ["Nato/a a", birth], ["Codice fiscale", v("f_codice_fiscale")]]],
-      ["Residenza e contatti", [["Residenza", residence], ["Telefono", el("f_telefono").value.trim()],
+      ["Residenza e contatti", [["Residenza", residence], ["Telefono", phone && (/^(\+|00)/.test(phone) ? phone : `${el("f_prefisso").value.trim() || "+39"} ${phone}`)],
         ["Email", el("f_email").value.trim()]]],
       ["Tessera", [["Numero tessera", cardNumber()], ["Tessera", selectedName("f_tipologia_tessera")],
         ["Agevolazione famiglia", selectedName("f_agevolazioni_famiglia")],

@@ -15,7 +15,7 @@
     if (t === "members") return [member("A", "CAPO", null, "33")];
     return [];
   };
-  const WANTED = "id,enrolled_at,last_name,first_name,phone,email,card_type,family_discount,pass_type,course_type,"
+  const WANTED = "id,enrolled_at,last_name,first_name,phone_full,email,card_type,family_discount,pass_type,course_type,"
     + "preski_type,total,total_manual,paid,balance,card_number,payer_id,payment_method";
   window.addEventListener("load", () => setTimeout(() => {
     const asked = REQ.filter(([t]) => t === "members").map(([, c]) => c);
