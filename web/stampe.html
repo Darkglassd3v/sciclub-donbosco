@@ -148,8 +148,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261224gruppi"></script>
-<script src="stampe.js?v=20261224gruppi"></script>
+<script src="shared.js?v=20261229prefisso"></script>
+<script src="stampe.js?v=20261229prefisso"></script>
 <script>
   // Chi ha il permesso gite (ruolo gite, admin, superadmin) legge soci e
   // abbonamenti della stagione: è quello che serve sul pullman.
@@ -264,7 +264,7 @@
     const notes = Object.values(configs).some((c) => c.fields.includes("note")) ? ", notes" : "";
     const [members, passList] = await Promise.all([
       allRows(() => sb.from("members")
-        .select("id, card_number, last_name, first_name, birth_place, birth_date, phone, "
+        .select("id, card_number, last_name, first_name, birth_place, birth_date, phone_full, "
           + "saturday_departure, sunday_departure, course_type, course_day, club_id" + notes)
         .not("enrolled_at", "is", null)
         .order("id")),

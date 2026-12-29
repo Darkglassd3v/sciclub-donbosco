@@ -23,7 +23,7 @@
   const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
   const SOCI = [];
   for (let n = 1; n <= 63; n++) if (n !== 5 && n !== 12) SOCI.push({ id: id(n), card_number: String(n), last_name: `COGNOME${n}`, first_name: "NOME",
-    card_type: "ORDINARIA", tax_code: null, course_type: null, course_day: null, phone: `333${n}`, member_insurance: null, payer_id: null });
+    card_type: "ORDINARIA", tax_code: null, course_type: null, course_day: null, phone_full: `+39333${n}`, member_insurance: null, payer_id: null });
   const socio = (n) => SOCI.find((s) => s.id === id(n));
   Object.assign(socio(1), { last_name: "ROSSI", first_name: "MARIO", course_type: "CORSO SCI", course_day: "SABATO", tax_code: "RSSMRA80A01A479X",
     club: { name: "SCI CLUB MONCALVO" } });
@@ -165,7 +165,7 @@
     el("applicaColonne").click();
     await wait(200);
     test("applica", headers().join("|") === "Socio|Telefono|Abbonamento|Tipo tessera|Sci club" && !el("dlgColonne").open, headers().join("|"));
-    test("telefono", cell(rows()[0], 1) === "3331", cell(rows()[0], 1));
+    test("telefono", cell(rows()[0], 1) === "+393331", cell(rows()[0], 1));
     const saved = JSON.parse(localStorage.getItem("sciclub-elenco-colonne") || "[]");
     test("ricordate", saved.join(",") === "telefono,abbonamento,tipo,club", JSON.stringify(saved));
 

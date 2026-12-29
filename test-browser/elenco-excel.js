@@ -45,7 +45,7 @@ FAKE.risposta = (t, r) => {
   if (t === "members") return [
     { id: "a", last_name: "ROSSI", first_name: "ANNA", card_number: "10", card_type: "ORDINARIA", birth_date: "1980-05-02", birth_place: "ASTI",
       birth_province: "AT", tax_code: "RSSNNA80E42A479X", course_type: "CORSO SCI ADULTI", course_day: "SABATO", preski_type: null, city: "ASTI",
-      phone: "333 1234567", email: "anna@example.it", club: { name: "SCI CLUB MONCALVO" }, notes: "Buono regalo skipass 180 €", sex: "F" },
+      phone_full: "+393331234567", email: "anna@example.it", club: { name: "SCI CLUB MONCALVO" }, notes: "Buono regalo skipass 180 €", sex: "F" },
     { id: "b", last_name: "BIANCHI", first_name: "LUCA", card_number: "2", card_type: null, member_insurance: "BASE", course_type: null, course_day: null, preski_type: "CORSO PRESCIISTICA", preski_label: "CORSO PRESCIISTICA + REALE MUTUA NEVE" },
     { id: "c", last_name: "VERDI", first_name: "ELIA", card_number: "100", card_type: "JUNIOR", course_type: "CORSO SCI BABY", course_day: null },
     { id: "d", last_name: "ZETA", first_name: "ZOE", card_number: null, card_type: null, member_insurance: null, payer_id: "x" },
@@ -92,7 +92,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   const rossi = data.find((d) => d[2] === "ROSSI") || [];
   test("riga", rossi.slice(0, 13).join("|") === "10|ORDINARIA|ROSSI|ANNA|F|02/05/1980|ASTI|AT|RSSNNA80E42A479X|SCI CLUB MONCALVO|CORSO SCI ADULTI (SABATO)|10 VIAGGI SABATO + 5 VIAGGI DOMENICA|",
     rossi.join("|").slice(0, 120));
-  test("telefono", rossi[13] === "333 1234567" && rossi[14] === "anna@example.it" && rossi[16] === "ASTI", `${rossi[13]} ${rossi[14]} ${rossi[16]}`);
+  test("telefono", rossi[13] === "+393331234567" && rossi[14] === "anna@example.it" && rossi[16] === "ASTI", `${rossi[13]} ${rossi[14]} ${rossi[16]}`);
   test("nota", rossi[21] === "Buono regalo skipass 180 €" && !(data.find((d) => d[2] === "VERDI") || [])[21], `«${rossi[21]}»`);
   test("sesso", rossi[4] === "F" && (data.find((d) => d[2] === "VERDI") || [])[4] === "", `«${rossi[4]}»`);
   const family = (cognome) => ((data.find((d) => d[2] === cognome) || []).slice(19, 21)).join(" / ");

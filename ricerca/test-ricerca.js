@@ -11,10 +11,10 @@ const path = require("path");
 // comune.js definisce funzioni pure in cima e tocca il browser solo dentro
 // protectPage(): si può caricare qui senza finta finestra.
 const source = fs.readFileSync(path.join(__dirname, "comune.js"), "utf8");
-const { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+const { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
         passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken } =
   (0, eval)(`(() => { ${source}
-    return { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+    return { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
              passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken }; })()`);
 
 // --- Ricerca ---------------------------------------------------------------
@@ -160,6 +160,16 @@ assert.strictEqual(noteHtml(" <b>Paga</b> la sorella & co. "), '<p class="nota-s
 const buttons = contactsHtml("380 340 9158");
 assert.ok(buttons.includes('href="tel:3803409158"'), "manca il link di chiamata");
 assert.ok(buttons.includes("https://wa.me/393803409158"), "manca il link WhatsApp");
+// Dalla 3.42.0 la pagina passa phone_full, il numero col prefisso del paese: un numero estero apre il suo.
+const abroad = contactsHtml("+31612345678");
+assert.ok(abroad.includes('href="tel:+31612345678"') && abroad.includes("https://wa.me/31612345678"), "numero estero: " + abroad);
+const searchPage = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+assert.ok(searchPage.includes("contactsHtml(s.phone_full)") && searchPage.includes("phoneFilter(phone)"), "Cerca socio non usa phone_full");
+// Un numero estero si trova anche col prefisso; il 39 degli italiani non è un pezzo del numero.
+assert.strictEqual(phoneFilter("393331"), 'phone.ilike.*393331*,and(phone_prefix.neq."+39",phone_full.ilike.*393331*)');
+const phoneFilterSource = (t) => (t.match(/^const phoneFilter = .*$/m) || [])[0];
+assert.strictEqual(phoneFilterSource(fs.readFileSync(path.join(__dirname, "..", "web", "shared.js"), "utf8")), phoneFilterSource(source),
+  "phoneFilter() diversa in web/shared.js e ricerca/comune.js");
 
 // --- Errori ----------------------------------------------------------------
 

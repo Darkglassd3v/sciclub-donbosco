@@ -181,7 +181,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261224gruppi"></script>
+<script src="shared.js?v=20261229prefisso"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -279,7 +279,7 @@
   // Come ha pagato, sotto «Già versato» (dalla 3.34.0): «in contanti», non «con Contanti».
   const PAID_WITH = { contanti: "in contanti", bonifico: "con bonifico", pos: "con POS", satispay: "con Satispay" };
 
-  const MEMBER_COLUMNS = "id,enrolled_at,last_name,first_name,phone,email,card_type,family_discount,pass_type,course_type,"
+  const MEMBER_COLUMNS = "id,enrolled_at,last_name,first_name,phone_full,email,card_type,family_discount,pass_type,course_type,"
     + "preski_type,total,total_manual,paid,balance,card_number,payer_id,payment_method";
 
   async function loadHouseholdHead(ids) {
@@ -499,7 +499,7 @@
    * telefono di chi lo usa. Null senza un cellulare leggibile di chi paga.
    */
   function reminderLink(payer, people, balance) {
-    const number = whatsappNumber(payer.phone);
+    const number = whatsappNumber(payer.phone_full);
     if (!number) return null;
     const names = people.map((p) => properName(`${p.first_name} ${p.last_name}`)).join(", ");
     const text = `Buongiorno, dallo Sci Club Don Bosco: per l'iscrizione di questa stagione (${names}) `
@@ -507,15 +507,10 @@
     return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   }
 
-  // Il numero per wa.me: solo cifre, col prefisso del paese. Un cellulare italiano senza prefisso (3…)
-  // prende il 39; un fisso (0…) o due numeri nello stesso campo non hanno WhatsApp da proporre.
+  // Il numero per wa.me: phone_full (+393331234567) senza il +. Un italiano che non è un cellulare (+390…), o due
+  // numeri nello stesso campo, non hanno WhatsApp da proporre.
   function whatsappNumber(phone) {
-    const digits = String(phone || "").replace(/[^\d+]/g, "");
-    if (/^\+\d{8,15}$/.test(digits)) return digits.slice(1);
-    if (/^00\d{8,15}$/.test(digits)) return digits.slice(2);
-    if (/^393\d{8,9}$/.test(digits)) return digits;
-    if (/^3\d{8,9}$/.test(digits)) return "39" + digits;
-    return null;
+    return /^\+(393\d{8,9}|(?!39)\d{8,15})$/.test(phone || "") ? phone.slice(1) : null;
   }
 
   // ROSSI D'ALESSANDRO → Rossi D'Alessandro: i nomi in maiuscolo nel messaggio sembrerebbero urlati.

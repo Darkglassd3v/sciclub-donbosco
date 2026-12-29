@@ -203,9 +203,9 @@ for (const ch of ["SABATO", "DOMENICA", "MARTEDI"]) {
   assert.throws(() => sheetConfigs([saved[0]]), /abbonamenti/i, "senza una configurazione si va avanti lo stesso");
 
   const people = [
-    member("a", "ZORZI", { card_number: "10", course_type: "CORSO SCI ADULTI", course_day: "SABATO", saturday_departure: "ASTI", phone: "1", birth_date: "1990-01-01" }),
-    member("b", "BIANCHI", { card_number: "9", course_type: "CORSO SCI BABY FINO 10", course_day: "SABATO", phone: "2", birth_date: "2019-01-01" }),
-    member("c", "ABATE", { card_number: null, course_type: " corso sci  adulti ", course_day: "SABATO", phone: "3" }),
+    member("a", "ZORZI", { card_number: "10", course_type: "CORSO SCI ADULTI", course_day: "SABATO", saturday_departure: "ASTI", phone_full: "1", birth_date: "1990-01-01" }),
+    member("b", "BIANCHI", { card_number: "9", course_type: "CORSO SCI BABY FINO 10", course_day: "SABATO", phone_full: "2", birth_date: "2019-01-01" }),
+    member("c", "ABATE", { card_number: null, course_type: " corso sci  adulti ", course_day: "SABATO", phone_full: "3" }),
   ];
   const [courses] = daySheets("SABATO", people, []);
   assert.strictEqual(sheetKind(courses), "corsisti");

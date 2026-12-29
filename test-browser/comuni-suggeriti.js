@@ -5,7 +5,12 @@
 //   Monferrato, nato nel 2019).
 // - Residenza: solo i comuni di oggi (LU E CUCCARO MONFERRATO, non LU). Il CAP, che l'elenco non ha,
 //   viene dalle schede (vista member_places), il più usato col comune.
-// - Scelta una voce, l'elenco non si ricarica: Chrome lo riaprirebbe e la voce andrebbe scelta due volte.
+// - L'elenco è della pagina, non un <datalist> (29/12/2026: scrivendo ASTI per intero, Chrome toglieva ASTI dai
+//   suggerimenti e bisognava cancellare una lettera): il nome uguale resta, primo, e si può scegliere.
+// - Scelta una voce, l'elenco si chiude e resta chiuso; toccando di nuovo il campo già scritto si riapre. Uscendo dal
+//   campo si chiude, anche se la ricerca finisce dopo.
+// - Da tastiera: frecce e Invio scelgono, Esc chiude; Invio sulla voce non salva la scheda.
+// - Due comuni con lo stesso nome (SAMONE in AO e in TN): la provincia è quella della voce scelta.
 // - Città cambiata (es. da NIZZA MONFERRATO ad ALESSANDRIA): provincia e CAP seguono il comune nuovo
 //   (CAP dalle schede, o vuoto). Stessa città scelta di nuovo: il CAP scritto resta.
 FAKE.risposta = (t) => t === "member_places" ? [
@@ -19,16 +24,44 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   const r = [];
   const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
   await new Promise((ok) => setTimeout(ok, 600));
-  const options = (input) => [...(document.getElementById(input.getAttribute("list") || "") || { options: [] }).options].map((o) => o.value).join(",");
+  const list = (input) => document.getElementById(input.getAttribute("aria-controls") || "");
+  const rows = (input) => (list(input) && !list(input).hidden ? [...list(input).querySelectorAll("[role=option]")] : []);
+  const options = (input) => rows(input).map((o) => o.dataset.nome).join(",");
   const type = async (id, value) => { el(id).value = value; el(id).dispatchEvent(new Event("input", { bubbles: true })); await new Promise((ok) => setTimeout(ok, 300)); };
   await type("f_citta", "nizza m");
   test("residenza", options(el("f_citta")).split(",")[0] === "NIZZA MONFERRATO", options(el("f_citta")) || "nessun suggerimento");
-  // Rifare l'elenco sostituisce le voci (e Chrome lo riapre): dopo la scelta devono essere le stesse.
-  await type("f_citta", "asti");
-  const first = document.getElementById(el("f_citta").getAttribute("list")).options[0];
-  await type("f_citta", "ASTI");
-  test("sceltaNonRicarica", first?.value === "ASTI" && document.getElementById(el("f_citta").getAttribute("list")).options[0] === first,
-    `prima ${first?.value}, voce ${document.getElementById(el("f_citta").getAttribute("list")).options[0] === first ? "uguale" : "rifatta"}`);
+  const birth = el("f_luogo_nascita"), wait = () => new Promise((ok) => setTimeout(ok, 300));
+  birth.focus();
+  for (const part of ["as", "ast", "asti"]) await type("f_luogo_nascita", part);
+  test("nomeIntero", options(birth).split(",")[0] === "ASTI" && birth.getAttribute("aria-expanded") === "true", options(birth) || "elenco chiuso");
+  rows(birth)[0]?.click();
+  await wait();
+  test("scelta", birth.value === "ASTI" && el("f_provincia_nascita").value === "AT" && !rows(birth).length && birth.getAttribute("aria-expanded") === "false",
+    `${birth.value} ${el("f_provincia_nascita").value}, ${rows(birth).length} voci aperte`);
+  birth.click();
+  await wait();
+  test("riapre", options(birth).split(",")[0] === "ASTI", options(birth) || "elenco chiuso");
+  const key = (name) => { const e = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }); birth.dispatchEvent(e); return e.defaultPrevented; };
+  key("Escape");
+  test("esc", !rows(birth).length && birth.value === "ASTI", `${rows(birth).length} voci aperte, ${birth.value}`);
+  await type("f_luogo_nascita", "canel");
+  key("ArrowDown");
+  const active = document.getElementById(birth.getAttribute("aria-activedescendant") || "");
+  test("frecce", active?.dataset.nome === "CANELLI" && active.getAttribute("aria-selected") === "true", active?.outerHTML?.slice(0, 80) || "nessuna voce attiva");
+  const stopped = key("Enter");
+  await wait();
+  test("invio", stopped && birth.value === "CANELLI" && !rows(birth).length, `${stopped} ${birth.value}`);
+  test("invioLibero", !key("Enter"), "Invio con l'elenco chiuso resta bloccato");
+  birth.value = "asti";
+  birth.dispatchEvent(new Event("input", { bubbles: true }));
+  birth.dispatchEvent(new Event("blur"));
+  await wait();
+  test("uscita", !rows(birth).length, "uscendo dal campo l'elenco si apre lo stesso");
+  el("f_provincia_nascita").value = "";
+  await type("f_luogo_nascita", "samone");
+  rows(birth).filter((o) => o.dataset.nome === "SAMONE").find((o) => /TN/.test(o.textContent))?.click();
+  await wait();
+  test("omonimo", el("f_provincia_nascita").value === "TN", `«${el("f_provincia_nascita").value}»`);
   await type("f_citta", "lu");
   const today = options(el("f_citta")).split(",");
   test("residenzaOggi", today[0] === "LU E CUCCARO MONFERRATO" && !today.includes("LU"), today.slice(0, 5).join(",") || "nessun suggerimento");

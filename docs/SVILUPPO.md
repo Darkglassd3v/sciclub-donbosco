@@ -88,6 +88,9 @@ Prove: `web/test-social.js` e `test-browser/social-calendario.js`, post e story,
   è l'ordine della voce come sul modulo di carta (vuoto = in fondo, per prezzo). Gli abbonamenti ricavano `trips`/`day` dal nome (trigger
   `fill_pass_details`). I soci tengono le voci per nome: rinominare una voce rinomina anche le
   scelte dei soci e gli abbonamenti della stagione aperta (trigger `rename_price_choices`).
+- Telefono (dalla 3.42.0): `members.phone` è il numero senza prefisso, `phone_prefix` il prefisso (`+39` se non si dice
+  altro), `phone_full` i due insieme, calcolata: è quella da leggere per chiamare, WhatsApp, cercare e mostrare. Un numero
+  scritto col prefisso lo divide `normalize_member_text()`, da qualunque strada arrivi.
 - `members`: una colonna per categoria (`card_type`, `family_discount`, `pass_type`,
   `preski_type`, `course_type`, `course_day`); partenze `saturday_departure` /
   `sunday_departure` (testo separato da virgole); `total` salvato dalla pagina (o scritto a
