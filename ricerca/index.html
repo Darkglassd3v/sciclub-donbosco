@@ -96,7 +96,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="comune.js?v=20261209telefono"></script>
+<script src="comune.js?v=20261229prefisso"></script>
 <script>
 (() => {
   "use strict";
@@ -128,7 +128,7 @@
     if (!phone && !parts.length && !numbers.length) return null;
 
     let query = sb.from("members").select(FIELDS);
-    if (phone) query = query.ilike("phone_full", `%${phone}%`);
+    if (phone) query = query.or(phoneFilter(phone));
     // Filtri concatenati = AND: ogni pezzo deve trovare posto in cognome o nome,
     // ogni numero è il numero tessera ("rossi 33" è Rossi con la tessera 33).
     for (const p of parts) {

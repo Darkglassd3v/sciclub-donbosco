@@ -5081,7 +5081,8 @@ $$;
 -- lui. Prima gli iscritti di quest'anno; al massimo 5.
 -- Dalla 3.30.0 anche al contrario, di chi è un numero: se la ricerca è un telefono (solo cifre e separatori, almeno
 -- 6 cifre senza 00 e 39 davanti, telegram_phone_key()) trova chi ha quel numero, anche solo un pezzo. Come phoneKey()
--- di web/shared.js e ricerca/comune.js. Dalla 3.42.0 il numero, cercato e restituito, è phone_full: col prefisso del paese.
+-- di web/shared.js e ricerca/comune.js. Dalla 3.42.0 il numero restituito è phone_full, col prefisso del paese; un numero
+-- estero si trova anche col prefisso, il +39 non si guarda (phoneFilter() delle pagine).
 create or replace function public.telegram_phone_search(query text)
 returns table (card_number text, last_name text, first_name text, phone text, payer_name text, payer_phone text, enrolled boolean)
 language sql
@@ -5101,7 +5102,7 @@ as $$
     from public.members m
     left join public.members p on p.id = m.payer_id
    where case when exists (select 1 from numero)
-              then position((select k from numero) in regexp_replace(coalesce(m.phone_full, ''), '[^0-9]', '', 'g')) > 0
+              then position((select k from numero) in regexp_replace(coalesce(case when m.phone_prefix = '+39' then m.phone else m.phone_full end, ''), '[^0-9]', '', 'g')) > 0
               else (select coalesce(sum(length(w)), 0) from parole) >= 2
                    and not exists (select 1 from parole where position(parole.w in m.name_key) = 0) end
    order by (m.enrolled_at is null), m.last_name, m.first_name

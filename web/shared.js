@@ -1085,6 +1085,12 @@ function phoneKey(text) {
   return key.length >= 6 ? key : "";
 }
 
+/**
+ * Il filtro .or() di chi ha quel numero, da phoneKey(), anche solo un pezzo. Un numero estero si trova anche col prefisso;
+ * il +39 non si guarda: «393331» è di chi ha 393 331…, non di tutti i +39 333 1…. Uguale in ricerca/comune.js.
+ */
+const phoneFilter = (key) => `phone.ilike.*${key}*,and(phone_prefix.neq."+39",phone_full.ilike.*${key}*)`;
+
 /** Testo scritto dagli utenti, pronto per innerHTML. */
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

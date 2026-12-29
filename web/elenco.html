@@ -204,7 +204,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261224gruppi"></script>
+<script src="shared.js?v=20261229prefisso"></script>
 <script>
   // Elenco dei soci della stagione (richieste del 18/11/2026): in ordine di tessera, con i numeri liberi, a pagine,
   // con la ricerca della pagina Soci e le colonne scelte (e ordinate) da chi lo usa. Nello stile dei Pagamenti: i
@@ -484,7 +484,7 @@
     const searching = Boolean(phone || words.length);
     const card = (n) => String(n ?? "").trim().replace(/^0+(?=\d)/, "");
     const matches = (s) => {
-      if (phone) return String(s.phone_full ?? "").replace(/\D/g, "").includes(phone);
+      if (phone) return String(s.phone_full ?? "").replace(/^\+39/, "").replace(/\D/g, "").includes(phone);
       const text = `${s.last_name || ""} ${s.first_name || ""} ${s.tax_code || ""}`.toUpperCase();
       const key = s.name_key || nameKey(`${s.last_name || ""} ${s.first_name || ""}`);
       return words.every((w) => /^\d+$/.test(w) ? card(s.card_number) === card(w)
@@ -533,7 +533,7 @@
     archiveTimer = setTimeout(async () => {
       try {
         let request = sb.from("members").select("id, last_name, first_name, birth_date").is("enrolled_at", null);
-        if (query.phone) request = request.ilike("phone_full", `%${query.phone}%`);
+        if (query.phone) request = request.or(phoneFilter(query.phone));
         for (const filter of filters) request = request.or(filter);
         // Uno in più del mostrato: dice se ce ne sono altri.
         const { data, error } = await request.order("last_name").order("first_name").limit(ARCHIVE_SIZE + 1);
