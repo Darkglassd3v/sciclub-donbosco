@@ -5,9 +5,9 @@ in breve per una sessione nuova: `PROJECT-CONTEXT.md`; cosa c'è da fare: `TODO.
 
 ## Regole di lavoro
 
-- Rispettare le autorizzazioni dell’utente per commit, push, PR, merge e pubblicazione.
-  Prima di commit o push controllare `git status`, completare la review e limitare i commit
-  ai file interessati. Conservare separati i commit RED e GREEN quando autorizzati.
+- Commit locali liberi, limitati ai file interessati: non pubblicano niente. Prima di ogni push
+  controllare `git status`, completare la review e avere il sì dell’utente. Rispettare le sue
+  autorizzazioni anche per PR, merge e pubblicazione. Conservare separati i commit RED e GREEN.
 - Messaggi di commit: Conventional Commits in italiano, con un corpo che spiega il perché
   (vedi `git log`).
 - Interfaccia, commenti e variabili JS in **italiano**; nomi del database in **inglese**. I

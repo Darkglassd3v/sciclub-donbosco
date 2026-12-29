@@ -26,6 +26,7 @@ Inserire le nuove richieste in cima alla sezione «Richieste nuove» di `TODO.md
 
 - Seguire TDD con `ecc:tdd-workflow`. Confermare il motivo del RED prima della modifica.
   Eseguire i controlli del [README](README.md#sviluppo-in-locale) e indicare i limiti della coverage.
-- Prima di commit o push usare `code-review`. Preservare le modifiche estranee.
+- Commit locali liberi, limitati ai file toccati; prima di ogni push `git status`, `code-review`
+  e il sì dell'utente. Preservare le modifiche estranee.
 - Per lo sviluppo versionato usare `github-release` e seguire `docs/SVILUPPO.md`.
-  Rispettare il perimetro autorizzato per commit, push, PR, merge e pubblicazione.
+  Rispettare il perimetro autorizzato per push, PR, merge e pubblicazione.
