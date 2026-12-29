@@ -2,14 +2,13 @@
 
 - Prima leggere `PROJECT-CONTEXT.md` (breve) e `TODO.md` (cosa fare);
   regole, rilascio e database in `docs/SVILUPPO.md`.
-- Rami, versioni e rilasci seguono la regola globale di `~/.claude/CLAUDE.md` (ramo
+- Rami, versioni e rilasci seguono `docs/SVILUPPO.md` (ramo
   `release/v<versione>` creato da `main`, PR verso `main` con CI verde, merge senza squash, tag
   `v<versione>` su `main`). Commit locali liberi, limitati ai file toccati
   (`git commit -- file...`); prima di ogni push si controlla `git status`.
 - Richieste nuove in **cima** a `TODO.md`, sezione "Richieste nuove", non in fondo.
-- "Riprendi il lavoro in cima a TODO.md": dopo `PROJECT-CONTEXT.md` e `TODO.md`, implementare
-  nello stesso turno la prima voce di "Richieste nuove" (modifiche, comandi, verifica, resoconto
-  di cosa è fatto e cosa no): la sola lettura non chiude il turno.
+- "Riprendi il lavoro in cima a TODO.md": implementare la prima voce di "Richieste nuove"
+  (modifiche, comandi, verifica, resoconto di cosa è fatto e cosa no).
 - Interfaccia, commenti e variabili JS in italiano; nomi database in inglese.
 - Campagne Meta (Facebook e Instagram): prima leggere `docs/META-ADS.md` (esperienze reali
   raccolte nei forum, posizionamenti da escludere, età, divisione Facebook/Instagram) e
@@ -20,7 +19,7 @@
 Progetto ha knowledge graph in graphify-out/ con god nodes, struttura community e relazioni cross-file.
 
 Rules:
-- Per domande codebase, prima `graphify query "<question>"` se graphify-out/graph.json esiste. Usa `graphify path "<A>" "<B>"` per relazioni e `graphify explain "<concept>"` per concetti specifici. Restituiscono subgraph mirato, molto più piccolo di GRAPH_REPORT.md o grep grezzo.
+- Per relazioni tra file e funzioni usare `graphify query "<question>"` se graphify-out/graph.json esiste, `graphify path "<A>" "<B>"` per il legame tra due elementi, `graphify explain "<concept>"` per un concetto. Restituiscono subgraph mirato, molto più piccolo di GRAPH_REPORT.md o grep grezzo.
 - Se graphify-out/wiki/index.md esiste, usarlo per navigazione ampia invece di browsing sorgente diretto.
 - Leggi graphify-out/GRAPH_REPORT.md solo per review architettura ampia o quando query/path/explain non bastano.
 - Dopo modifiche codice, `graphify update .` per aggiornare graph (solo AST, zero costo API).
