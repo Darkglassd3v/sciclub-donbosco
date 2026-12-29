@@ -78,9 +78,10 @@ const telegram = {
 
 // Con `chiediContatto` sotto il messaggio il pulsante che manda il numero di chi lo tocca; con `menu` (chat abilitata,
 // dalla 3.15.8) i pulsanti sempre visibili «Tessere libere» e «Numero di telefono»; senza, la tastiera sparisce.
-// Con `cancella` la risposta si ricorda per cancellarla dopo MINUTI minuti (dalla 3.15.9 solo quelle con i telefoni).
+// Con `cancella` la risposta si ricorda per cancellarla dopo MINUTI minuti (telefoni e tessere libere) e non tocca la
+// tastiera: Telegram toglie i pulsanti insieme al messaggio che li ha mostrati, quindi li mostra solo chi resta.
 async function manda(chat: number, testo: string, chiediContatto = false, menu?: string[], cancella = false) {
-  const tastiera = chiediContatto
+  const tastiera = cancella ? undefined : chiediContatto
     ? { keyboard: [[{ text: "Condividi il mio numero", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
     : menu ? { keyboard: [menu.map((text) => ({ text }))], resize_keyboard: true, is_persistent: true }
     : { remove_keyboard: true };

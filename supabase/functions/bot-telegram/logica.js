@@ -77,8 +77,8 @@ export async function rispondi(messaggio, db) {
   if (messaggio.privata === false) return { testo: "Il bot risponde solo in chat privata: scrivigli direttamente." };
   const { testo, abilitata, cancella } = await testoRisposta(messaggio, db);
   // Alla chat abilitata i pulsanti; a quella non abilitata il pulsante del numero (non dopo un numero già mandato).
-  // `cancella` (dalla 3.15.9): solo le risposte con i telefoni dei soci si cancellano dopo 10 minuti; le altre
-  // restano, e con l'ultima restano i pulsanti (Telegram li toglie insieme al messaggio che li ha mostrati).
+  // `cancella` (dalla 3.15.9): dopo 10 minuti si cancellano le risposte con i telefoni dei soci e, dal 29/12/2026, coi
+  // numeri di tessera liberi; le altre restano, e con loro i pulsanti (vedi manda() in index.ts).
   return { testo, ...(cancella ? { cancella } : {}),
     ...(abilitata ? { menu: MENU } : messaggio.contatto ? {} : { chiediContatto: true }) };
 }
@@ -121,7 +121,9 @@ async function testoAbilitata(scritto, db) {
   if (cmd === "/start" || cmd === "/aiuto" || cmd === "/help" || !scritto) return AIUTO;
   if (cmd === "/liberi") {
     const numeri = await db.liberi(3);
-    return numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.";
+    // Si cancella: dopo un po' quei numeri possono essere già assegnati.
+    return { testo: numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.",
+      cancella: true };
   }
   if (cmd.startsWith("/") && cmd !== "/telefono") return `Comando sconosciuto.\n${AIUTO}`;
   const chiave = chiaveTelefono(nome);
@@ -141,7 +143,7 @@ async function testoAbilitata(scritto, db) {
 }
 
 /**
- * Cancella su Telegram le risposte del bot più vecchie di `minuti` (dalla 3.15.3: contengono i telefoni dei soci).
+ * Cancella su Telegram le risposte del bot più vecchie di `minuti` (dalla 3.15.3): telefoni dei soci e tessere libere.
  * `db.risposteScadute(minuti)` le toglie dal database e le restituisce ({ chat_id, message_id }); `telegram.cancella`
  * le cancella una per una. Una che non si cancella (tolta a mano, più vecchia di 48 ore) non ferma le altre.
  */
