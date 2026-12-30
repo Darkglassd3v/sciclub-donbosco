@@ -54,6 +54,10 @@ do $$ begin
 end $$;
 -- As on Supabase: every new function in public is executable by anon.
 alter default privileges in schema public grant execute on functions to anon;
+-- And every new table, view and sequence is open to anon too: only RLS stands in between.
+alter default privileges in schema public grant all on tables to anon;
+alter default privileges in schema public grant all on sequences to anon;
+grant usage on schema public to anon;
 grant usage on schema auth, public to authenticated;
 SQL
 
@@ -99,12 +103,23 @@ SQL
 
 # No function in public is for callers without login, and every security definer
 # function pins search_path (an object named like a public one cannot be slipped in).
+# Nor any table, view or sequence (dalla 3.43): repository and anon key are public, so whoever calls the
+# API without login must be stopped by the privileges too, not by RLS alone. New tables included.
 psql_ <<'SQL'
+create table public.prova_tabella_nuova (id int);
 do $$
 declare
   open_to_anon text;
   loose_path   text;
+  open_tables  text;
 begin
+  select string_agg(c.relname, ', ' order by 1) into open_tables
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public'
+     and case when c.relkind = 'S' then has_sequence_privilege('anon', c.oid, 'usage, select, update')
+              when c.relkind in ('r', 'v', 'm', 'p', 'f')
+              then has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate, references, trigger') end;
+  assert open_tables is null, format('tabelle aperte a chi non ha accesso: %s', open_tables);
   select string_agg(p.oid::regprocedure::text, ', ' order by 1) into open_to_anon
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute');
@@ -116,6 +131,7 @@ begin
          format('callable without login: %s | security definer without search_path '''': %s',
                 coalesce(open_to_anon, '-'), coalesce(loose_path, '-'));
 end $$;
+drop table public.prova_tabella_nuova;
 SQL
 
 psql_ <<'SQL'
@@ -3366,6 +3382,93 @@ do $$ begin
   end;
 end $$;
 delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
+FINE
+
+# Prestazioni (dalla 3.43): season_members e search_members() leggono i soci più in fretta, con la RLS di chi chiama.
+# - season_members dà le stesse colonne calcolate delle funzioni card_holder(), member_insurance() e preski_label().
+# - search_members() trova gli stessi soci del filtro che faceva la pagina Soci.
+# - Chi non ha un permesso sui soci (social, chi non ha un ruolo) non ne legge nessuno; senza accesso è un errore.
+psql_ <<'FINE'
+select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
+insert into public.prices (category, name, price, min_role, insurance, insurance_paid, people, course_only) values
+  ('TESSERA', 'VISTA BASE', 20, 'utente', 'BASE', true, null, false),
+  ('TESSERA', 'VISTA SOLA', 20, 'utente', null, false, null, false),
+  ('FAMIGLIA', 'VISTA 3 PERSONE', 90, 'utente', 'BASE', true, 3, false),
+  ('PRESCIISTICA', 'VISTA PRESCI', 70, 'utente', null, false, null, false),
+  ('PRESCIISTICA', 'VISTA PRESCI SOLO CORSO', 60, 'utente', null, false, null, true);
+insert into public.members (id, last_name, first_name, tax_code, card_number, enrolled_at, card_type, family_discount, preski_type, preski_insurance, no_insurance) values
+  ('cccccccc-0000-0000-0000-000000000001', 'D''ANGELO', 'NICOLÒ', 'DNGNCL80A01A479X', '9041', now(), 'VISTA BASE', null, null, null, false),
+  ('cccccccc-0000-0000-0000-000000000002', 'VISTASOLA', 'ANNA', null, '9042', now(), 'VISTA SOLA', null, null, null, false),
+  ('cccccccc-0000-0000-0000-000000000003', 'VISTACAPO', 'CARLO', null, '9043', now(), null, 'VISTA 3 PERSONE', null, null, false),
+  ('cccccccc-0000-0000-0000-000000000004', 'VISTACAPO', 'SENZA', null, '9044', now(), null, 'VISTA 3 PERSONE', null, null, true),
+  ('cccccccc-0000-0000-0000-000000000005', 'VISTAPRESCI', 'BASE', null, null, now(), null, null, 'VISTA PRESCI', 'BASE', false),
+  ('cccccccc-0000-0000-0000-000000000006', 'VISTAPRESCI', 'NIENTE', null, null, now(), null, null, 'VISTA PRESCI', null, false),
+  ('cccccccc-0000-0000-0000-000000000007', 'VISTAPRESCI', 'SOLO CORSO', null, null, now(), null, null, 'VISTA PRESCI SOLO CORSO', null, false),
+  ('cccccccc-0000-0000-0000-000000000008', 'VISTANULLA', 'NESSUNA', null, null, now(), null, null, null, null, false),
+  ('cccccccc-0000-0000-0000-000000000009', 'VISTAVECCHIO', 'CAPO', null, null, null, null, null, null, null, false);
+insert into public.members (id, last_name, first_name, enrolled_at, payer_id, card_type, no_insurance) values
+  ('cccccccc-0000-0000-0000-000000000011', 'VISTAFIGLIO', 'COPERTO', now(), 'cccccccc-0000-0000-0000-000000000003', null, false),
+  ('cccccccc-0000-0000-0000-000000000012', 'VISTAFIGLIO', 'SENZA', now(), 'cccccccc-0000-0000-0000-000000000003', null, true),
+  ('cccccccc-0000-0000-0000-000000000013', 'VISTAFIGLIO', 'CON TESSERA', now(), 'cccccccc-0000-0000-0000-000000000003', 'VISTA SOLA', false),
+  ('cccccccc-0000-0000-0000-000000000014', 'VISTAFIGLIO', 'DI VECCHIO', now(), 'cccccccc-0000-0000-0000-000000000009', null, false);
+-- Quello che chiedeva la pagina Soci: ogni parola in cognome, nome, codice fiscale o chiave del nome; una di sole cifre è
+-- la tessera esatta, senza gli zeri davanti.
+create function pg_temp.come_prima(parole text[]) returns setof uuid language plpgsql as $$
+declare filtro text := 'true'; p text;
+begin
+  foreach p in array parole loop
+    filtro := filtro || case when p ~ '^\d+$' then format(' and card_number = %L', ltrim(p, '0'))
+      else format(' and (last_name ilike %1$L or first_name ilike %1$L or tax_code ilike %1$L%2$s)', '%' || p || '%',
+                  case when public.norm_name(p) <> '' then format(' or name_key like %L', '%' || public.norm_name(p) || '%') else '' end) end;
+  end loop;
+  return query execute 'select id from public.members where ' || filtro;
+end $$;
+set role authenticated;
+do $$
+declare
+  diversi text;
+  parole  text;
+  casi constant text[] := array['vista', 'VISTAPRESCI base', 'd''angelo', 'dangelo', 'd''ang nic', 'nicolò', 'nicolo', '9041', '009041',
+    'vistasola 9042', 'vistasola 9041', 'dngncl80', '80a01', 'angelo 80a01', 'zzz', '''', '-', 'o', ''];
+begin
+  perform set_config('test.uid', '44444444-4444-4444-4444-444444444444', false);   -- admin
+  assert (select count(*) from public.season_members where last_name like 'VISTA%') = 11, 'season_members: solo gli iscritti, tutti';
+  select string_agg(m.last_name || ' ' || m.first_name, ', ') into diversi
+    from public.members m left join public.season_members v using (id)
+   where m.enrolled_at is not null
+     and (v.id is null or (v.card_holder, v.member_insurance, v.preski_label)
+          is distinct from (public.card_holder(m), public.member_insurance(m), public.preski_label(m)));
+  assert diversi is null, 'season_members diversa dalle funzioni per: ' || diversi;
+  assert (select count(distinct (card_holder, member_insurance, preski_label)) from public.season_members where last_name like 'VISTA%') >= 5,
+         'season_members: i casi di prova sono tutti uguali';
+  foreach parole in array casi loop
+    assert (select coalesce(array_agg(id order by id), '{}') from public.search_members(string_to_array(parole, ' ')) )
+         = (select coalesce(array_agg(x order by x), '{}') from pg_temp.come_prima(string_to_array(parole, ' ')) x),
+      format('search_members: «%s» non trova gli stessi soci di prima', parole);
+  end loop;
+  assert (select count(*) from public.search_members(array['VISTA'])) = 12, 'search_members: cerca in tutto l''archivio';
+  -- Chi non ha un permesso sui soci: social e un account senza ruolo.
+  foreach parole in array array['88888888-8888-8888-8888-888888888888', '55555555-5555-5555-5555-555555555555'] loop
+    perform set_config('test.uid', parole, false);
+    assert not exists (select 1 from public.season_members), 'season_members: letta senza permesso da ' || parole;
+    assert not exists (select 1 from public.search_members(array['VISTA'])), 'search_members: letta senza permesso da ' || parole;
+    assert not exists (select 1 from public.search_members('{}')), 'search_members: tutto l''archivio senza permesso a ' || parole;
+  end loop;
+end $$;
+set role anon;
+do $$ begin
+  begin
+    perform 1 from public.season_members;
+    raise exception 'ASSERZIONE: anon legge season_members';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.search_members(array['VISTA']);
+    raise exception 'ASSERZIONE: anon cerca i soci';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
 FINE
 
 echo "test ruoli: tutto a posto"
