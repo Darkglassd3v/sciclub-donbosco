@@ -4840,6 +4840,14 @@ revoke execute on all functions in schema public from public;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     revoke execute on all functions in schema public from anon;
+    -- Neanche tabelle, viste e contatori (dalla 3.43): repository e chiave anon sono pubblici, e fra un estraneo e i
+    -- dati dei soci c'era la sola RLS. Il sito legge sempre dopo l'accesso. I privilegi predefiniti di Supabase
+    -- riaprirebbero ad anon ogni tabella nuova.
+    revoke all on all tables in schema public from anon;
+    revoke all on all sequences in schema public from anon;
+    alter default privileges in schema public revoke all on tables from anon;
+    alter default privileges in schema public revoke all on sequences from anon;
+    alter default privileges in schema public revoke execute on functions from anon;
   end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
     grant execute on all functions in schema public to authenticated;
