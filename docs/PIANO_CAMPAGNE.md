@@ -196,3 +196,15 @@ nel colore d'accento ovunque; il pulsante è anche il testo dello sticker link d
 «Grazie» ora su fondo scuro come le altre. Con l'immagine dello sponsor restano anche le grafiche
 col logo. Prove: `web/test-social.js` (ogni grafica ha titolo con accento, testo e pulsante;
 nessuna frase fissa; il form non ha più il titolo della story).
+
+## Grafica A2 · Vetta (31/12/2026, dalla 3.44.0)
+
+Richiesta: più risalto ai colori e al logo del club (quello blu), foto più piccola e al centro, un lato nei colori dello
+sponsor. Scelta fra nove proposte. Vale per post, story e quadrati, con l'immagine o col logo in grande
+(`campaignSheet()`, misure in `SHEETS`); la copertina Facebook è rimasta com'era.
+
+- Fondo blu, giallo in alto col logo blu, angoli in basso nell'accento e nel colore scuro dello sponsor. Un accento giallo
+  come il nostro si scambia col colore scuro.
+- Logo dello sponsor su una scheda bianca; chi ha dato solo il logo per fondi scuri lo ha su una scheda nel suo colore scuro.
+- L'immagine resta intera (`contain` in una cornice 3:2) e senza scritte sopra: solo due angoli della cornice sono smussati.
+- Il pulsante sta solo nelle story, dove si tocca, e nella copertina.
