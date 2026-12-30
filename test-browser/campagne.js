@@ -125,6 +125,14 @@ window.addEventListener("load", () => setTimeout(async () => { try {
     }).map((x) => x.textContent.trim().slice(0, 20) || x.getAttribute("src").slice(0, 20));
   });
   test("storySicura", !outside.length, JSON.stringify(outside).slice(0, 80));
+  // Sponsor di alcolici (l'avvertenza occupa spazio), titolo e testo su due righe: la scheda col logo resta leggibile.
+  el("fTitolo").value = "Una stagione\nda brindare";
+  el("fSottotitolo").value = "Gite, corsi e gare sociali, poi il dopo-sci con le bollicine di casa nostra ad Asti";
+  el("fTitolo").dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(500);
+  const cards = [...el("anteprime").querySelectorAll(".cv")].filter((cv) => cv.querySelector(".foto-sponsor")).map((cv) =>
+    Math.round(cv.querySelector(".scheda-sponsor").getBoundingClientRect().height / cv.getBoundingClientRect().width * 1080));
+  test("schedaLeggibile", cards.length === 3 && cards.every((h) => h >= 100), `altezze ${cards.join(", ")}`);
   const files = [postFormats({ ...daForm(), title: "Brindisi" }), postFormats({ ...daForm(), title: "Auto nuova" })].map((l) => l[0]?.file);
   test("nomiFile", files[0] && files[0] !== files[1], JSON.stringify(files));
   el("fTitolo").value = "Una campagna con un titolo davvero troppo lungo\nche non ci sta nello spazio\ne va avanti ancora\ne ancora per molte righe";
