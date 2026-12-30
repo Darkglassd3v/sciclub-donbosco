@@ -999,9 +999,9 @@ function drawCover(titleText, below) {
 // ---------------------------------------------------------------------------
 // Campagne sponsor
 //
-// Stessa struttura per ogni sponsor, colori e loghi suoi: fondo scuro e
-// chiaro, accento (i rombi del logo Santero, per dire). Il blu del club resta
-// solo nella firma, il logo del club solo su bianco (brand-guidelines §3).
+// Post, story e quadrati (campaignSheet(), grafica A2 · Vetta scelta il 31/12/2026) sono
+// nei colori del club: fondo blu, giallo in alto col logo blu, e lo sponsor negli angoli
+// in basso e sulla scheda del logo. La copertina Facebook resta coi colori dello sponsor.
 // Se lo sponsor vende alcolici l'avvertenza di legge sta su ogni formato, e
 // il vino resta nel dopo-sci: nessun bicchiere in pista, nessun bambino.
 // ---------------------------------------------------------------------------
@@ -1070,114 +1070,83 @@ function titleLines(text, accent) {
   return rows.join("<br>");
 }
 
-/** Etichetta in alto: "MAIN SPONSOR · STAGIONE 2026/27". */
-const lead = (M, seasonValue) => `${escS(M.livello.toUpperCase())} · STAGIONE ${escS(seasonValue)}`;
-
-/* Campagna con l'immagine data dallo sponsor (es. l'auto nuova): grafica B «Piani K»,
- * scelta il 28/10/2026. I piani a 45° della grafica K del club nei colori dello sponsor,
- * logo del club nel riquadro bianco, l'immagine intera (contain) sul fondo, senza
- * cornice: nessun testo le sta sopra, perché molti sponsor vietano tagli e scritte. */
-const planes = (M, corner, wedge) => `<div class="abs" style="inset:0;background:${M.accento};opacity:.88;clip-path:polygon(${corner})"></div>
-  <div class="abs" style="inset:0;background:${M.crinaleFronte};opacity:.9;clip-path:polygon(${wedge})"></div>`;
 /* Il logo del club, largo `px`, su un fondo di colore `bg`: blu sui fondi chiari e gialli, bianco su quelli scuri. */
 const clubLogo = (px, bg) => `<img src="${captionOn(bg) === BLU ? SOCIAL.logoTondo : SOCIAL.logoTondoBianco}" alt="" style="width:${px}px;height:${px}px;display:block;border-radius:50%;box-shadow:0 6px 22px rgba(0,0,0,.35)">`;
-const sponsorPhoto = (src, box) => `<img class="foto-sponsor" src="${escS(src)}" alt="" style="position:absolute;${box};object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))">`;
 const ctaPill = (M, text, px) => text ? `<span style="display:inline-flex;align-items:center;gap:.5em;background:#fff;color:${M.scuro};border-radius:999px;font-weight:800;padding:.4em 1.1em;font-size:${px}px">${escS(text)} ${diamond(M.accento, .45)}</span>` : "";
 
-/* Titolo e testo della campagna, gli stessi in ogni grafica (richiesta del 28/10): l'ultima riga
- * del titolo (o l'unica) nel colore d'accento, il testo sotto; due righe al massimo ciascuno,
- * poi fit() stringe o avvisa. Il pulsante (ctaPill, o lo sticker nelle story) a parte. */
-const campaignTexts = (c, M, box, title, sub, after = "") => `<div class="abs" style="${box};display:flex;flex-direction:column;gap:${Math.round(title * .25)}px">
-    <div class="t-dest" data-righe="2" style="--t:${title}px;font-size:var(--t)">${titleLines(c.title, M.accento)}</div>
-    ${c.subtitle ? `<div data-righe="2" style="--t:${sub}px;font-size:var(--t);font-weight:600;line-height:1.25">${escS(c.subtitle)}</div>` : ""}${after}</div>`;
+/* Le misure di campaignSheet() per formato. `v`: la punta del giallo e quanto scende dritto ai lati (negativo: parte più
+ * stretto); `corners`: da dove salgono gli angoli dello sponsor; `texts`: titolo, testo e scheda, da un'altezza all'altra;
+ * `notice`: corpo e larghezza dell'avvertenza sugli alcolici, che non deve finire sugli angoli.
+ * La story sta fuori dalle fasce coperte da Instagram (SAFE). */
+const SHEETS = {
+  post: { h: 1350, v: [540, 0], club: [310, 36], label: [34, 352], photo: [720, 480, 384], texts: [902, 1302], title: 84, sub: 34, card: [400, 152], corners: 1040, notice: [22, 480] },
+  story: { h: 1920, v: [690, 150], club: [300, SAFE.top], label: [44, 556], photo: [720, 480, 580], texts: [1092, 1920 - SAFE.bottom], title: 96, sub: 44, card: [400, 150], corners: 1580, notice: [26, 860] },
+  square: { h: 1080, v: [450, -90], club: [240, 24], label: [34, 262], photo: [570, 380, 288], texts: [690, 1046], title: 76, sub: 34, card: [360, 130], corners: 820, notice: [20, 560] },
+};
+const shape = (points, color) => `<div class="abs" style="inset:0;background:${color};clip-path:polygon(${points})"></div>`;
 
-function photoFormats(c, sp, seasonValue) {
-  const M = brand(sp);
-  const leadRight = (top, px) => `<div class="abs" style="right:66px;top:${top}px;font-size:${px}px;font-weight:700;letter-spacing:.14em;text-align:right">${lead(M, seasonValue)}</div>`;
-  return {
-    foto: { w: 1080, h: 1350, nome: "Post con l'immagine dello sponsor 4:5", breve: "Immagine", html: `<div class="cv" style="width:1080px;height:1350px;background:${M.scuro};color:${M.chiaro}">
-      ${planes(M, "0 0,50% 0,0 38%", "100% 52%,100% 100%,38% 100%")}
-      <div class="abs" style="left:60px;top:54px">${clubLogo(130, M.accento)}</div>
-      ${leadRight(84, 28)}
-      ${sponsorPhoto(c.photo, "left:70px;top:200px;width:940px;height:720px")}
-      ${campaignTexts(c, M, "left:70px;right:400px;top:950px", 60, 34)}
-      <div class="abs" style="right:70px;top:960px">${logoOnDark(M, 70)}</div>
-      <div class="abs" style="left:70px;bottom:70px">${ctaPill(M, c.cta, 34)}</div>
-      ${warning(M, 22, "position:absolute;right:70px;bottom:80px;max-width:420px;text-align:right")}</div>` },
+/* Il logo dello sponsor su una scheda: bianca, o nel suo colore scuro se ha dato solo quello per fondi scuri; senza logo, il nome. */
+function logoCard(M, css, [x, y], px) {
+  const src = M.logo || M.logoScuro;
+  return `<div class="scheda-sponsor" style="position:relative;overflow:hidden;${css};background:${src && !M.logo ? M.scuro : "#fff"};color:${M.scuro}">${src
+    ? `<img src="${escS(src)}" alt="" style="position:absolute;left:${x}px;top:${y}px;width:calc(100% - ${x * 2}px);height:calc(100% - ${y * 2}px);object-fit:contain">`
+    : `<span data-fit style="position:absolute;left:${x}px;right:${x}px;top:50%;transform:translateY(-50%);text-align:center;font-weight:800;line-height:1.2;font-size:${px}px">${escS(M.nome)}</span>`}</div>`;
+}
 
-    /* Story: in alto e in basso le zone coperte da Instagram (SAFE); al posto del pulsante, lo sticker link. */
-    fotoStory: { w: 1080, h: 1920, nome: "Story con l'immagine e lo spazio per lo sticker link", breve: "Story immagine", html: `<div class="cv" style="width:1080px;height:1920px;background:${M.scuro};color:${M.chiaro}">
-      ${planes(M, "0 0,58% 0,0 30%", "100% 62%,100% 100%,30% 100%")}
-      <div class="abs" style="left:60px;top:${SAFE.top + 10}px">${clubLogo(150, M.accento)}</div>
-      ${leadRight(SAFE.top + 50, 30)}
-      ${sponsorPhoto(c.photo, `left:60px;top:${SAFE.top + 180}px;width:960px;height:700px`)}
-      ${campaignTexts(c, M, "left:70px;right:70px;top:1170px", 72, 38)}
-      <div class="abs" style="left:70px;right:70px;top:1425px;display:flex;align-items:center;justify-content:space-between;gap:30px">
-        ${logoOnDark(M, 76)}
-        <div style="width:440px;height:100px;border:4px dashed ${M.accento};border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:${M.accento}">${escS(c.cta || "sticker link qui")} ↗</div></div>
-      ${warning(M, 26, `position:absolute;left:0;right:0;bottom:${SAFE.bottom}px;text-align:center`)}</div>` },
-
-    /* Quadrata per le inserzioni: titolo e testo piccoli sotto l'immagine (chiesti il 28/10); Meta
-     * preferisce poco testo dentro l'immagine, il resto lo scrive lei sotto. */
-    fotoQuadrata: { w: 1080, h: 1080, nome: "Quadrata 1:1 per le inserzioni Meta", breve: "Inserzione", html: `<div class="cv" style="width:1080px;height:1080px;background:${M.scuro};color:${M.chiaro}">
-      ${planes(M, "0 0,44% 0,0 36%", "100% 60%,100% 100%,40% 100%")}
-      <div class="abs" style="left:50px;top:44px">${clubLogo(100, M.accento)}</div>
-      ${leadRight(64, 24)}
-      ${sponsorPhoto(c.photo, "left:60px;top:160px;width:960px;height:600px")}
-      ${campaignTexts(c, M, "left:60px;right:430px;top:790px", 50, 28)}
-      <div class="abs" style="right:60px;top:795px;display:flex;flex-direction:column;align-items:flex-end;gap:22px">
-        ${logoOnDark(M, 64)}${ctaPill(M, c.cta, 28)}</div>
-      ${warning(M, 20, "position:absolute;left:0;right:0;bottom:22px;text-align:center")}</div>` },
-  };
+/* Un formato della campagna: logo del club, immagine dello sponsor al centro (o il suo logo in grande), titolo con
+ * l'ultima riga gialla, testo, scheda col logo. Titolo e testo due righe al massimo, poi fit() stringe o avvisa.
+ * L'immagine resta intera (contain) e senza scritte sopra, perché molti sponsor vietano tagli e scritte: solo due
+ * angoli della cornice sono smussati. Il pulsante c'è solo nella story, dove si tocca (sticker link). */
+function campaignSheet(c, M, size, withPhoto, seasonValue, site) {
+  const { h, v: [tip, side], club, label, photo: [fullWidth, fullHeight, py], texts: [textTop, textBottom], title, sub, card, corners, notice } = SHEETS[size];
+  const story = size === "story";
+  // L'avvertenza sugli alcolici prende spazio alla scheda col logo: la foto si riduce un poco. Nella story c'è posto.
+  const k = M.alcol && !story ? .88 : 1, pw = Math.round(fullWidth * k), ph = Math.round(fullHeight * k), top = textTop - fullHeight + ph;
+  const center = `left:${540 - pw / 2 - 12}px;top:${py - 12}px;width:${pw + 24}px;height:${ph + 24}px`;
+  const cut = "clip-path:polygon(70px 0,100% 0,100% calc(100% - 70px),calc(100% - 70px) 100%,0 100%,0 70px)";
+  const pair = (y, color) => shape(`0 ${y}px,${h - y}px 100%,0 100%`, color) + shape(`100% ${y}px,${1080 - h + y}px 100%,100% 100%`, color);
+  // Un accento giallo come il nostro sembrerebbe del club: la fascia larga prende il colore scuro, la punta l'accento.
+  const [band, point] = contrast(M.accento, YELLOW) < 1.2 ? [M.scuro, M.accento] : [M.accento, M.scuro];
+  const labelAt = (edge, text, color) => `<div class="abs" style="${edge}:64px;bottom:${h - label[1]}px;width:min-content;text-align:${edge};font-size:${label[0]}px;font-weight:800;line-height:1.1;letter-spacing:.1em;text-transform:uppercase;color:${color}">${escS(text)}</div>`;
+  const small = withPhoto ? logoCard(M, `flex:0 0 ${card[0]}px;height:100%;border-radius:22px`, [22, 12], 56) : "";
+  const button = story ? `<span style="display:flex;align-items:center;justify-content:center;width:430px;height:100%;border:4px dashed ${YELLOW};border-radius:999px;font-size:38px;font-weight:700;text-align:center;line-height:1.1;color:${YELLOW}">${escS(c.cta || "sticker link qui")}</span>`
+    : !withPhoto && site ? `<span style="font-size:40px;font-weight:700">${escS(site)}</span>` : "";
+  return { w: 1080, h, html: `<div class="cv" style="width:1080px;height:${h}px;background:${BLU};color:#fff">
+    ${shape(side < 0 ? `${-side}px 0,${1080 + side}px 0,540px ${tip}px` : `0 0,100% 0,100% ${side}px,540px ${tip}px,0 ${side}px`, YELLOW)}
+    ${pair(corners - 20, "#fff")}${pair(corners, band)}${pair(Math.round(h - (h - corners) * .45), point)}
+    <img class="abs" src="${SOCIAL.logoTondo}" alt="" style="left:${540 - club[0] / 2}px;top:${club[1]}px;width:${club[0]}px;height:${club[0]}px">
+    ${labelAt("left", M.livello, YELLOW)}${labelAt("right", seasonValue, "#fff")}
+    ${withPhoto ? `<div class="abs" style="${center};background:#fff;${cut}"><img class="foto-sponsor" src="${escS(c.photo)}" alt="" style="position:absolute;left:12px;top:12px;width:${pw}px;height:${ph}px;object-fit:contain;${cut}"></div>`
+      : logoCard(M, `position:absolute;${center};${cut}`, [90, 60], 110)}
+    <div class="abs" style="left:64px;right:64px;top:${top}px;height:${textBottom - top}px;display:flex;flex-direction:column;align-items:center;text-align:center">
+      <div class="t-dest" data-righe="2" style="--t:${title}px;font-size:var(--t);width:100%;flex:none">${titleLines(c.title, YELLOW)}</div>
+      ${c.subtitle ? `<div data-righe="2" style="--t:${sub}px;font-size:var(--t);flex:none;width:${story ? 860 : 790}px;margin-top:14px;font-weight:600;line-height:1.2;text-wrap:balance">${escS(c.subtitle)}</div>` : ""}
+      <div style="flex:0 1 ${card[1] + 18}px;min-height:0;margin-top:auto;padding-top:18px;display:flex;align-items:center;justify-content:center;gap:30px">${small}${button}</div>
+      ${warning(M, notice[0], `flex:none;margin-top:8px;max-width:${notice[1]}px;line-height:1.2`)}</div></div>` };
 }
 
 /** I formati di una campagna: { chiave: { w, h, nome, breve, html } }. `c` = post di tipo sponsor.
  *  `breve` è il nome sul pulsante che sceglie l'anteprima nella pagina. Con l'immagine
- *  dello sponsor prima i suoi tre formati (photoFormats), poi sempre quelli col logo. */
+ *  dello sponsor prima i suoi tre formati, poi sempre quelli col logo in grande. */
 function campaignFormats(c, sp, seasonValue) {
-  const withPhoto = c.photo ? photoFormats(c, sp, seasonValue) : {};
-  const M = brand(sp);
-  const signature = (k) => `<div style="display:flex;align-items:center;gap:${28 * k}px">
-    ${clubLogo(120 * k, "#FFFFFF")}
-    <span class="t-dest" style="font-size:${48 * k}px;color:${M.accento}">×</span>
-    ${logoOnLight(M, 84 * k)}</div>`;
-  const cta = c.cta ? `<span style="display:inline-flex;align-items:center;gap:.5em;background:${M.accento};color:${M.scuro};border-radius:999px;font-weight:800;padding:.45em 1.1em;font-size:40px">${escS(c.cta)} ${diamond(M.scuro, .45)}</span>` : "";
+  const M = brand(sp), site = urlSponsor(sp.url)?.hostname.replace(/^www\./, "");
+  const sheet = (size, nome, breve, withPhoto = false) => ({ ...campaignSheet(c, M, size, withPhoto, seasonValue, site), nome, breve });
   return {
-    ...withPhoto,
-    /* Post collab 4:5: pubblicato insieme da club e brand, esce su entrambi i profili. */
-    collab: { w: 1080, h: 1350, nome: "Post collab 4:5", breve: "Collab", html: `<div class="cv" style="width:1080px;height:1350px;background:${M.scuro};color:${M.chiaro}">
-      <div class="abs" style="left:80px;top:88px;font-size:34px;font-weight:700;letter-spacing:.14em;color:${M.accento}">${lead(M, seasonValue)}</div>
-      ${campaignTexts(c, M, "left:80px;right:80px;top:170px", 150, 40, cta ? `<div>${cta}</div>` : "")}
-      ${ridge(M, 1080, 420, 170)}
-      <div class="abs" style="background:#fff;color:${M.scuro};left:0;right:0;bottom:0;height:190px;display:flex;align-items:center;justify-content:space-between;padding:0 80px">
-        ${signature(1)}${warning(M, 22, "max-width:300px;text-align:right")}</div></div>` },
-
-    /* Story: spazio libero per lo sticker link verso l'indirizzo con UTM. */
-    story: { w: 1080, h: 1920, nome: "Story con spazio per lo sticker link", breve: "Story", html: `<div class="cv" style="width:1080px;height:1920px;background:${M.scuro};color:${M.chiaro}">
-      <div class="abs" style="left:0;right:0;top:${SAFE.top + 12}px;text-align:center;font-size:30px;font-weight:700;letter-spacing:.14em;color:${M.accento}">${lead(M, seasonValue)}</div>
-      <div class="abs" style="left:60px;right:60px;top:320px;display:flex;justify-content:center;align-items:center;gap:44px">${clubLogo(190, M.scuro)}${logoOnDark(M, 170, 640)}</div>
-      <div class="abs t-dest" data-righe="2" style="left:60px;right:60px;top:640px;text-align:center;--t:120px;font-size:var(--t)">${titleLines(c.title, M.accento)}</div>
-      ${c.subtitle ? `<div class="abs" data-righe="3" style="left:120px;right:120px;top:930px;text-align:center;--t:42px;font-size:var(--t);font-weight:600;line-height:1.3">${escS(c.subtitle)}</div>` : ""}
-      <div class="abs" style="left:50%;top:1180px;transform:translateX(-50%);width:560px;height:120px;border:4px dashed ${M.accento};border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:${M.accento}">${escS(c.cta || "sticker link qui")} ↗</div>
-      ${ridge(M, 1080, 520)}
-      ${warning(M, 26, `position:absolute;left:0;right:0;bottom:${SAFE.bottom + 20}px;text-align:center;color:${M.chiaro}`)}</div>` },
-
-    /* Post 1:1 per il carosello degli sponsor: i testi della campagna (non più «Grazie a chi ci
-     * sostiene»), sul fondo scuro come le altre perché l'accento si legga; logo su una scheda bianca. */
-    grazie: { w: 1080, h: 1080, nome: "Post 1:1 · carosello degli sponsor", breve: "Grazie", html: `<div class="cv" style="width:1080px;height:1080px;background:${M.scuro};color:${M.chiaro}">
-      <div class="abs" style="left:70px;top:60px">${clubLogo(150, M.scuro)}</div>
-      <div class="abs" style="right:70px;top:94px;font-size:28px;font-weight:700;letter-spacing:.14em;color:${M.accento}">${lead(M, seasonValue)}</div>
-      ${campaignTexts(c, M, "left:70px;right:70px;top:250px", 96, 36)}
-      <div class="abs" style="left:70px;right:70px;top:600px;height:240px;border-radius:28px;background:#fff;color:${M.scuro};display:flex;align-items:center;justify-content:center">${logoOnLight(M, 160)}</div>
-      <div class="abs" style="left:70px;right:70px;bottom:70px;display:flex;justify-content:space-between;align-items:center;gap:24px">
-        <span style="font-size:32px;font-weight:700;white-space:nowrap">${diamond(M.accento, .55)}<span style="margin-left:16px">${escS(M.livello)}</span></span>
-        ${ctaPill(M, c.cta, 30)}</div>
-      ${warning(M, 20, "position:absolute;left:0;right:0;bottom:22px;text-align:center")}</div>` },
-
+    ...(c.photo && {
+      foto: sheet("post", "Post con l'immagine dello sponsor 4:5", "Immagine", true),
+      fotoStory: sheet("story", "Story con l'immagine e lo spazio per lo sticker link", "Story immagine", true),
+      fotoQuadrata: sheet("square", "Quadrata 1:1 per le inserzioni Meta", "Inserzione", true),
+    }),
+    // Pubblicato insieme da club e sponsor, esce su entrambi i profili.
+    collab: sheet("post", "Post collab 4:5", "Collab"),
+    story: sheet("story", "Story con spazio per lo sticker link", "Story"),
+    grazie: sheet("square", "Post 1:1 · carosello degli sponsor", "Grazie"),
     /* Copertina FB: su mobile la foto profilo copre il basso a sinistra, lì non va testo. */
     cover: { w: 820, h: 312, nome: "Copertina Facebook", breve: "Copertina", html: `<div class="cv" style="width:820px;height:312px;background:${M.scuro};color:${M.chiaro}">
       ${ridge(M, 820, 150)}
-      ${campaignTexts(c, M, "left:44px;right:300px;top:30px", 46, 20)}
+      <div class="abs" style="left:44px;right:300px;top:30px;display:flex;flex-direction:column;gap:12px">
+        <div class="t-dest" data-righe="2" style="--t:46px;font-size:var(--t)">${titleLines(c.title, M.accento)}</div>
+        ${c.subtitle ? `<div data-righe="2" style="--t:20px;font-size:var(--t);font-weight:600;line-height:1.25">${escS(c.subtitle)}</div>` : ""}</div>
       <div class="abs" style="right:44px;top:26px;display:flex;align-items:center;gap:14px">${clubLogo(84, M.scuro)}${logoOnDark(M, 70, 150)}</div>
       <div class="abs" style="right:44px;top:136px;font-size:15px;font-weight:700;letter-spacing:.14em;color:${M.accento}">${escS(M.livello.toUpperCase())}</div>
       <div class="abs" style="right:44px;top:170px">${ctaPill(M, c.cta, 18)}</div>

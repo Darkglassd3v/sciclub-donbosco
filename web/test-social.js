@@ -393,35 +393,37 @@ assert.strictEqual(zoomPhoto({ photo_zoom: 999 }), 3);
     assert.ok(html.includes(SOCIAL.avvertenzaAlcol), `${k}: sponsor alcolico senza avvertenza`);
   }
   // Gli stessi testi in tutte le grafiche (richiesta del 28/10): il titolo con l'ultima riga (o
-  // l'unica) nel colore d'accento, il testo del post e il pulsante; niente titolo della story né
-  // frasi fisse («Grazie a chi ci sostiene», «… è sponsor dello Sci Club», «Iscrizioni aperte»).
-  const accentRow = `Riga 1<br><span style="color:${santero.color_accent}">&lt;b&gt;Riga 2&lt;/b&gt;</span>`;
+  // l'unica) gialla, il testo del post e, dove si tocca (story) e in copertina, il pulsante; niente titolo
+  // della story né frasi fisse («Grazie a chi ci sostiene», «… è sponsor dello Sci Club», «Iscrizioni aperte»).
+  // La copertina Facebook resta coi colori dello sponsor (31/12/2026).
+  const titleColor = (k) => (k === "cover" ? santero.color_accent : "#FCCF02");
+  const withButton = ["fotoStory", "story", "cover"];
   const all = campaignFormats({ ...c, photo: "data:image/jpeg;base64,AAAA" }, santero, "2026/27");
   for (const [k, { html }] of [...Object.entries(f), ...Object.entries(all)]) {
-    assert.ok(html.includes(accentRow), `${k}: manca il titolo con l'ultima riga nel colore d'accento`);
+    assert.ok(html.includes(`Riga 1<br><span style="color:${titleColor(k)}">&lt;b&gt;Riga 2&lt;/b&gt;</span>`), `${k}: manca il titolo con l'ultima riga colorata`);
     assert.ok(html.includes("&lt;script&gt;x&lt;/script&gt;"), `${k}: manca il testo del post`);
-    assert.ok(html.includes("&lt;i&gt;Vai&lt;/i&gt;"), `${k}: manca il pulsante`);
+    assert.strictEqual(html.includes("&lt;i&gt;Vai&lt;/i&gt;"), withButton.includes(k), `${k}: pulsante`);
     assert.ok(!/Grazie a chi|Iscrizioni aperte|dello Sci Club Don Bosco/.test(html), `${k}: c'è ancora una frase fissa`);
   }
   const oneRow = campaignFormats({ ...c, title: "Solo titolo", story_title: "Vecchio", photo: "data:image/jpeg;base64,AAAA" }, santero, "2026/27");
   for (const [k, { html }] of Object.entries(oneRow)) {
-    assert.ok(html.includes(`<span style="color:${santero.color_accent}">Solo titolo</span>`), `${k}: titolo su una riga senza il colore d'accento`);
+    assert.ok(html.includes(`<span style="color:${titleColor(k)}">Solo titolo</span>`), `${k}: titolo su una riga senza colore`);
     assert.ok(!html.includes("Vecchio"), `${k}: usa ancora il titolo della story`);
   }
-  assert.ok(f.story.html.includes("MAIN &quot;X&quot;"), "il livello dello sponsor non è nella story");
-  // Senza logo per fondi scuri, quello normale su un riquadro chiaro; senza logo, il nome.
-  assert.ok(f.story.html.includes(`background:${santero.color_light}`) && f.story.html.includes('src="&quot; onerror=&quot;alert(1)"'));
+  assert.ok(f.story.html.includes("Main &quot;x&quot;"), "il livello dello sponsor non è nella story");
+  // Il logo su una scheda bianca; se c'è solo quello per fondi scuri, su una scheda nel colore scuro; senza logo, il nome.
+  assert.ok(f.story.html.includes('src="&quot; onerror=&quot;alert(1)"'));
   const withDark = campaignFormats(c, { ...santero, logo: "a.png", logo_dark: "b.png" }, "2026/27");
-  assert.ok(withDark.story.html.includes('src="b.png"') && withDark.collab.html.includes('src="a.png"'));
+  assert.ok(withDark.story.html.includes('src="a.png"') && withDark.collab.html.includes('src="a.png"') && withDark.cover.html.includes('src="b.png"'));
+  const onlyDark = campaignFormats(c, { ...santero, logo: null, logo_dark: "b.png" }, "2026/27");
+  for (const k of ["collab", "story", "grazie"])
+    assert.match(onlyDark[k].html, new RegExp(`background:${santero.color_dark}[^>]*><img src="b\\.png"`), `${k}: il logo per fondi scuri non è su una scheda scura`);
   const withoutLogo = campaignFormats({ ...c, cta: "" }, { ...santero, logo: null, alcohol: false }, "2026/27");
   assert.ok(withoutLogo.cover.html.includes("958 Santero"), "senza logo deve comparire il nome");
   // In «Grazie» il nome (senza logo) sta sulla scheda bianca: scritto nel colore scuro, non in quello chiaro.
   assert.match(withoutLogo.grazie.html, new RegExp(`background:#fff;color:${santero.color_dark}[^>]*><span[^>]*>958 Santero`), "nome dello sponsor invisibile sulla scheda bianca");
-  assert.ok(!withoutLogo.collab.html.includes("padding:.45em 1.1em"), "pulsante della campagna senza testo");
-  // Titolo lungo nel Post collab (29/10, «Si parte per la neve / con Gimax Rent»): a 150 px fissi una riga andava
-  // a capo e copriva testo e pulsante. Ora si restringe fino a due righe, e testo e pulsante gli scorrono sotto.
-  assert.match(withDark.collab.html, /data-righe="2" style="--t:150px;font-size:var\(--t\)"/, "titolo del collab che non si restringe");
-  assert.ok(!/top:500px|top:700px/.test(withDark.collab.html), "testo o pulsante del collab ancora a un'altezza fissa");
+  // Titolo lungo (29/10, «Si parte per la neve / con Gimax Rent»): si restringe fino a due righe, e il testo gli scorre sotto.
+  for (const k of ["collab", "story", "grazie"]) assert.match(withDark[k].html, /data-righe="2" style="--t:\d+px;font-size:var\(--t\)/, `${k}: titolo che non si restringe`);
   // Copertina: un logo largo (GIMAX, 4:1) alto 90 px entrava nel titolo; ora ha una larghezza massima.
   assert.match(withDark.cover.html, /src="b\.png" style="height:70px;max-width:150px;object-fit:contain/, "logo della copertina senza larghezza massima");
   for (const { html } of Object.values(withoutLogo)) assert.ok(!html.includes(SOCIAL.avvertenzaAlcol), "avvertenza su uno sponsor non alcolico");
@@ -488,7 +490,7 @@ assert.strictEqual(zoomPhoto({ photo_zoom: 999 }), 3);
   for (const { html } of Object.values(bad)) assert.ok(!html.includes('onerror="'), "l'immagine dello sponsor è diventata HTML");
   // Un titolo troppo lungo stringe e, se non basta, fa comparire l'avviso (fit(), data-righe).
   // Titolo su due righe al massimo, sotto il testo del post (28/10).
-  assert.ok(f.fotoQuadrata.html.includes(`Una stagione<br><span style="color:${santero.color_accent}">da brindare.</span>`), "manca il titolo nella quadrata per le inserzioni");
+  assert.ok(f.fotoQuadrata.html.includes('Una stagione<br><span style="color:#FCCF02">da brindare.</span>'), "manca il titolo nella quadrata per le inserzioni");
   assert.ok(["foto", "fotoStory", "fotoQuadrata"].every((k) => /data-righe="2"/.test(f[k].html)),
     "i titoli delle grafiche con l'immagine non si adattano allo spazio");
   // Senza immagine restano i formati col logo.
@@ -662,12 +664,21 @@ assert.ok(META_CTAS.includes("Scopri di più"));
   for (const accent of ["#E6AC34", "#FCCF02", "#084C8D", "#0B3D2E"])
     for (const [k, { html }] of Object.entries(formats(sponsor(accent)))) assert.ok(!html.includes(RECT), `${accent} ${k}: logo rettangolare`);
   assert.ok(!drawCover("Stagione", "sotto").includes(RECT) && drawCover("Stagione", "sotto").includes(BLUE), "copertina Facebook: logo tondo blu sul bianco");
-  // Sull'angolo nel colore d'accento: chiaro o giallo il blu, scuro il bianco (il blu sparirebbe).
-  assert.ok(formats(sponsor("#FCCF02")).foto.html.includes(BLUE) && !formats(sponsor("#FCCF02")).foto.html.includes(WHITE), "accento giallo: logo blu");
-  assert.ok(formats(sponsor("#084C8D")).foto.html.includes(WHITE) && !formats(sponsor("#084C8D")).foto.html.includes(BLUE), "accento blu: logo bianco");
-  // «Grazie» è sul fondo scuro dello sponsor; il Collab sulla fascia bianca.
-  assert.ok(formats(sponsor("#FCCF02", "#0B3D2E")).grazie.html.includes(WHITE), "fondo scuro: logo bianco");
-  assert.ok(formats(sponsor("#084C8D", "#0B3D2E")).collab.html.includes(BLUE), "fascia bianca: logo blu");
+  // Post, story e quadrati degli sponsor nei colori del club (31/12/2026): fondo blu, logo sempre blu sul giallo, qualunque
+  // siano i colori dello sponsor, che restano negli angoli in basso. Solo la copertina ha il fondo dello sponsor (logo bianco).
+  for (const [accent, dark] of [["#FCCF02", "#14202E"], ["#084C8D", "#0B3D2E"], ["#E4082C", "#24272B"]]) {
+    const { cover, ...sheets } = formats(sponsor(accent, dark));
+    for (const [k, { html }] of Object.entries(sheets)) {
+      assert.ok(html.includes(BLUE) && !html.includes(WHITE), `${accent} ${k}: il logo del club deve essere quello blu`);
+      assert.match(html, /^<div class="cv" style="[^"]*background:#084C8D/, `${accent} ${k}: il fondo non è il blu del club`);
+      assert.ok(html.includes(`background:${accent};clip-path`) && html.includes(`background:${dark};clip-path`), `${accent} ${k}: mancano i colori dello sponsor`);
+    }
+    assert.ok(cover.html.includes(WHITE), `${accent}: copertina sul fondo scuro col logo bianco`);
+  }
+  // Un accento giallo come il nostro sembrerebbe del club: la fascia larga prende il colore scuro, la punta l'accento.
+  const bandOf = (accent) => formats(sponsor(accent, "#111111")).foto.html.match(/background:(#\w{6});clip-path/g).map((x) => x.slice(11, 18)).filter((x) => [accent, "#111111"].includes(x))[0];
+  assert.strictEqual(bandOf("#FFD700"), "#111111", "accento giallo: la fascia si confonde con quella del club");
+  assert.strictEqual(bandOf("#E4082C"), "#E4082C");
   // In ogni formato di una campagna c'è sempre il logo tondo del club (3/11), anche nella story e nella copertina.
   const round = /src="logo-ufficiale-(blu-)?tondo\.svg"/;
   for (const sp of [sponsor("#FCCF02"), sponsor("#084C8D", "#0B3D2E"), { ...sponsor("#E4082C"), logo: null }])

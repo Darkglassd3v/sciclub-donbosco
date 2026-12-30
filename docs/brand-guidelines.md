@@ -171,7 +171,8 @@ Ovunque, sul sito e nelle grafiche, si usa **solo il logo tondo ufficiale** (`gr
 con «Sci Club» e «ASTI», ricalcato in vettoriale, nel suo cerchio): `web/logo-ufficiale-blu-tondo.svg` sui fondi
 chiari e gialli, `web/logo-ufficiale-tondo.svg` (bianco con l'anello giallo) su quelli scuri e nelle pagine col
 tema chiaro e scuro. Quello rettangolare a lettere blu non si usa più. Ogni post, story, carosello, campagna e
-copertina ha sempre il logo tondo del club. Non si ricolora e non si deforma (vedi `grafica/logo/README.md`).
+copertina ha sempre il logo tondo del club. Nei post, nelle story e nei quadrati degli sponsor è sempre quello **blu**, sul
+giallo: il fondo è del club, i colori dello sponsor stanno negli angoli in basso (31/12/2026). Non si ricolora e non si deforma (vedi `grafica/logo/README.md`).
 
 ### Clear Space
 

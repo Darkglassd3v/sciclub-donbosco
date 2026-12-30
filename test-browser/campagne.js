@@ -5,6 +5,7 @@
 // - Aprire una campagna da #post porta a #campagne; «+ Nuova campagna» apre una campagna.
 // - Immagine dello sponsor: il campo c'è nelle campagne, ridotta a 1920 px (non 1080) e senza i
 //   comandi per spostarla (resta intera); i contatti no. Nei formati nessun testo le sta sopra.
+// - Story: niente nelle fasce coperte da Instagram (31/12/2026).
 // - File dei PNG: due campagne dello stesso sponsor non hanno lo stesso nome.
 // - Inserzione Meta: campi salvati col post, contatore oltre il limite, parametri URL,
 //   promemoria 18+ per gli sponsor di alcolici.
@@ -115,6 +116,23 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("formatiImmagine", covered.length === 3, `${covered.length} formati con l'immagine`);
   test("collabResta", [...el("formati").querySelectorAll("button")].some((b) => b.textContent === "Collab"), "con l'immagine sparisce il Collab");
   test("immagineScoperta", covered.every((o) => !o.length), JSON.stringify(covered.flat()).slice(0, 80));
+  // Story: Instagram copre 250 px in alto e 340 in basso; logo, foto, testi e pulsante stanno in mezzo.
+  const outside = [...el("anteprime").querySelectorAll(".cv")].filter((cv) => cv.style.height === "1920px").flatMap((cv) => {
+    const box = cv.getBoundingClientRect(), scale = box.height / 1920;
+    return [...cv.querySelectorAll("*")].filter((x) => x.tagName === "IMG" || [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).filter((x) => {
+      const b = x.getBoundingClientRect();
+      return (b.top - box.top) / scale < 249 || (b.bottom - box.top) / scale > 1581;
+    }).map((x) => x.textContent.trim().slice(0, 20) || x.getAttribute("src").slice(0, 20));
+  });
+  test("storySicura", !outside.length, JSON.stringify(outside).slice(0, 80));
+  // Sponsor di alcolici (l'avvertenza occupa spazio), titolo e testo su due righe: la scheda col logo resta leggibile.
+  el("fTitolo").value = "Una stagione\nda brindare";
+  el("fSottotitolo").value = "Gite, corsi e gare sociali, poi il dopo-sci con le bollicine di casa nostra ad Asti";
+  el("fTitolo").dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(500);
+  const cards = [...el("anteprime").querySelectorAll(".cv")].filter((cv) => cv.querySelector(".foto-sponsor")).map((cv) =>
+    Math.round(cv.querySelector(".scheda-sponsor").getBoundingClientRect().height / cv.getBoundingClientRect().width * 1080));
+  test("schedaLeggibile", cards.length === 3 && cards.every((h) => h >= 100), `altezze ${cards.join(", ")}`);
   const files = [postFormats({ ...daForm(), title: "Brindisi" }), postFormats({ ...daForm(), title: "Auto nuova" })].map((l) => l[0]?.file);
   test("nomiFile", files[0] && files[0] !== files[1], JSON.stringify(files));
   el("fTitolo").value = "Una campagna con un titolo davvero troppo lungo\nche non ci sta nello spazio\ne va avanti ancora\ne ancora per molte righe";

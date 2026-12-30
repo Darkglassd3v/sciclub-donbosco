@@ -392,7 +392,7 @@
                   <input class="input" id="fBollino" maxlength="30" placeholder="Novità">
                 </div>
                 <div data-campo="cta" class="field" data-per="sponsor">
-                  <label class="label" for="fCta">Testo del pulsante (anche sullo sticker link delle story)</label>
+                  <label class="label" for="fCta">Testo del pulsante (sticker link delle story e copertina)</label>
                   <input class="input" id="fCta" placeholder="Es. Scopri le bollicine">
                 </div>
                 <div data-campo="partenze" class="field campo-largo" data-per="gita">
@@ -434,7 +434,7 @@
                 <div class="field">
                   <label class="label" for="fFoto" id="lFoto">Foto (facoltativa)</label>
                   <input class="input" type="file" id="fFoto" accept="image/*">
-                  <p class="help" data-per="sponsor">Usare l'immagine solo come lo sponsor permette: nei post resta intera, senza tagli né scritte sopra.</p>
+                  <p class="help" data-per="sponsor">Usare l'immagine solo come lo sponsor permette: nei post resta intera e senza scritte sopra, con due angoli smussati. Rende di più orizzontale (3:2).</p>
                   <button type="button" class="button is-small is-light mt-2" id="btnTogliFoto" hidden>Rimuovi la foto</button>
                   <!-- Quale parte della foto si vede, uguale in post e story: le frecce (pulsanti, o tastiera con
                        «Sposta la foto» premuto) la muovono e + e − la ingrandiscono; l'anteprima cambia a ogni tasto. -->
@@ -599,7 +599,8 @@
       <a class="indietro" href="#impostazioni">← Tutte le impostazioni</a>
       <h2>Sponsor</h2>
       <p class="occhiello">
-        Marchi e colori degli sponsor, usati dalle campagne. Per una nuova campagna:
+        Marchi e colori degli sponsor, usati dalle campagne: post e story hanno i colori del club e quelli
+        dello sponsor negli angoli in basso, la copertina il suo colore scuro. Per una nuova campagna:
         <b>+ Nuovo post</b> › <b>Campagna sponsor</b>, nella scheda Post.
       </p>
       <div class="campi">
@@ -701,7 +702,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
 <script src="shared.js?v=20261230letture"></script>
-<script src="social-templates.js?v=20261218calendario"></script>
+<script src="social-templates.js?v=20261231sponsor"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
@@ -800,7 +801,7 @@
     if (!dataReady) return;
     el("riassuntoSponsor").innerHTML = sponsorsFailed ? `<li class="occhiello mb-0">${LIST_UNAVAILABLE}</li>` : sponsors.length ? sponsors.map((s) => {
       const n = posts.filter((p) => p.sponsor_id === s.id).length;
-      return `<li><span class="logo-sponsor">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : ""}</span>
+      return `<li><span class="logo-sponsor"${!s.logo && s.logo_dark ? ` style="background:${s.color_dark}"` : ""}>${s.logo || s.logo_dark ? `<img src="${esc(s.logo || s.logo_dark)}" alt="">` : ""}</span>
         <span class="chi"><b>${esc(s.name)}</b><small>${esc(s.level || "Sponsor")} · ${n === 1 ? "1 campagna" : `${n} campagne`}</small></span>
         <a class="button is-small is-light" href="#sponsor" data-sponsor="${s.id}">Modifica</a></li>`;
     }).join("") : '<li class="occhiello mb-0">Nessuno sponsor.</li>';
@@ -1368,7 +1369,7 @@
     showPostponed();
     el("lCalGita").textContent = { gita: "Giorno della gita", evento: "Giorno (facoltativo: un secondo clic lo toglie)",
       weekend: "Primo e ultimo giorno" }[g] || "";
-    el("lTitolo").textContent = { gita: "Meta", evento: "Titolo", weekend: "Titolo", sponsor: "Titolo, uguale in tutte le grafiche (ogni a capo inizia una riga; l'ultima ha il colore d'accento)" }[g];
+    el("lTitolo").textContent = { gita: "Meta", evento: "Titolo", weekend: "Titolo", sponsor: "Titolo, uguale in tutte le grafiche (ogni a capo inizia una riga; l'ultima è colorata)" }[g];
     el("lSottotitolo").textContent = g === "sponsor" ? "Testo, uguale in tutte le grafiche"
       : g === "gita" ? "Nota in giallo sotto la meta (facoltativa, es. «Prova gratuita con i maestri»)"
       : g === "weekend" ? "Dettagli essenziali (es. mezza pensione e skipass; sono ammessi gli a capo)" : "Sottotesto (sono ammessi gli a capo)";
