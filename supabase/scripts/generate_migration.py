@@ -100,7 +100,7 @@ def sql_num(value):
 
 
 def clean_phone(value):
-    """I telefoni sono letti da Excel come float (3468724757.0)."""
+    """I telefoni sono letti da Excel come float (3331234567.0)."""
     if value is None:
         return None
     if isinstance(value, float) and value.is_integer():

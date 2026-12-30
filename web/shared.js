@@ -152,6 +152,7 @@ async function logout() {
 }
 
 let _accessCache = null;
+let _accessReading = null;   // la lettura in corso: chi chiede nel frattempo aspetta quella
 
 /**
  * Chi è collegato: { email, role, real_role, permissions, change_password }.
@@ -162,6 +163,10 @@ let _accessCache = null;
  */
 async function getProfile() {
   if (_accessCache) return _accessCache;
+  return _accessReading ??= readAccess().finally(() => { _accessReading = null; });
+}
+
+async function readAccess() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { rememberAccess(null); return null; }
   const { data, error } = await sb.rpc("my_access");

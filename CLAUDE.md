@@ -1,5 +1,7 @@
 ## Come si lavora qui
 
+- Prima la sicurezza, poi le prestazioni: i dati sono personali e sensibili, li legge solo chi è
+  registrato e ha il permesso. Nessuna ottimizzazione scavalca un controllo (`docs/SVILUPPO.md`).
 - Prima leggere `PROJECT-CONTEXT.md` (breve) e `TODO.md` (cosa fare);
   regole, rilascio e database in `docs/SVILUPPO.md`.
 - Rami, versioni e rilasci seguono `docs/SVILUPPO.md` (ramo

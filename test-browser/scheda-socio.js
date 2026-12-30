@@ -8,8 +8,8 @@ const MEMBERS = {
   B: { id: "B", last_name: "BETA", first_name: "BRUNO", updated_at: "1", enrolled_at: "2026-10-01", paid: 0, total: 0 },
 };
 const theValue = (r, column) => (r.filtri.find((f) => f[0] === "eq" && f[1] === column) || [])[2];
-const searchText = (r) => r.filtri.filter((f) => f[0] === "or").map((f) => f[1]).join(" ");
-const isSearch = (t, r) => t === "members" && !theValue(r, "id") && !theValue(r, "payer_id");
+const isSearch = (t) => t === "rpc:search_members";
+const right = (r) => r.parametri.terms.includes("MA");
 
 FAKE.risposta = (t, r) => {
   if (t === "members" && theValue(r, "id")) return [MEMBERS[theValue(r, "id")]];
@@ -22,14 +22,14 @@ FAKE.risposta = (t, r) => {
     return [{ pass_id: "p" + chi, pass_type: "ABBONAMENTO DI " + chi, trips_used: 0, trips_total: 5, trips_left: 5, price: 100, day: "DOMENICA" }];
   }
   if (isSearch(t, r)) {
-    return searchText(r).includes("%MA%") ? [{ id: "B", last_name: "ROSSI", first_name: "MARIO", family_discount: "3 PERSONE" }]
+    return right(r) ? [{ id: "B", last_name: "ROSSI", first_name: "MARIO", family_discount: "3 PERSONE" }]
                                        : [{ id: "X", last_name: "ROMANO", first_name: "VECCHIO", family_discount: "3 PERSONE" }];
   }
   return [];
 };
 FAKE.ritardo = (t, r) => {
   if (t === "pass_status" && theValue(r, "member_id") === "A") return 600;
-  if (isSearch(t, r)) return searchText(r).includes("%MA%") ? 30 : 500;
+  if (isSearch(t, r)) return right(r) ? 30 : 500;
   return 20;
 };
 
@@ -56,8 +56,8 @@ window.addEventListener("load", () => setTimeout(async () => {
   const members = el("searchResults").textContent;
   await write("f_payerDisplay");
   const payers = el("payerResults").textContent;
-  const right = (listItems) => listItems.includes("MARIO") && !listItems.includes("VECCHIO");
+  const onlyMario = (listItems) => listItems.includes("MARIO") && !listItems.includes("VECCHIO");
 
   document.title = `RISULTATO scheda=${outcome(recordCard, `${el("f_id").value},${openedMember && openedMember.id},${passList}`)}`
-    + ` ricerca=${outcome(right(members), members)} pagante=${outcome(right(payers), payers)}`;
+    + ` ricerca=${outcome(onlyMario(members), members)} pagante=${outcome(onlyMario(payers), payers)}`;
 }, 500));

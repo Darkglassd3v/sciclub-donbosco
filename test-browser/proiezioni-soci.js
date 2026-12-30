@@ -7,7 +7,7 @@
   const REQ = [];
   FAKE.risposta = (t, r) => {
     REQ.push([t, r.colonne, r.filtri]);
-    if (t === "members" && r.filtri.some((f) => f[0] === "or")) return [
+    if (t === "rpc:search_members") return [
       { id: "M1", last_name: "ROSSI", first_name: "ANNA", card_number: "12", birth_date: "1980-01-01", address: "VIA ROMA 1",
         city: "ASTI", tax_code: "RSSNNA80A41A479X" }];
     return [];
@@ -21,7 +21,7 @@
       await wait(300);
       el("searchInput").value = "rossi";
       await searchMembers();
-      const asked = REQ.filter(([t, , f]) => t === "members" && f.some((x) => x[0] === "or")).map(([, c]) => c);
+      const asked = REQ.filter(([t]) => t === "rpc:search_members").map(([, c]) => c);
       test("colonne", asked.length > 0 && asked.every((c) => c === WANTED), asked.join(" / ") || "nessuna ricerca");
       const shown = el("searchResults").textContent.replace(/\s+/g, " ");
       test("risultato", /ROSSI ANNA/.test(shown) && /N° 12/.test(shown) && /01\/01\/1980/.test(shown) && /VIA ROMA 1, ASTI/.test(shown)

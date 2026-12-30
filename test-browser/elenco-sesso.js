@@ -15,7 +15,7 @@
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
   FAKE.risposta = (t, r) => {
     REQ.push([t, r.colonne]);
-    if (t === "members") return SOCI;
+    if (t === "season_members") return SOCI;
     return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -27,7 +27,7 @@
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
     await wait(400);
-    const asked = REQ.find(([t, c]) => t === "members" && c && c.includes("last_name"));
+    const asked = REQ.find(([t, c]) => t === "season_members" && c && c.includes("last_name"));
     test("colonneLette", !!asked && /(^|,)\s*sex\s*(,|$)/.test(asked[1]), asked ? asked[1].slice(0, 120) : "soci non letti");
 
     el("btnColonne").click();

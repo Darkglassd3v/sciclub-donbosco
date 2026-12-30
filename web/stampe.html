@@ -148,8 +148,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261229prefisso"></script>
-<script src="stampe.js?v=20261229prefisso"></script>
+<script src="shared.js?v=20261230letture"></script>
+<script src="stampe.js?v=20261230letture"></script>
 <script>
   // Chi ha il permesso gite (ruolo gite, admin, superadmin) legge soci e
   // abbonamenti della stagione: è quello che serve sul pullman.
@@ -162,17 +162,18 @@
       b.addEventListener("click", () => download(b.dataset.giorno, b)));
     el("clubFogli").addEventListener("change", changeClubs);
     // Senza la scelta degli sci club i fogli uscirebbero con una scelta che non è quella salvata: pulsanti spenti.
+    const configs = readConfigs();   // insieme agli sci club
+    configs.catch(() => {});         // l'errore lo dice la tabella del contenuto, e lo prende readData()
     try {
       await loadClubs();
     } catch (error) {
       el("notaClub").textContent = "Scelta degli sci club non disponibile: ricaricare la pagina per scaricare i fogli.";
       previewsUnavailable();
-      readConfigs().catch(() => {});   // la tabella del contenuto si vede lo stesso, o dice che non è disponibile
       return;
     }
     dayButtons(true);
     try {
-      drawPreviews(await readData());
+      drawPreviews(await readData(configs));
     } catch (error) {
       // Senza conteggi i pulsanti funzionano lo stesso: lo scarico rilegge i dati.
       previewsUnavailable();
@@ -258,8 +259,8 @@
   }
 
   /** Soci della stagione (solo degli sci club scelti) e abbonamenti letti al momento: si stampa quello che c'è ora. */
-  async function readData() {
-    const configs = await readConfigs();
+  async function readData(reading = readConfigs()) {
+    const configs = await reading;
     // Le note sono dati delicati: si leggono solo se un foglio le mostra.
     const notes = Object.values(configs).some((c) => c.fields.includes("note")) ? ", notes" : "";
     const [members, passList] = await Promise.all([

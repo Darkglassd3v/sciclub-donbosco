@@ -25,8 +25,8 @@
     .filter(([k]) => new RegExp(`(^|[\\s,])${k}\\s*(,|$)`).test(columns))));
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
   FAKE.risposta = (t, r) => {
-    if (t !== "members") return [];
-    return r.filtri.some((f) => f[0] === "in" && f[1] === "id") ? only(FUORI, r.colonne) : only(SOCI, r.colonne);
+    if (t === "season_members") return only(SOCI, r.colonne);
+    return t === "members" && r.filtri.some((f) => f[0] === "in" && f[1] === "id") ? only(FUORI, r.colonne) : [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const shown = () => [...document.querySelectorAll("#elencoSoci tr[data-socio]")].map((tr) => tr.dataset.socio).sort();

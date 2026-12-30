@@ -1501,7 +1501,7 @@ from (
   union all
   select public.preski_card(m), 'TESSERA'
     from public.members m
-   where m.enrolled_at is not null and public.preski_card(m) is not null
+   where m.enrolled_at is not null and m.preski_type is not null and public.preski_card(m) is not null
   union all
   select m.family_discount, 'FAMIGLIA'
     from public.members m
@@ -3554,7 +3554,7 @@ from (
       union all
       select m.club_id, public.preski_card(m), 'TESSERA'
         from public.members m
-       where m.enrolled_at is not null and public.preski_card(m) is not null
+       where m.enrolled_at is not null and m.preski_type is not null and public.preski_card(m) is not null
       union all
       select m.club_id, m.family_discount, 'FAMIGLIA'
         from public.members m
@@ -4392,6 +4392,73 @@ create index if not exists members_tax_code_trgm   on public.members using gin (
 create index if not exists members_name_key_trgm   on public.members using gin (name_key extensions.gin_trgm_ops);
 comment on column public.members.name_key is 'Colonna generata: norm_name(cognome) || '' '' || norm_name(nome). Per ricerca e doppioni.';
 
+-- Gli iscritti della stagione per l'Elenco soci (dalla 3.43), con le stesse colonne di card_holder(), member_insurance()
+-- e preski_label(). Le funzioni rifanno i controlli della RLS a ogni socio (250 ms con 359 iscritti, e cresce); qui li
+-- fa una volta per tabella (5 ms). La RLS resta quella di chi legge (security_invoker): niente security definer.
+-- Se cambia una regola, cambia in tutt'e due: supabase/test_ruoli.sh le confronta socio per socio.
+drop view if exists public.season_members;
+create view public.season_members with (security_invoker = true) as
+select
+  m.id, m.last_name, m.first_name, m.name_key, m.sex, m.birth_date, m.birth_place, m.birth_province, m.tax_code,
+  m.phone_full, m.email, m.address, m.city, m.province, m.postal_code, m.notes, m.payer_id, m.club_id,
+  m.card_type, m.card_number, m.course_type, m.course_day,
+  (m.card_type is not null and upper(m.card_type) <> 'NO')
+    or m.family_discount is not null
+    or k.name is not null
+    or head.family_discount is not null                    as card_holder,
+  case
+    when k.name is not null then m.preski_insurance
+    else coalesce(t.insurance,
+                  case when not m.no_insurance then f.insurance end,
+                  case when not m.no_insurance and m.card_type is null then hf.insurance end)
+  end                                                      as member_insurance,
+  case
+    when m.preski_insurance is not null then m.preski_type || ' + ' || i.name
+    when k.name is not null then m.preski_type || ' - NO ASSICURAZIONE'
+    else m.preski_type
+  end                                                      as preski_label
+from public.members m
+-- La presciistica che comprende la tessera.
+left join public.prices k on k.category = 'PRESCIISTICA' and k.name = m.preski_type and not k.course_only
+left join public.prices t on t.category = 'TESSERA' and t.name = m.card_type
+left join public.prices f on f.category = 'FAMIGLIA' and f.name = m.family_discount
+left join public.members head on head.id = m.payer_id and head.enrolled_at is not null
+left join public.prices hf on hf.category = 'FAMIGLIA' and hf.name = head.family_discount
+left join public.insurances i on i.code = m.preski_insurance
+where m.enrolled_at is not null;
+
+comment on view public.season_members is 'Iscritti della stagione con tesserato, assicurazione e presciistica già calcolati, per l''Elenco soci.';
+grant select on public.season_members to authenticated;
+
+-- La ricerca della pagina Soci (dalla 3.43): ogni parola nel cognome, nel nome, nel codice fiscale o nella chiave del nome;
+-- una di sole cifre è il numero di tessera esatto, senza gli zeri davanti. Era un filtro nell'indirizzo: a ogni lettera
+-- il browser chiedeva prima il permesso (OPTIONS) per quell'indirizzo nuovo, e i nomi cercati restavano nei registri delle richieste.
+-- La RLS è quella di chi cerca. Senza `set search_path`, che impedirebbe a Postgres di unirla alla richiesta: i nomi
+-- sono tutti completi.
+create or replace function public.search_members(terms text[])
+returns setof public.members
+language sql
+stable
+as $$
+  with words as materialized (
+    select t as word, '%' || t || '%' as part, nullif(public.norm_name(t), '') as key, t ~ '^[0-9]+$' as is_card
+      from unnest(terms) t
+  )
+  select m.*
+    from public.members m
+   where not exists (
+     select 1 from words w
+      where not coalesce(case
+        when w.is_card then m.card_number = regexp_replace(w.word, '^0+(?=[0-9])', '')
+        else m.name_key like '%' || w.key || '%' or m.tax_code ilike w.part
+             or m.last_name ilike w.part or m.first_name ilike w.part
+      end, false));
+$$;
+
+comment on function public.search_members is 'Soci che contengono tutte le parole (nome, codice fiscale o numero di tessera esatto), con la RLS di chi cerca.';
+revoke all on function public.search_members(text[]) from public;
+grant execute on function public.search_members(text[]) to authenticated;
+
 -- Due operatori che iscrivono la stessa persona nello stesso momento: il
 -- controllo dei doppioni della pagina li lasciava passare entrambi, perché
 -- ciascuno cercava prima che l'altro avesse salvato. Il lucchetto (uno per
@@ -4840,6 +4907,14 @@ revoke execute on all functions in schema public from public;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     revoke execute on all functions in schema public from anon;
+    -- Neanche tabelle, viste e contatori (dalla 3.43): repository e chiave anon sono pubblici, e fra un estraneo e i
+    -- dati dei soci c'era la sola RLS. Il sito legge sempre dopo l'accesso. I privilegi predefiniti di Supabase
+    -- riaprirebbero ad anon ogni tabella nuova.
+    revoke all on all tables in schema public from anon;
+    revoke all on all sequences in schema public from anon;
+    alter default privileges in schema public revoke all on tables from anon;
+    alter default privileges in schema public revoke all on sequences from anon;
+    alter default privileges in schema public revoke execute on functions from anon;
   end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
     grant execute on all functions in schema public to authenticated;

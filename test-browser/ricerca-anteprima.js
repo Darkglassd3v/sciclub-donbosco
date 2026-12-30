@@ -16,7 +16,7 @@
   ];
   // Il pagante si sceglie fra chi ha un'agevolazione con posti liberi (dalla 3.38): qui ce l'hanno tutti.
   SOCI.forEach((s) => { s.family_discount = "3 PERSONE"; });
-  FAKE.risposta = (t, r) => (t === "members" && r.filtri.some((f) => f[0] === "or") ? SOCI
+  FAKE.risposta = (t, r) => (t === "rpc:search_members" ? SOCI
     : t === "prices" ? [{ category: "FAMIGLIA", name: "3 PERSONE", price: 50, min_role: "utente", insurance: null, people: 3 }] : []);
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const text = (node) => node?.textContent.replace(/\s+/g, " ").trim() || "";

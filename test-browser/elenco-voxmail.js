@@ -26,7 +26,7 @@ window.XLSX = { utils: {
 const SHEET_NAMES = [];
 FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
 FAKE.risposta = (t, r) => {
-  if (t === "members") return [
+  if (t === "season_members") return [
     { id: "a", last_name: "ROSSI", first_name: "ANNA", card_number: "10", card_type: "ORDINARIA", course_type: "CORSO SCI ADULTI",
       course_day: "SABATO", email: " Anna@Example.it ", club: { name: "SCI CLUB MONCALVO" }, sex: "F" },
     { id: "b", last_name: "BIANCHI", first_name: "LUCA", card_number: "2", card_type: "ORDINARIA", email: "non-valida" },

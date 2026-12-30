@@ -42,7 +42,7 @@ FAKE.risposta = (t, r) => {
   REQ.push([t, r.colonne, r.filtri]);
   // Il capofamiglia della ZETA quest'anno non è tesserato: si legge a parte, per id.
   if (t === "members" && r.filtri.some((f) => f[0] === "in")) return [{ id: "x", last_name: "NERI", first_name: "GINO" }];
-  if (t === "members") return [
+  if (t === "season_members") return [
     { id: "a", last_name: "ROSSI", first_name: "ANNA", card_number: "10", card_type: "ORDINARIA", birth_date: "1980-05-02", birth_place: "ASTI",
       birth_province: "AT", tax_code: "RSSNNA80E42A479X", course_type: "CORSO SCI ADULTI", course_day: "SABATO", preski_type: null, city: "ASTI",
       phone_full: "+393331234567", email: "anna@example.it", club: { name: "SCI CLUB MONCALVO" }, notes: "Buono regalo skipass 180 €", sex: "F" },
@@ -106,7 +106,7 @@ window.addEventListener("load", () => setTimeout(async () => { try {
   test("tesseraCompresa", tipo("BIANCHI") === "TESSERA ORDINARIA - REALE MUTUA NEVE" && tipo("ALFA") === "TESSERA ORDINARIA - REALE TOTAL SPORT"
     && tipo("ZETA") === "SOLO TESSERA - NO ASSICURAZIONE" && tipo("ROSSI") === "ORDINARIA",
     `${tipo("BIANCHI")} / ${tipo("ALFA")} / ${tipo("ZETA")} / ${tipo("ROSSI")}`);
-  const asked = REQ.find(([t, c]) => t === "members" && String(c).includes("tax_code"));
+  const asked = REQ.find(([t, c]) => t === "season_members" && String(c).includes("tax_code"));
   test("chiedeAssicurazione", String(asked && asked[1]).includes("member_insurance"), String(asked && asked[1]).slice(0, 80));
   const passes = REQ.find(([t]) => t === "member_passes");
   test("abbonamentiStagione", passes && passes[2].some((f) => f[0] === "eq" && f[1] === "season" && f[2] === FAKE.rpc.current_season),

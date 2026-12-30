@@ -305,10 +305,10 @@ assert.strictEqual(dayOfMonth(null), "");
   assert.match(postText(preski), /Orario: ore 19:30\nDove: Palestra Way Assauto, Asti\nQuando: ogni mercoledì\nIscrizioni: entro lunedì 19 ottobre/);
   assert.ok(drawPost(postTemplate(preski, "post")).includes('<em data-fit style="font-size:58px">ore 19:30</em>'), "l'ora nella tessera");
   // I telefoni stanno in una riga sola (un elemento), e la frase dice che si può anche telefonare.
-  setContacts([{ id: 3, name: "Cesare", phone: "3485171707" }, { id: 4, name: "Irene", phone: "3487324789" }]);
+  setContacts([{ id: 3, name: "Cesare", phone: "3485171707" }, { id: 4, name: "Irene", phone: "3330000089" }]);
   const html = drawPost(postTemplate({ ...preski, contacts: [3, 4] }, "post"));
   assert.strictEqual((html.match(/class="tel"/g) || []).length, 1, "un telefono per riga");
-  assert.ok(html.includes("Iscrizioni in negozio, via mail o al telefono") && html.includes("<b>3487324789</b>"));
+  assert.ok(html.includes("Iscrizioni in negozio, via mail o al telefono") && html.includes("<b>3330000089</b>"));
   assert.ok(drawPost(postTemplate(preski, "post")).includes("Iscrizioni in negozio o via mail"));
   setContacts([]);
 }

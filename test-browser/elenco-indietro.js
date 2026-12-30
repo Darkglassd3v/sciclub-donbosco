@@ -9,7 +9,7 @@
   const SOCI = [];
   for (let n = 1; n <= 120; n++) SOCI.push({ id: `m${n}`, card_number: String(n), last_name: `${n === 70 ? "ROSSI" : "COGNOME"}`, first_name: `N${n}`, payer_id: null });
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
-  FAKE.risposta = (t) => (t === "members" ? SOCI : t === "affiliated_clubs" ? [{ name: "SCI CLUB MONCALVO" }] : []);
+  FAKE.risposta = (t) => (t === "season_members" ? SOCI : t === "affiliated_clubs" ? [{ name: "SCI CLUB MONCALVO" }] : []);
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   window.addEventListener("load", () => setTimeout(async () => {
     const r = [];

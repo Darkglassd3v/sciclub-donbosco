@@ -121,7 +121,7 @@ function dayLabel(dayKey) {
 // ---------------------------------------------------------------------------
 // Telefono
 //
-// I numeri in anagrafica sono scritti come capita: "380 340 9158",
+// I numeri in anagrafica sono scritti come capita: "333 123 4567",
 // "0141/123456", "+39 333 1112222". WhatsApp invece vuole solo cifre col
 // prefisso internazionale davanti.
 //

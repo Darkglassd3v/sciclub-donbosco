@@ -84,3 +84,35 @@ select (select count(*) from public.members where enrolled_at is not null)      
        (select count(*) from public.member_amount_changes where changed_at > now() - interval '1 hour') as cambi_importi_ultima_ora,
        (select coalesce(sum(paid), 0) from public.members where enrolled_at is not null)         as incassato,
        (select coalesce(sum(balance), 0) from public.members where enrolled_at is not null and balance > 0) as da_incassare;
+
+-- Quello che un estraneo potrebbe fare con la chiave pubblica del sito (ruolo anon), dalla 3.43. Legge solo il catalogo
+-- del database, nessun dato dei soci. Nessuna riga = niente di aperto. Il repository e la chiave anon sono pubblici.
+select aperto, nome from (
+  select 'Tabella, vista o contatore aperto ad anon' as aperto, c.oid::regclass::text as nome
+    from pg_class c
+   where c.relnamespace = 'public'::regnamespace
+     and case when c.relkind = 'S' then has_sequence_privilege('anon', c.oid, 'usage, select, update')
+              when c.relkind in ('r', 'v', 'm', 'p', 'f')
+              then has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate, references, trigger') end
+  union all
+  select 'Funzione che anon può chiamare' || case when p.prosecdef then ' (security definer)' else '' end, p.oid::regprocedure::text
+    from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+     -- Quelle dei trigger non si chiamano dall'API.
+     and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
+  union all
+  select 'Tabella senza RLS', c.oid::regclass::text
+    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity
+  union all
+  select 'Vista che scavalca la RLS', c.oid::regclass::text
+    from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('v', 'm')
+     and not coalesce(c.reloptions && array['security_invoker=true', 'security_invoker=on'], false)
+  union all
+  select 'Regola che vale anche senza accesso', schemaname || '.' || tablename || ': ' || policyname
+    from pg_policies where schemaname in ('public', 'storage') and roles && array['anon', 'public']::name[]
+) x order by 1, 2;
+select to_regclass('storage.buckets') is not null as ha_file \gset
+\if :ha_file
+select 'Cartella di file leggibile da tutti' as aperto, id as nome from storage.buckets where public;
+\endif

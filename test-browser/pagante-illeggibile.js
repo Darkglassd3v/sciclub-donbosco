@@ -1,4 +1,4 @@
-// Soci (index.html): il pagante di un socio non si legge (errore). Non si deve
+// Soci (index.html): il pagante di un socio non si legge (dalla 3.43 il suo nome arriva con la scheda: vuoto). Non si deve
 // vedere il suo id come nome nel campo «La paga un familiare»: la scheda non è
 // caricata tutta, e si dice di riaprirla (come per abbonamenti e familiari).
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
@@ -8,7 +8,7 @@
   FAKE.risposta = (t, r) => {
     if (t === "prices") return PRICE_LIST;
     if (t === "members" && eq(r, "id") === "M") return [{ id: "M", last_name: "FIGLIO", first_name: "UNO", updated_at: "1", enrolled_at: "2026-10-14",
-      paid: 0, total: 0, total_manual: false, payer_id: "P-ID-SEGRETO" }];
+      paid: 0, total: 0, total_manual: false, payer_id: "P-ID-SEGRETO", payer: null }];
     return [];
   };
   FAKE.errore = (t, r) => (t === "members" && eq(r, "id") === "P-ID-SEGRETO" ? { message: "prova: pagante illeggibile" } : null);

@@ -20,18 +20,17 @@
     { id: "t1", payer_id: "T", card_type: null }, { id: "t2", payer_id: "T", card_type: "TESSERA ORDINARIA" },
   ];
   const has = (r, ...filter) => r.filtri.some((f) => JSON.stringify(f) === JSON.stringify(filter));
-  const search = (r) => r.filtri.some((f) => f[0] === "or");
+  const search = (r) => r.tabella === "rpc:search_members";
   let capi = CAPI, broken = null, listino = [TRE];
   FAKE.risposta = (t, r) => {
     if (t === "prices") return listino.map((name) => ({ category: "FAMIGLIA", name, price: 110, min_role: "utente", insurance: null, people: 3 }));
-    if (t !== "members") return [];
     if (search(r)) {
       return has(r, "not", "enrolled_at", "is", null) && has(r, "not", "family_discount", "is", null) ? capi : [...CAPI, VECCHIO];
     }
-    const ids = r.filtri.find((f) => f[0] === "in" && f[1] === "payer_id")?.[2];
+    const ids = t === "members" && r.filtri.find((f) => f[0] === "in" && f[1] === "payer_id")?.[2];
     return ids ? FAMILIARI.filter((f) => ids.includes(f.payer_id)) : [];
   };
-  FAKE.errore = (t, r) => (t === "members" && broken && broken(r) ? { message: "rete assente" } : null);
+  FAKE.errore = (t, r) => (broken && broken(r) ? { message: "rete assente" } : null);
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const box = () => el("payerResults");
   const visible = () => box().style.display !== "none";

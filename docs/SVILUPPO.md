@@ -5,6 +5,14 @@ in breve per una sessione nuova: `PROJECT-CONTEXT.md`; cosa c'è da fare: `TODO.
 
 ## Regole di lavoro
 
+- **Prima la sicurezza, poi le prestazioni.** Il gestionale tiene dati personali sensibili, anche di
+  minori: li legge solo chi è registrato e ha il permesso. Nessuna ottimizzazione toglie o scavalca un
+  controllo (RLS, `can()`, privilegi di `anon`): a parità di permessi si sceglie la più veloce, mai il
+  contrario. Il pericolo principale non sono i volontari ma un esterno: il repository e la chiave `anon`
+  sono pubblici, quindi chiunque può chiamare l'API di Supabase. Senza accesso non deve uscire nessun dato,
+  e nel repository non entrano dati personali né segreti. Una funzione `security definer` nuova vuole il
+  suo `can()`, `execute` tolto ad `anon` e una prova in `supabase/test_ruoli.sh`. Prima del push di
+  modifiche a dati o permessi: `/security-review`.
 - Commit locali liberi, limitati ai file interessati: non pubblicano niente. Prima di ogni push
   controllare `git status`, completare la review e avere il sì dell’utente. Rispettare le sue
   autorizzazioni anche per PR, merge e pubblicazione. Conservare separati i commit RED e GREEN.

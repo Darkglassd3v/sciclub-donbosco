@@ -43,7 +43,7 @@
   FAKE.risposta = (t, r) => {
     REQ.push([t, r.colonne, r.filtri]);
     if (t === "members" && r.filtri.some((f) => f[0] === "in")) return [{ id: id(900), last_name: "VERDI", first_name: "GINO" }];
-    if (t === "members") return SOCI;
+    if (t === "season_members") return SOCI;
     if (t === "member_passes") return [{ member_id: id(1), pass_type: "10 VIAGGI SABATO" }, { member_id: id(1), pass_type: "JOLLY" }];
     if (t === "prices") return [];
     return [];
@@ -71,7 +71,7 @@
     // Lo sci club da cui arriva il socio (dalla 3.12), letto con la scheda: vuoto per chi non arriva da un club affiliato.
     const rossi = rows().find((tr) => /ROSSI MARIO/.test(nameOf(tr)));
     test("sciClub", cell(rossi, 4) === "SCI CLUB MONCALVO" && cell(rows().find((tr) => !/ROSSI/.test(nameOf(tr))), 4) === ""
-      && REQ.some(([t, c]) => t === "members" && /club:affiliated_clubs\(name\)/.test(c)), `«${cell(rossi, 4)}»`);
+      && REQ.some(([t, c]) => t === "season_members" && /club:affiliated_clubs\(name\)/.test(c)), `«${cell(rossi, 4)}»`);
     const kpi = (i) => text(document.querySelectorAll(".cifre .kpi-value")[i]);
     test("cifre", [0, 1, 2, 3].map(kpi).join("|") === "64|3|4|38", [0, 1, 2, 3].map(kpi).join("|"));
     test("liberi", /5, 12, 64–99/.test(text(el("tessereLibere"))), text(el("tessereLibere")));
@@ -85,7 +85,7 @@
       && rows()[6].matches(".row-dependent") && rows()[7].matches(".row-dependent"), nuclei()[1]);
     const asked = REQ.find(([t, , f]) => t === "members" && f.some((x) => x[0] === "in"));
     test("capoLetto", asked && JSON.stringify(asked[2]).includes(id(900)) && !JSON.stringify(asked[2]).includes(id(1)), JSON.stringify(asked?.[2]).slice(0, 100));
-    test("chiedePagante", REQ.some(([t, c]) => t === "members" && String(c).includes("payer_id")), "payer_id non letto");
+    test("chiedePagante", REQ.some(([t, c]) => t === "season_members" && String(c).includes("payer_id")), "payer_id non letto");
     test("soloNuclei", !nuclei().some((n) => /COGNOME3 /.test(n)) && nuclei().length === 2, nuclei().join(" / "));
 
     const first = rows()[0];
