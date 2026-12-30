@@ -100,11 +100,11 @@ assert.strictEqual(dayLabel(null), "");
 // --- Telefono --------------------------------------------------------------
 
 // I numeri in anagrafica sono scritti come capita.
-assert.strictEqual(whatsappNumber("380 340 9158"), "393803409158");
-assert.strictEqual(whatsappNumber("380-340-9158"), "393803409158");
-assert.strictEqual(whatsappNumber("+39 380 340 9158"), "393803409158");
-assert.strictEqual(whatsappNumber("0039 380 340 9158"), "393803409158");
-assert.strictEqual(whatsappNumber("393803409158"), "393803409158");
+assert.strictEqual(whatsappNumber("333 123 4567"), "393331234567");
+assert.strictEqual(whatsappNumber("333-123-4567"), "393331234567");
+assert.strictEqual(whatsappNumber("+39 333 123 4567"), "393331234567");
+assert.strictEqual(whatsappNumber("0039 333 123 4567"), "393331234567");
+assert.strictEqual(whatsappNumber("393331234567"), "393331234567");
 
 // Un fisso tiene lo zero iniziale anche col prefisso internazionale.
 assert.strictEqual(whatsappNumber("0141/123456"), "390141123456");
@@ -119,8 +119,8 @@ assert.strictEqual(whatsappNumber(null), null);
 assert.strictEqual(whatsappNumber("12"), null);
 
 // La chiamata usa le cifre così come sono scritte: il telefono sa comporle.
-assert.strictEqual(callNumber("380 340 9158"), "3803409158");
-assert.strictEqual(callNumber("+39 380 340 9158"), "+393803409158");
+assert.strictEqual(callNumber("333 123 4567"), "3331234567");
+assert.strictEqual(callNumber("+39 333 123 4567"), "+393331234567");
 assert.strictEqual(callNumber("123"), null);
 
 // Ricerca per numero di telefono (dalla 3.30.0, 9/12/2026): chi riceve una chiamata da un numero sconosciuto lo scrive
@@ -157,9 +157,9 @@ assert.strictEqual(noteHtml(null), "");
 assert.strictEqual(noteHtml("   "), "");
 assert.strictEqual(noteHtml("Buono regalo skipass 200 €"), '<p class="nota-socio">Nota: Buono regalo skipass 200 €</p>');
 assert.strictEqual(noteHtml(" <b>Paga</b> la sorella & co. "), '<p class="nota-socio">Nota: &lt;b&gt;Paga&lt;/b&gt; la sorella &amp; co.</p>');
-const buttons = contactsHtml("380 340 9158");
-assert.ok(buttons.includes('href="tel:3803409158"'), "manca il link di chiamata");
-assert.ok(buttons.includes("https://wa.me/393803409158"), "manca il link WhatsApp");
+const buttons = contactsHtml("333 123 4567");
+assert.ok(buttons.includes('href="tel:3331234567"'), "manca il link di chiamata");
+assert.ok(buttons.includes("https://wa.me/393331234567"), "manca il link WhatsApp");
 // Dalla 3.42.0 la pagina passa phone_full, il numero col prefisso del paese: un numero estero apre il suo.
 const abroad = contactsHtml("+31612345678");
 assert.ok(abroad.includes('href="tel:+31612345678"') && abroad.includes("https://wa.me/31612345678"), "numero estero: " + abroad);

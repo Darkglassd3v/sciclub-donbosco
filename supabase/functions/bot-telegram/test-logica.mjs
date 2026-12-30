@@ -86,7 +86,7 @@ assert.deepEqual(esito, { cancellate: 2, errori: 1 });
 // Telefoni da toccare per chiamare (dalla 3.15.4): Telegram li riconosce solo in formato internazionale e senza
 // spazi; con un prefisso diverso da +39 il numero resta com'è scritto, senza spazi.
 assert.equal(telefonoDaChiamare("333 1111111"), "+393331111111");
-assert.equal(telefonoDaChiamare("336581527"), "+39336581527");
+assert.equal(telefonoDaChiamare("336000000"), "+39336000000");
 assert.equal(telefonoDaChiamare("+39 333 1111111"), "+393331111111");
 assert.equal(telefonoDaChiamare("0039 333 1111111"), "+393331111111");
 assert.equal(telefonoDaChiamare("393331111111"), "+393331111111");
