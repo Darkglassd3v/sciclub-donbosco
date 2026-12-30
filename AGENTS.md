@@ -12,6 +12,8 @@ Inserire le nuove richieste in cima alla sezione «Richieste nuove» di `TODO.md
   e la vista mobile. Per le conferme usare `ask()` o `<dialog class="finestra">`.
 - Riutilizzare i moduli condivisi. Aggiornare le versioni degli URL degli script quando
   una pagina dipende da codice nuovo. Mantenere `supabase/schema.sql` riapplicabile.
+- Mettere la sicurezza prima delle prestazioni: i dati sono personali e sensibili, li legge solo chi è
+  registrato e ha il permesso. Nessuna ottimizzazione scavalca un controllo (`docs/SVILUPPO.md`).
 - Usare dati fittizi nelle prove. Tenere credenziali, backup e dati personali fuori da Git.
 
 ## Autorizzazioni degli strumenti
