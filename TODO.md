@@ -92,11 +92,11 @@
       4. Controllo nel Chrome dell'utente della pagina Social con l'evento aggiornato (estensione
          scollegata il 12/11).
 
-- [ ] **Campagne Target BMW e Gimax Rent (29/10): sul sito, da controllare.** Sponsor e campagna
-      creati in Social > Campagne con logo e colori dai loro siti (livello «Sponsor», titolo,
-      testo, pulsante e inserzione Meta proposti). Mancano i profili Instagram (sui siti non ci
-      sono) e il livello vero; i testi sono una proposta. SQL e loghi in
-      `supabase/migration/campagne-sponsor-2026-10-29/` (fuori da git), `annulla.sql` li toglie.
+- [ ] **Campagne dei sei sponsor (31/12/2026): sul sito, da pubblicare.** Target BMW, Gimax Rent, Servello, FAPI, OCMOA
+      Serramenti e Gazzera Impianti in Social > Campagne, con la grafica nuova. Prima di pubblicare: consenso di ogni
+      sponsor per logo e foto (presi dai loro siti), foto più grandi da Target BMW, Gimax e FAPI, rilettura di titoli e
+      testi (sono proposte) e livello vero di ognuno. Pubblica l'utente. SQL e `annulla.sql` in
+      `supabase/migration/campagne-sponsor-2026-12-31/` (fuori da git).
 
 - [ ] **Sito WordPress del club: sistemare i problemi e rifare la grafica** (29/10; analisi del
       12/11/2026 in sola lettura, prime correzioni fatte lo stesso giorno dal Chrome dell'utente).
