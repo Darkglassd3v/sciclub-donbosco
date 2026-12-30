@@ -14,6 +14,17 @@
 
 ## Richieste nuove
 
+- [ ] **Pubblicare la 3.43.0** (prestazioni e chiusura di `anon`, `docs/releases/3.43.0.md`). Pronta sul ramo locale
+  `release/v3.43.0`. Mancano, col sì dell'utente: push, PR, merge e tag; prima del tag il backup e la migrazione in
+  produzione (`supabase/migration/prestazioni-2026-12-30.sql`, fuori da git); dopo, `supabase/scripts/controlli.sh`, che
+  non deve elencare niente di aperto ad `anon`.
+- [ ] **Prestazioni, resto**: `preconnect` verso Supabase nelle pagine; Cerca socio (`ricerca/index.html`) con
+  `search_members()`; spazio usato fuori da `public` (122 MB su 500 in tutto), da leggere in produzione col sì dell'utente.
+- [ ] **Prove di `test-reale/`**: aggiornare quelle rosse già con la 3.42 (`docs/releases/3.43.0.md`); in `chrome.js` la
+  porta viene dal numero del processo e due copie in parallelo possono scambiarsi gli esiti.
+- [ ] **Assicurazione: Excel e VOXmail nell'Elenco soci** (30/12/2026). I pulsanti chiedono il permesso `riepilogo`
+  (`web/elenco.html`, `zonaScarica`), che il ruolo non ha. L'utente deve scegliere: dare `riepilogo` al ruolo (apre
+  anche la pagina Riepilogo) o mostrarli anche a chi ha `soci` (consigliato).
 
 - [ ] **Audit di sicurezza completo** (26/11/2026, quando lo chiede l'utente): skill `/security-audit`, modalità audit
   completo, rapporto in `~/security-audit-skill/sciclub-donbosco/run-<N>`; prove solo locali in sandbox.
