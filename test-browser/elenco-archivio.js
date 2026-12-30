@@ -30,12 +30,13 @@
   FAKE.rpc.current_season = "2026-09-01T00:00:00+00:00";
   FAKE.risposta = (t, r) => {
     if (t === "affiliated_clubs") return [{ name: "MONCALVO" }];
+    if (t === "season_members") return SOCI;
     if (t !== "members") return [];
     if (r.filtri.some((f) => f[0] === "is" && f[1] === "enrolled_at" && f[2] === null)) {
       archivio.push(r);
       return PASSATI;
     }
-    return SOCI;
+    return [];
   };
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const box = () => document.getElementById("archivioSoci");

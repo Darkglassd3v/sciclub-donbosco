@@ -1,17 +1,26 @@
-// Soci (index.html), ricerca: nei filtri di PostgREST «*» fa da jolly e «"» o «\»
-// rompono or(); un termine che resta vuoto («*») diventava «ilike.%%», cioè tutti.
+// Soci (index.html), ricerca: le parole vanno a search_members() (dalla 3.43) ripulite. «%» e «_» nel database fanno da
+// jolly: una parola che resta vuota («*») non filtra niente e si salta. L'indirizzo è lo stesso per ogni ricerca: con
+// uno nuovo a ogni lettera il browser chiede prima il permesso (OPTIONS), e i nomi cercati finiscono nei registri.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
-  const filters = [];
-  FAKE.risposta = (t, r) => { if (t === "members" && r.filtri.some((f) => f[0] === "or")) filters.push(...r.filtri.filter((f) => f[0] === "or").map((f) => f[1])); return []; };
+  const asked = [];
+  FAKE.risposta = (t, r) => { if (t === "rpc:search_members" || r.filtri.some((f) => f[0] === "or")) asked.push(r); return []; };
   window.addEventListener("load", () => setTimeout(async () => {
     const r = [];
     const test = (nome, passed, why) => r.push(`${nome}=${passed ? "ok" : `NO(${why})`}`);
-    await searchDatabase('ro*ss"i\\', 8);
-    test("senzaJolly", filters.length === 1 && !/[*"\\]/.test(filters[0]), `filtri ${JSON.stringify(filters)}`);
-    filters.length = 0;
-    await searchDatabase("* d'angelo", 8);
-    test("vuotoSaltato", filters.length === 1 && !filters[0].includes("%%"), `filtri ${JSON.stringify(filters)}`);
+    const terms = () => JSON.stringify(asked.map((x) => x.parametri?.terms));
+    try {
+      await searchDatabase('ro*ss"i%_\\', 8);
+      test("senzaJolly", terms() === '[["rossi"]]', terms());
+      asked.length = 0;
+      await searchDatabase("* d'angelo", 8);
+      test("vuotoSaltato", terms() === `[["d'angelo"]]`, terms());
+      asked.length = 0;
+      await searchDatabase("rossi", 8);
+      await searchDatabase("rossi ma", 8);
+      const address = asked.map((x) => JSON.stringify([x.tabella, x.colonne, x.filtri]));
+      test("stessoIndirizzo", asked.length === 2 && address[0] === address[1] && !/rossi/i.test(address[0]), address.join(" / "));
+    } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
 }
