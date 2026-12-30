@@ -533,7 +533,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261229prefisso"></script>
+<script src="shared.js?v=20261230letture"></script>
 <script src="vendor/dayjs-1.11.23.js"></script>
 <script src="vendor/dayjs-utc-1.11.23.js"></script>
 <script src="vendor/belfiore-connector-3.0.0.js"></script>
@@ -618,19 +618,26 @@
       access = await getProfile();
       readOnly = !access?.permissions.includes("soci");
 
-      PRICES = await loadPrices();
-      // Dalla meno cara: la prima è quella proposta con la presciistica.
-      const { data: insurances, error: insurancesError } = await sb.from("insurances").select("code, name, price").order("price").order("name");
-      if (insurancesError) throw insurancesError;
-      PRICES.ASSICURAZIONE = insurances;
+      // Insieme (dalla 3.43): in fila erano sette giri di rete prima di poter cercare un socio.
+      const cardNumber = proposeCardNumber();
+      // Suggerimenti dei comuni: senza (rete lenta, errore) il form funziona come prima.
+      placesReady = loadPlaces().catch(() => {});
+      const [prices, insurances, departures, clubs] = await Promise.all([
+        loadPrices(),
+        // Dalla meno cara: la prima è quella proposta con la presciistica.
+        sb.from("insurances").select("code, name, price").order("price").order("name"),
+        loadDepartures(),
+        sb.from("affiliated_clubs").select("id, name").order("name"),
+      ]);
+      if (insurances.error) throw insurances.error;
+      if (clubs.error) throw clubs.error;
+      PRICES = prices;
+      PRICES.ASSICURAZIONE = insurances.data;
       Object.entries(CATEGORY_SELECT).forEach(([id, categoryName]) => fillChoices(id, categoryName));
       fillPassPriceList();
       drawPasses();
 
-      const departures = await loadDepartures();
-      const { data: clubs, error: clubsError } = await sb.from("affiliated_clubs").select("id, name").order("name");
-      if (clubsError) throw clubsError;
-      el("f_club").insertAdjacentHTML("beforeend", clubs.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join(""));
+      el("f_club").insertAdjacentHTML("beforeend", clubs.data.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join(""));
       fillDepartures("check_sabato", departures.SABATO);
       fillDepartures("check_domenica", departures.DOMENICA);
 
@@ -648,8 +655,6 @@
         recompute();
       });
       el("f_tipologia_corso").addEventListener("change", updateCourseDay);
-      // Suggerimenti dei comuni: senza (rete lenta, errore) il form funziona come prima.
-      placesReady = loadPlaces().catch(() => {});
       // Città di residenza e di nascita: l'elenco ufficiale della libreria mentre si scrive, e uscendo dal campo
       // la provincia del comune; il CAP della residenza dalle schede (fillFromPlace).
       for (const field of PLACE_FIELDS) {
@@ -706,7 +711,7 @@
       el("btnEliminaSi").addEventListener("click", deleteMember);
 
       recompute();
-      await proposeCardNumber();
+      await cardNumber;
       savedOne = signature();
     } catch (error) {
       showToast("Errore di caricamento: " + errorMessage(error), "is-danger");
@@ -922,11 +927,13 @@
       && num(el("f_acconto").value) > num(openedMember.paid)) method.value = "";
   }
 
-  async function loadPasses(memberId) {
+  const readPasses = (memberId) => sb.from("pass_status").select("*").eq("member_id", memberId).order("created_at");
+
+  async function loadPasses(memberId, reading = readPasses(memberId)) {
     const turn = cardTurn;
     newPasses = [];
     passesToRemove = new Set();
-    const { data, error } = await sb.from("pass_status").select("*").eq("member_id", memberId).order("created_at");
+    const { data, error } = await reading;
     if (turn !== cardTurn) return;  // nel frattempo si è aperta un'altra scheda
     if (error) throw error;
     savedPasses = data;
@@ -998,17 +1005,16 @@
   /**
    * Mette nel campo vuoto il primo numero tessera libero (next_card_number()).
    * Un numero già scritto (socio che ce l'ha, o scritto a mano) resta com'è.
-   * Prima rilegge i numeri dati, per quelli liberi sotto il campo.
+   * Insieme rilegge i numeri dati, per quelli liberi sotto il campo; loadMember() passa la lettura già partita.
    */
-  async function proposeCardNumber() {
+  async function proposeCardNumber(reading) {
     if (readOnly) return; // in sola lettura non si propone niente
     const field = el("f_numero_tessera");
-    await loadUsedCards();
-    if (field.value.trim()) return;
-    const { data, error } = await sb.rpc("next_card_number");
+    const [, next] = await Promise.all([reading || loadUsedCards(), field.value.trim() ? null : sb.rpc("next_card_number")]);
+    showFreeCards();
     // Senza proposta si scrive a mano, come prima: non vale un messaggio.
-    if (error || field.value.trim()) return;
-    proposedNumber = String(data);
+    if (!next || next.error || field.value.trim()) return;
+    proposedNumber = String(next.data);
     field.value = proposedNumber;
     el("notaTessera").hidden = false;
     showFreeCards();
@@ -1428,26 +1434,17 @@
 
   /** I soci trovati; null se la lettura non riesce. Con onlyHeads solo gli iscritti con un'agevolazione famiglia. */
   async function searchDatabase(query, limitValue, excludeId, onlyHeads = false) {
-    const termini = query.split(/\s+/).filter(Boolean);
-    let request = sb.from("members").select(onlyHeads ? `${SEARCH_COLUMNS},family_discount` : SEARCH_COLUMNS).limit(limitValue);
+    // Ogni parola deve comparire in cognome, nome o codice fiscale, o nella chiave del nome, così "D'ANGELO" trova anche
+    // "DANGELO" e viceversa; una di sole cifre è il numero di tessera esatto (search_members() nel database).
+    // Solo lettere, cifre, apostrofi e trattini: «%» e «_» là fanno da jolly. Una parola che resta vuota non filtra
+    // niente: si salta.
+    const terms = query.split(/\s+/).map((t) => t.replace(/[^\p{L}\p{N}'’-]/gu, "")).filter(Boolean);
+    // Le parole nel corpo e non nell'indirizzo: uno nuovo a ogni lettera costa al browser una richiesta in più
+    // (OPTIONS), e i nomi cercati resterebbero nei registri.
+    // PostgREST filtra una funzione solo per le colonne lette: enrolled_at serve al filtro qui sotto.
+    let request = sb.rpc("search_members", { terms })
+      .select(onlyHeads ? `${SEARCH_COLUMNS},family_discount,enrolled_at` : SEARCH_COLUMNS).limit(limitValue);
     if (onlyHeads) request = request.not("enrolled_at", "is", null).not("family_discount", "is", null);
-
-    // Ogni termine deve comparire in cognome, nome o codice fiscale; o nella
-    // chiave del nome, così "D'ANGELO" trova anche "DANGELO" e viceversa.
-    // Un termine di sole cifre è il numero di tessera esatto, senza contare gli zeri
-    // davanti (dalla 3.20, come nell'Elenco soci): un pezzo di numero o di codice
-    // fiscale darebbe decine di soci.
-    termini.forEach((term) => {
-      if (/^\d+$/.test(term)) { request = request.eq("card_number", term.replace(/^0+(?=\d)/, "")); return; }
-      // Solo lettere, cifre, apostrofi e trattini: «%» e «*» fanno da jolly in PostgREST,
-      // virgole, parentesi, virgolette e barre rompono or(). Un termine che resta vuoto
-      // non filtra niente: si salta.
-      const t = term.replace(/[^\p{L}\p{N}'’-]/gu, "");
-      if (!t) return;
-      const keyName = nameKey(t);
-      request = request.or(`last_name.ilike.%${t}%,first_name.ilike.%${t}%,tax_code.ilike.%${t}%`
-        + (keyName ? `,name_key.like.%${keyName}%` : ""));
-    });
     if (excludeId) request = request.neq("id", excludeId);
 
     const { data, error } = await request.order("last_name").order("first_name");
@@ -1807,7 +1804,11 @@
     const oldOne = () => turn !== cardTurn;
     setLoading(true);
     try {
-      const { data: member, error } = await sb.from("members").select("*, club:affiliated_clubs(name)").eq("id", id).single();
+      // Partono insieme alla scheda (then() le avvia); si scrivono nella pagina dopo, nell'ordine di sempre.
+      const [family, passes] = [readFamily(id), readPasses(id)].map((request) => request.then((answer) => answer));
+      const usedCardsRead = readOnly ? null : loadUsedCards();
+      const { data: member, error } = await sb.from("members")
+        .select("*, club:affiliated_clubs(name), payer:payer_id(last_name, first_name)").eq("id", id).single();
       if (oldOne()) return;
       if (error) throw error;
 
@@ -1851,18 +1852,17 @@
       tickDepartures("check_domenica", member.sunday_departure);
 
       if (member.payer_id) {
-        const { data: payer, error: payerError } = await sb.from("members").select("last_name, first_name").eq("id", member.payer_id).single();
         // Illeggibile: scheda non caricata tutta (vedi il catch), invece del suo id come nome.
-        if (payerError) throw payerError;
-        if (oldOne()) return;
-        await choosePayer(member.payer_id, payer ? `${payer.last_name} ${payer.first_name}` : member.payer_id);
+        if (!member.payer) throw new Error("familiare che paga non leggibile");
+        await choosePayer(member.payer_id, `${member.payer.last_name} ${member.payer.first_name}`);
         if (oldOne()) return;
       } else {
         disablePayerSection();
       }
 
-      await loadFamily(member.id);
-      await loadPasses(member.id);
+      await loadFamily(member.id, family);
+      if (oldOne()) return;
+      await loadPasses(member.id, passes);
       if (oldOne()) return;
 
       // Il superadmin può togliere dalla stagione chi ci è finito per sbaglio.
@@ -1874,7 +1874,7 @@
       checkTaxCode();
       proposedNumber = null;
       el("notaTessera").hidden = true;
-      await proposeCardNumber();
+      await proposeCardNumber(usedCardsRead);
       if (oldOne()) return;
 
       // Il totale a mano non ha un listino da cui partire: spenta la spunta, torna al listino.
@@ -2031,14 +2031,16 @@
   // Familiari a carico
   // -------------------------------------------------------------------------
 
-  async function loadFamily(memberId) {
+  const readFamily = (memberId) => sb.from("members").select("*").eq("payer_id", memberId).order("last_name");
+
+  async function loadFamily(memberId, reading) {
     const panel = el("familyPanel");
     dependants = [];
 
     if (!memberId) { panel.style.display = "none"; return; }
 
     const turn = cardTurn;
-    const { data, error } = await sb.from("members").select("*").eq("payer_id", memberId).order("last_name");
+    const { data, error } = await (reading || readFamily(memberId));
     if (turn !== cardTurn) return;  // nel frattempo si è aperta un'altra scheda
     if (error) { showToast(errorMessage(error), "is-danger"); return; }
 

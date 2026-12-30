@@ -331,12 +331,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261229prefisso"></script>
+<script src="shared.js?v=20261230letture"></script>
 <script>
   const el = (id) => document.getElementById(id);
   const today = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-GG, ora locale
   let seasonValue = null; // season della vista season_balance: filtra i movimenti
   let postsById = new Map();   // post della stagione da collegare (ledger_social_events)
+  let postsRead = null;        // la loro lettura: i movimenti ne mostrano il nome, e la aspettano
   let entriesById = new Map(); // movimenti mostrati, per le azioni di ogni riga
   let people = [];             // rubrica delle persone da rimborsare (ledger_people)
   let chosenPerson = "";       // scelta di «Anticipata da» prima di «Aggiungi una persona…»
@@ -384,9 +385,8 @@
     const backToChoice = () => { if (el("mAnticipata").value === NEW_PERSON) el("mAnticipata").value = chosenPerson; };
     el("pAnnulla").addEventListener("click", () => { backToChoice(); el("dlgPersona").close(); });
     el("dlgPersona").addEventListener("close", backToChoice);
-    await loadPosts();
-    await loadPeople();
-    await reload();
+    postsRead = loadPosts();
+    await Promise.all([loadPeople(), reload()]);
   })();
 
   // Contributo (era «Sponsor» fino al 27/11): chi ha versato va scritto, se no a fine anno non si
@@ -502,6 +502,7 @@
         .order("refund_date", { ascending: false }).order("created_at", { ascending: false }),
       // Solo quali movimenti hanno la fattura, non i file: si scaricano uno alla volta.
       sb.from("ledger_receipts").select("entry_id,file_name"),
+      postsRead,
     ]);
     for (const r of [entries, balances, refunds, receipts]) if (r.error) throw r.error;
     seasonEntries = entries.data;
