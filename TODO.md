@@ -14,10 +14,6 @@
 
 ## Richieste nuove
 
-- [ ] **Pubblicare la 3.43.0** (prestazioni e chiusura di `anon`, `docs/releases/3.43.0.md`). Pronta sul ramo locale
-  `release/v3.43.0`. Mancano, col sì dell'utente: push, PR, merge e tag; prima del tag il backup e la migrazione in
-  produzione (`supabase/migration/prestazioni-2026-12-30.sql`, fuori da git); dopo, `supabase/scripts/controlli.sh`, che
-  non deve elencare niente di aperto ad `anon`.
 - [ ] **Prestazioni, resto**: `preconnect` verso Supabase nelle pagine; Cerca socio (`ricerca/index.html`) con
   `search_members()`; spazio usato fuori da `public` (122 MB su 500 in tutto), da leggere in produzione col sì dell'utente.
 - [ ] **Prove di `test-reale/`**: aggiornare quelle rosse già con la 3.42 (`docs/releases/3.43.0.md`); in `chrome.js` la
