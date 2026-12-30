@@ -1088,7 +1088,7 @@ const shape = (points, color) => `<div class="abs" style="inset:0;background:${c
 /* Il logo dello sponsor su una scheda: bianca, o nel suo colore scuro se ha dato solo quello per fondi scuri; senza logo, il nome. */
 function logoCard(M, css, [x, y], px) {
   const src = M.logo || M.logoScuro;
-  return `<div style="position:relative;overflow:hidden;${css};background:${src && !M.logo ? M.scuro : "#fff"};color:${M.scuro}">${src
+  return `<div class="scheda-sponsor" style="position:relative;overflow:hidden;${css};background:${src && !M.logo ? M.scuro : "#fff"};color:${M.scuro}">${src
     ? `<img src="${escS(src)}" alt="" style="position:absolute;left:${x}px;top:${y}px;width:calc(100% - ${x * 2}px);height:calc(100% - ${y * 2}px);object-fit:contain">`
     : `<span data-fit style="position:absolute;left:${x}px;right:${x}px;top:50%;transform:translateY(-50%);text-align:center;font-weight:800;line-height:1.2;font-size:${px}px">${escS(M.nome)}</span>`}</div>`;
 }
@@ -1098,8 +1098,11 @@ function logoCard(M, css, [x, y], px) {
  * L'immagine resta intera (contain) e senza scritte sopra, perché molti sponsor vietano tagli e scritte: solo due
  * angoli della cornice sono smussati. Il pulsante c'è solo nella story, dove si tocca (sticker link). */
 function campaignSheet(c, M, size, withPhoto, seasonValue, site) {
-  const { h, v: [tip, side], club, label, photo: [pw, ph, py], texts, title, sub, card, corners, notice } = SHEETS[size];
-  const story = size === "story", center = `left:${540 - pw / 2 - 12}px;top:${py - 12}px;width:${pw + 24}px;height:${ph + 24}px`;
+  const { h, v: [tip, side], club, label, photo: [fullWidth, fullHeight, py], texts: [textTop, textBottom], title, sub, card, corners, notice } = SHEETS[size];
+  const story = size === "story";
+  // L'avvertenza sugli alcolici prende spazio alla scheda col logo: la foto si riduce un poco. Nella story c'è posto.
+  const k = M.alcol && !story ? .88 : 1, pw = Math.round(fullWidth * k), ph = Math.round(fullHeight * k), top = textTop - fullHeight + ph;
+  const center = `left:${540 - pw / 2 - 12}px;top:${py - 12}px;width:${pw + 24}px;height:${ph + 24}px`;
   const cut = "clip-path:polygon(70px 0,100% 0,100% calc(100% - 70px),calc(100% - 70px) 100%,0 100%,0 70px)";
   const pair = (y, color) => shape(`0 ${y}px,${h - y}px 100%,0 100%`, color) + shape(`100% ${y}px,${1080 - h + y}px 100%,100% 100%`, color);
   // Un accento giallo come il nostro sembrerebbe del club: la fascia larga prende il colore scuro, la punta l'accento.
@@ -1115,7 +1118,7 @@ function campaignSheet(c, M, size, withPhoto, seasonValue, site) {
     ${labelAt("left", M.livello, YELLOW)}${labelAt("right", seasonValue, "#fff")}
     ${withPhoto ? `<div class="abs" style="${center};background:#fff;${cut}"><img class="foto-sponsor" src="${escS(c.photo)}" alt="" style="position:absolute;left:12px;top:12px;width:${pw}px;height:${ph}px;object-fit:contain;${cut}"></div>`
       : logoCard(M, `position:absolute;${center};${cut}`, [90, 60], 110)}
-    <div class="abs" style="left:64px;right:64px;top:${texts[0]}px;height:${texts[1] - texts[0]}px;display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div class="abs" style="left:64px;right:64px;top:${top}px;height:${textBottom - top}px;display:flex;flex-direction:column;align-items:center;text-align:center">
       <div class="t-dest" data-righe="2" style="--t:${title}px;font-size:var(--t);width:100%;flex:none">${titleLines(c.title, YELLOW)}</div>
       ${c.subtitle ? `<div data-righe="2" style="--t:${sub}px;font-size:var(--t);flex:none;width:${story ? 860 : 790}px;margin-top:14px;font-weight:600;line-height:1.2;text-wrap:balance">${escS(c.subtitle)}</div>` : ""}
       <div style="flex:0 1 ${card[1] + 18}px;min-height:0;margin-top:auto;padding-top:18px;display:flex;align-items:center;justify-content:center;gap:30px">${small}${button}</div>
