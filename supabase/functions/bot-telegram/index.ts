@@ -90,13 +90,17 @@ async function manda(chat: number, testo: string, chiediContatto = false, menu?:
     ? { keyboard: [[{ text: "Condividi il mio numero", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
     : menu ? { keyboard: menu.map((riga) => riga.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true }
     : { remove_keyboard: true };
-  for (const text of dividi(testo)) {   // una lista lunga di abbonati diventa più messaggi
+  for (const [n, text] of dividi(testo).entries()) {   // una lista lunga di abbonati diventa più messaggi
     const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: tastiera }),
     });
-    if (!r.ok) { console.error("risposta non mandata:", r.status, await r.text()); return; }
+    if (!r.ok) {
+      console.error("risposta non mandata:", r.status, await r.text());
+      if (n) throw new Error("lista mandata a metà");   // chi l'ha chiesta deve saperlo: risponde il catch di Deno.serve
+      return;
+    }
     // Ricordata per cancellarla dopo MINUTI minuti.
     const id = (await r.json())?.result?.message_id;
     if (cancella && typeof id === "number") await db.ricordaRisposta(chat, id);
