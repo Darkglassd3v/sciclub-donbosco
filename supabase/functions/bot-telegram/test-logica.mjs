@@ -86,12 +86,19 @@ assert.ok(r.includes("&lt;b&gt;X &amp;Y"), r);
 
 // Risposte cancellate dopo 10 minuti (dalla 3.15.3): la pulizia prende dal database le risposte scadute e le
 // cancella su Telegram una per una; una che non si cancella (già tolta a mano, più di 48 ore) non ferma le altre.
-const cancellate = [];
+// Dal 31/12/2026 un errore passeggero (Telegram fermo, troppe richieste) rimette il messaggio fra quelli da cancellare.
+const cancellate = [], riprovate = [];
 const esito = await pulisci(
-  { risposteScadute: async (minuti) => { cancellate.push(["minuti", minuti]); return [{ chat_id: 42, message_id: 5 }, { chat_id: 42, message_id: 6 }, { chat_id: 7, message_id: 9 }]; } },
-  { cancella: async (chat, id) => { if (id === 6) throw new Error("message to delete not found"); cancellate.push([chat, id]); } });
+  { risposteScadute: async (minuti) => { cancellate.push(["minuti", minuti]);
+      return [5, 6, 8].map((message_id) => ({ chat_id: 42, message_id })).concat({ chat_id: 7, message_id: 9 }); },
+    ricordaRisposta: async (chat, id) => riprovate.push([chat, id]) },
+  { cancella: async (chat, id) => {
+      if (id === 6) throw Object.assign(new Error("message to delete not found"), { definitivo: true });
+      if (id === 8) throw new Error("Too Many Requests");
+      cancellate.push([chat, id]); } });
 assert.deepEqual(cancellate, [["minuti", 10], [42, 5], [7, 9]]);
-assert.deepEqual(esito, { cancellate: 2, errori: 1 });
+assert.deepEqual(riprovate, [[42, 8]], "si riprova solo dopo un errore passeggero");
+assert.deepEqual(esito, { cancellate: 2, errori: 2 });
 
 // Telefoni da toccare per chiamare (dalla 3.15.4): Telegram li riconosce solo in formato internazionale e senza
 // spazi; con un prefisso diverso da +39 il numero resta com'è scritto, senza spazi.
@@ -106,7 +113,7 @@ assert.equal(telefonoDaChiamare("0041 79 123 45 67"), "+41791234567");
 assert.equal(telefonoDaChiamare("12"), "12");
 
 // Pulsanti (dalla 3.15.8): alla chat abilitata il bot mostra sempre «Tessere libere» e «Numero di telefono» al posto
-// della tastiera; toccarli manda al bot il loro testo. «Tessere libere» vale /liberi, «Numero di telefono» chiede il
+// della tastiera. Li manda il benvenuto, che resta; le altre risposte non toccano la tastiera (dal 31/12/2026). Toccarli manda al bot il loro testo. «Tessere libere» vale /liberi, «Numero di telefono» chiede il
 // nome e il messaggio dopo (un nome scritto senza comando) fa la ricerca. I comandi con «/» restano.
 chiamate.length = 0;
 let p = await rispondi({ chat: 42, testo: "/start" }, db);
@@ -114,13 +121,13 @@ assert.deepEqual(p.menu, PULSANTI, "a /start mancano i pulsanti");
 p = await rispondi({ chat: 42, testo: "Tessere libere" }, db);
 assert.match(p.testo, /22, 25, 26/);
 assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 3]);
-assert.ok(p.menu, "dopo una risposta i pulsanti spariscono");
+assert.ok(!p.menu && !p.chiediContatto, "la risposta cambia la tastiera");
 p = await rispondi({ chat: 42, testo: "Numero di telefono" }, db);
 assert.match(p.testo, /cognome/i);
 assert.ok(!chiamate.some(([c, t]) => c === "cerca" && /numero di telefono/i.test(t)), "«Numero di telefono» cercato come nome");
 p = await rispondi({ chat: 42, testo: "rossi" }, db);
 assert.match(p.testo, /ROSSI MARIO/);
-assert.ok(p.menu, "dopo la ricerca i pulsanti spariscono");
+assert.ok(!p.menu && !p.chiediContatto, "la ricerca cambia la tastiera");
 // La chat non abilitata non ha i pulsanti: ha quello del numero.
 p = await rispondi({ chat: 7, testo: "/start" }, db);
 assert.ok(!p.menu && p.chiediContatto);
@@ -128,18 +135,15 @@ assert.ok(!p.menu && p.chiediContatto);
 p = await rispondi({ chat: 7, mittente: 70, contatto: { telefono: "393331234567", utente: 70 } }, db);
 assert.deepEqual(p.menu, PULSANTI, "appena abilitata mancano i pulsanti");
 
-// Cosa si cancella dopo 10 minuti (dalla 3.15.9): le risposte con i telefoni dei soci, dal 29/12/2026 anche i numeri di
-// tessera liberi, che nel frattempo possono essere stati assegnati (e, in index.ts, tutti i messaggi del volontario).
-// Dal 31/12/2026 anche «Nessun socio…», che ripete il cognome o il numero cercato, e le liste degli abbonati.
-for (const t of ["rossi", "Tessere libere", "/liberi", "nessuno", "Abbonamento martedì", "Abbonamento sabato"]) {
-  assert.equal((await rispondi({ chat: 42, testo: t }, db)).cancella, true, `«${t}»: la risposta non si cancella`);
+// Cosa si cancella dopo 10 minuti: dal 31/12/2026 ogni risposta (prima restavano «Scrivi il cognome…», l'aiuto e gli
+// errori), anche alle chat non abilitate. Resta solo il benvenuto, quello con `menu`: Telegram toglie i pulsanti insieme
+// al messaggio che li ha mostrati. index.ts ricorda tutto ciò che non ha `menu`, e ogni messaggio del volontario.
+for (const t of ["rossi", "Tessere libere", "/liberi", "nessuno", "Abbonamento martedì", "Abbonamento", "Numero di telefono",
+  "/telefono a", "/aiuto", "/boh"]) {
+  assert.ok(!(await rispondi({ chat: 42, testo: t }, db)).menu, `«${t}»: la risposta non si cancella`);
 }
-assert.equal((await rispondi({ chat: 42, testo: "/liberi" }, { ...db, liberi: async () => [] })).cancella, true, "«nessun numero libero» non si cancella");
-assert.equal((await rispondi({ chat: 42, testo: "0141 123456" }, { ...db, cerca: async () => [] })).cancella, true, "«nessun socio ha il numero» non si cancella");
-for (const t of ["/start", "Numero di telefono", "/telefono a", "Abbonamento"]) {
-  assert.ok(!(await rispondi({ chat: 42, testo: t }, db)).cancella, `«${t}»: si cancellerebbe anche una risposta che non scade`);
-}
-assert.ok(!(await rispondi({ chat: 7, testo: "/start" }, db)).cancella);
+for (const t of ["/start", "/START", "/start@SciClubBot"]) assert.deepEqual((await rispondi({ chat: 42, testo: t }, db)).menu, PULSANTI, `«${t}»: mancano i pulsanti`);
+assert.ok(!(await rispondi({ chat: 7, testo: "/start" }, db)).menu);
 
 // Accesso tolto dalla pagina «Bot Telegram» (dalla 3.16): il bot ricontrolla la chat a ogni messaggio, quindi
 // quello dopo la revoca non riceve dati né pulsanti, nemmeno il cognome scritto subito dopo «Numero di telefono».
@@ -188,8 +192,7 @@ chiamate.length = 0;
 p = await rispondi({ chat: 42, testo: "+39 333 111 1111" }, db);
 assert.deepEqual(chiamate.find(([c]) => c === "cerca"), ["cerca", "+39 333 111 1111"]);
 assert.match(p.testo, /^Il numero <b>\+393331111111<\/b> è di:\n🟢 <b>ROSSI MARIO<\/b>\n🎫 Tessera <b>21<\/b>/);
-assert.equal(p.cancella, true, "la risposta col numero e i nomi non si cancella");
-assert.ok(p.menu, "dopo la ricerca per numero i pulsanti spariscono");
+assert.ok(!p.menu, "la risposta col numero e i nomi non si cancella");
 r = (await rispondi({ chat: 42, testo: "/telefono 0039 333.111.1111" }, db)).testo;
 assert.match(r, /^Il numero <b>\+393331111111<\/b> è di:/);
 r = (await rispondi({ chat: 42, testo: "0141/123456" }, { ...db, cerca: async () => [] })).testo;
@@ -237,17 +240,19 @@ for (const [t, giorno] of [["Abbonamento martedì", "MARTEDI"], ["abbonamento ma
   p = await rispondi({ chat: 42, testo: t }, db);
   assert.deepEqual(chiamate.find(([c]) => c === "abbonati"), ["abbonati", giorno], `«${t}»: lista sbagliata`);
   assert.ok(!chiamate.some(([c]) => c === "cerca"), `«${t}» cercato come nome`);
-  assert.ok(p.menu, `«${t}»: i pulsanti spariscono`);
+  assert.ok(!p.menu, `«${t}»: la lista non si cancella`);
 }
-// Chi ha finito le gite sta in fondo, in una parte sua; una gita sola al singolare; i nomi non diventano tag; i jolly
+// Dal 31/12/2026 ogni abbonato è scritto come nella ricerca: nome, tessera e gite, una riga ciascuno, e una riga vuota
+// fra uno e l'altro. Chi ha finito le gite sta in fondo, in una parte sua; una gita sola al singolare; i nomi non diventano tag; i jolly
 // con gite disponibili si contano sotto la lista di un giorno.
 r = (await rispondi({ chat: 42, testo: "Abbonamento martedì" }, db)).testo;
-assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\n\n21 · <b>ROSSI MARIO</b> · 2 fatte, 3 disponibili\n"
-  + "senza tessera · <b>VERDI &lt;b&gt;</b> · 1 fatta, 1 disponibile\n\nGite finite:\n30 · <b>BIANCHI ANNA</b> · 5 fatte, 0 disponibili\n\n"
+assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\n\n🟢 <b>ROSSI MARIO</b>\n🎫 Tessera <b>21</b>\n🚌 Gite: <b>2</b> fatte, <b>3</b> disponibili\n\n"
+  + "🟢 <b>VERDI &lt;b&gt;</b>\n🚌 Gite: <b>1</b> fatta, <b>1</b> disponibile\n\n"
+  + "<b>Gite finite:</b>\n🟢 <b>BIANCHI ANNA</b>\n🎫 Tessera <b>30</b>\n🚌 Gite: <b>5</b> fatte, <b>0</b> disponibili\n\n"
   + "Più 1 jolly con gite disponibili, valido ogni giorno.");
 // La lista dei jolly non si conta da sola.
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, db)).testo;
-assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\n\n40 · /);
+assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\n\n🟢 <b>NERI LUCA<\/b>\n🎫 Tessera <b>40<\/b>\n/);
 assert.doesNotMatch(r, /Più/);
 // Nessun abbonato, e nessun jolly.
 r = (await rispondi({ chat: 42, testo: "Abbonamento sabato" }, { ...db, abbonati: async () => [] })).testo;
@@ -259,10 +264,11 @@ assert.match((await rispondi({ chat: 7, testo: "Abbonamento martedì" }, db)).te
 assert.ok(!chiamate.some(([c]) => c === "abbonati"), "abbonati letti senza giorno o da una chat non abilitata");
 assert.match((await rispondi({ chat: 42, testo: "/aiuto" }, db)).testo, /Abbonamento martedì/, "l'aiuto non parla degli abbonati");
 
-// Telegram rifiuta i messaggi oltre 4096 caratteri: un testo lungo si divide a fine riga, senza perdere righe.
+// Telegram rifiuta i messaggi oltre 4096 caratteri: un testo lungo si divide fra un socio e l'altro, senza perdere niente.
 assert.deepEqual(dividi("una riga"), ["una riga"]);
 const tanti = Array.from({ length: 200 }, (_, i) => ({ card_number: String(i + 1), last_name: "COGNOME LUNGO", first_name: "NOME", trips_used: 2, trips_left: 3 }));
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => tanti })).testo;
 const parti = dividi(r);
 assert.ok(parti.length > 1 && parti.every((x) => x.length <= 4096), `parti di ${parti.map((x) => x.length)} caratteri`);
-assert.equal(parti.join("\n"), r, "dividendo la lista si perde qualcosa");
+assert.equal(parti.join("\n\n"), r, "dividendo la lista si perde qualcosa");
+assert.ok(parti.slice(1).every((x) => x.startsWith("🟢")), "un socio è diviso fra due messaggi");

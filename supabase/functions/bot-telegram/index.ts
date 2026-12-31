@@ -9,9 +9,10 @@
 //   le chat in telegram_users; le funzioni telegram_…() del database non le può chiamare nessun altro.
 // - Ogni domanda resta in telegram_queries, anche quelle delle chat non abilitate.
 //
-// - Le risposte si cancellano da Telegram dopo 10 minuti (dalla 3.15.3): ognuna resta in telegram_replies e ogni
+// - Ogni messaggio, del bot e del volontario, si cancella da Telegram dopo 10 minuti (dalla 3.15.3; dal 31/12/2026 tutti
+//   tranne il benvenuto, che porta i pulsanti): ognuno resta in telegram_replies e ogni
 //   minuto un'attività pianificata del database (pg_cron) chiama questa funzione con l'intestazione
-//   X-Pulizia-Bot uguale a TELEGRAM_CLEANUP_SECRET; la funzione cancella quelle scadute.
+//   X-Pulizia-Bot uguale a TELEGRAM_CLEANUP_SECRET; la funzione cancella quelli scaduti.
 //
 // Pubblicazione: senza verifica del JWT (Telegram non ne manda), con i segreti TELEGRAM_BOT_TOKEN,
 // TELEGRAM_WEBHOOK_SECRET e TELEGRAM_CLEANUP_SECRET; vedi docs/TELEGRAM.md.
@@ -22,7 +23,7 @@ import { dividi, pulisci, rispondi } from "./logica.js";
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SEGRETO = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const PULIZIA = Deno.env.get("TELEGRAM_CLEANUP_SECRET") ?? "";
-const MINUTI = 10;   // dopo quanto si cancellano le risposte
+const MINUTI = 10;   // dopo quanto si cancellano i messaggi
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -77,19 +78,20 @@ const telegram = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: chat, message_id: messaggio }),
     });
-    if (!r.ok) throw new Error(`deleteMessage ${r.status}: ${await r.text()}`);
+    // Un 4xx non cambia riprovando (messaggio già tolto, più vecchio di 48 ore, bot bloccato), tranne 429: troppe richieste.
+    if (!r.ok) throw Object.assign(new Error(`deleteMessage ${r.status}`), { definitivo: r.status < 500 && r.status !== 429 });
   },
 };
 
-// Con `chiediContatto` sotto il messaggio il pulsante che manda il numero di chi lo tocca; con `menu` (chat abilitata,
-// dalla 3.15.8) i pulsanti sempre visibili, una lista per riga; senza, la tastiera sparisce.
-// Con `cancella` la risposta si ricorda per cancellarla dopo MINUTI minuti e non tocca la
-// tastiera: Telegram toglie i pulsanti insieme al messaggio che li ha mostrati, quindi li mostra solo chi resta.
-async function manda(chat: number, testo: string, chiediContatto = false, menu?: string[][], cancella = false) {
-  const tastiera = cancella ? undefined : chiediContatto
+// Con `chiediContatto` sotto il messaggio il pulsante che manda il numero di chi lo tocca; con `menu` (il benvenuto alla
+// chat abilitata) i pulsanti sempre visibili, una lista per riga; senza, la tastiera resta com'è.
+// Solo il messaggio con `menu` resta: Telegram toglie i pulsanti insieme al messaggio che li ha mostrati. Gli altri si
+// ricordano per cancellarli dopo MINUTI minuti.
+async function manda(chat: number, testo: string, chiediContatto = false, menu?: string[][]) {
+  const tastiera = chiediContatto
     ? { keyboard: [[{ text: "Condividi il mio numero", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
     : menu ? { keyboard: menu.map((riga) => riga.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true }
-    : { remove_keyboard: true };
+    : undefined;
   for (const [n, text] of dividi(testo).entries()) {   // una lista lunga di abbonati diventa più messaggi
     const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST",
@@ -101,9 +103,8 @@ async function manda(chat: number, testo: string, chiediContatto = false, menu?:
       if (n) throw new Error("lista mandata a metà");   // chi l'ha chiesta deve saperlo: risponde il catch di Deno.serve
       return;
     }
-    // Ricordata per cancellarla dopo MINUTI minuti.
     const id = (await r.json())?.result?.message_id;
-    if (cancella && typeof id === "number") await db.ricordaRisposta(chat, id);
+    if (!menu && typeof id === "number") await db.ricordaRisposta(chat, id);
   }
 }
 
@@ -126,18 +127,19 @@ Deno.serve(async (richiesta) => {
   try { update = await richiesta.json(); } catch { return new Response("ok"); }
   const messaggio = update?.message;
   const chat = messaggio?.chat?.id;
-  // Solo testo e numeri condivisi; il resto (foto, modifiche, entrate nei gruppi) si ignora.
+  if (typeof chat !== "number") return new Response("ok");
+  // Anche i messaggi del volontario si cancellano dopo MINUTI minuti (dalla 3.15.9), dal 31/12/2026 anche foto, vocali e
+  // adesivi: in una chat privata il bot può cancellare quelli che riceve.
+  if (typeof messaggio.message_id === "number") await db.ricordaRisposta(chat, messaggio.message_id);
+  // Risponde solo a testo e numeri condivisi.
   const contatto = messaggio?.contact
     ? { telefono: String(messaggio.contact.phone_number ?? ""), utente: messaggio.contact.user_id }
     : null;
-  if (typeof chat !== "number" || (typeof messaggio?.text !== "string" && !contatto)) return new Response("ok");
-  // Anche i messaggi del volontario (cognomi cercati, numero condiviso) si cancellano dopo MINUTI minuti (dalla 3.15.9):
-  // in una chat privata il bot può cancellare quelli che riceve.
-  if (typeof messaggio.message_id === "number") await db.ricordaRisposta(chat, messaggio.message_id);
+  if (typeof messaggio.text !== "string" && !contatto) return new Response("ok");
   try {
     const r = await rispondi({ chat, privata: messaggio.chat?.type === "private", testo: messaggio.text,
       mittente: messaggio.from?.id, contatto }, db);
-    await manda(chat, r.testo, r.chiediContatto, r.menu, r.cancella);
+    await manda(chat, r.testo, r.chiediContatto, r.menu);
   } catch (errore) {
     console.error("bot:", errore);
     await manda(chat, "Errore del sito, riprova fra poco.");

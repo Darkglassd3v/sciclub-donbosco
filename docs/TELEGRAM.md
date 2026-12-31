@@ -19,18 +19,18 @@ chat ci sono sempre i pulsanti, **Tessere libere**, **Numero di telefono** (che 
   gli stessi dati della ricerca per nome. Meno di 6 cifre non è un telefono. La ricerca è in `telegram_phone_search()`,
   con la stessa regola di `phoneKey()` delle pagine Elenco soci e Cerca socio;
 - **Abbonamento martedì**, **sabato**, **domenica** o **jolly** (dalla 3.45.0; dal pulsante o scritto, anche senza accento o
-  al plurale): chi ha quell'abbonamento, in ordine di cognome, con tessera, nome, gite fatte e disponibili. Chi viene il
+  al plurale): chi ha quell'abbonamento, in ordine di cognome, scritto come nella
+  ricerca (nome, 🎫 tessera, 🚌 gite fatte e disponibili; dal 31/12/2026). Chi viene il
   martedì ha il posto prenotato: chi ha finito le gite sta in fondo, sotto «Gite finite». I jolly valgono ogni giorno e
   hanno la loro lista; sotto le altre c'è solo quanti ne restano con gite disponibili. Stesse regole del pannello gite:
   iscritti e stagione aperta; due abbonamenti dello stesso giorno in una riga sola. La legge `telegram_passes()`. Oltre i
   4096 caratteri di Telegram la lista arriva in più messaggi.
 
-Dopo **10 minuti** si cancellano da soli i messaggi del volontario (i cognomi cercati) e le risposte con i telefoni
-dei soci (dalla 3.15.3, i messaggi del volontario dalla 3.15.9): i telefoni non devono restare sui telefoni dei
-volontari. Dal 29/12/2026 anche quelle con le tessere libere, che dopo un po' possono essere già assegnate; dalla 3.45.0
-anche le liste degli abbonati e «Nessun socio…», che ripete il nome o il numero cercato. Le altre
-risposte (benvenuto, «Scrivi il cognome…») restano, e solo loro mostrano i pulsanti: Telegram li toglie insieme al
-messaggio che li ha mostrati. Chi non vede i pulsanti, o ha ancora quelli di prima, scrive `/start` una volta.
+Dopo **10 minuti** si cancella da solo ogni messaggio della chat, del volontario e del bot (dalla 3.15.3 solo le risposte
+coi telefoni; dal 31/12/2026 tutti, anche foto e vocali, «Scrivi il cognome…», l'aiuto e gli errori): telefoni e nomi non
+devono restare sui telefoni dei volontari, e una risposta vecchia confonde. **Resta solo il benvenuto** di `/start`: Telegram
+toglie i pulsanti insieme al messaggio che li ha mostrati. Un secondo `/start` ne lascia un altro. Se Telegram non risponde,
+il bot riprova dopo altri 10 minuti. Chi non vede i pulsanti, o ha ancora quelli di prima, scrive `/start` una volta.
 
 Chi non è abilitato riceve il pulsante «Condividi il mio numero»: se il suo numero è fra quelli della lista
 (`telegram_phones`), il bot si attiva da solo; altrimenti gli dice il numero della sua chat, da comunicare all'amministratore.
