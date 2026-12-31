@@ -1,12 +1,12 @@
 // Bot Telegram dello Sci Club (dalla 3.15, 26/11/2026): Telegram manda qui ogni messaggio (webhook), la funzione
-// risponde con i numeri di tessera liberi o il telefono di un socio. Cosa rispondere lo decide logica.js; qui solo
-// Telegram e database.
+// risponde con i numeri di tessera liberi, il telefono di un socio o gli abbonati di un giorno. Cosa rispondere lo decide
+// logica.js; qui solo Telegram e database.
 //
 // Sicurezza:
 // - Telegram firma ogni chiamata con l'intestazione X-Telegram-Bot-Api-Secret-Token, uguale al segreto dato con
 //   setWebhook (TELEGRAM_WEBHOOK_SECRET): senza, la chiamata non è di Telegram e si scarta.
 // - La funzione legge il database con la service_role (SUPABASE_SERVICE_ROLE_KEY, messa da Supabase), ma solo per
-//   le chat in telegram_users; le due funzioni del database del bot non le può chiamare nessun altro.
+//   le chat in telegram_users; le funzioni telegram_…() del database non le può chiamare nessun altro.
 // - Ogni domanda resta in telegram_queries, anche quelle delle chat non abilitate.
 //
 // - Le risposte si cancellano da Telegram dopo 10 minuti (dalla 3.15.3): ognuna resta in telegram_replies e ogni
@@ -17,7 +17,7 @@
 // TELEGRAM_WEBHOOK_SECRET e TELEGRAM_CLEANUP_SECRET; vedi docs/TELEGRAM.md.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { pulisci, rispondi } from "./logica.js";
+import { dividi, pulisci, rispondi } from "./logica.js";
 
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SEGRETO = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
@@ -41,6 +41,11 @@ const db = {
   },
   cerca: async (testo: string) => {
     const { data, error } = await sb.rpc("telegram_phone_search", { query: testo });
+    if (error) throw error;
+    return data;
+  },
+  abbonati: async (giorno: string) => {
+    const { data, error } = await sb.rpc("telegram_passes", { day: giorno });
     if (error) throw error;
     return data;
   },
@@ -77,23 +82,25 @@ const telegram = {
 };
 
 // Con `chiediContatto` sotto il messaggio il pulsante che manda il numero di chi lo tocca; con `menu` (chat abilitata,
-// dalla 3.15.8) i pulsanti sempre visibili «Tessere libere» e «Numero di telefono»; senza, la tastiera sparisce.
-// Con `cancella` la risposta si ricorda per cancellarla dopo MINUTI minuti (telefoni e tessere libere) e non tocca la
+// dalla 3.15.8) i pulsanti sempre visibili, una lista per riga; senza, la tastiera sparisce.
+// Con `cancella` la risposta si ricorda per cancellarla dopo MINUTI minuti e non tocca la
 // tastiera: Telegram toglie i pulsanti insieme al messaggio che li ha mostrati, quindi li mostra solo chi resta.
-async function manda(chat: number, testo: string, chiediContatto = false, menu?: string[], cancella = false) {
+async function manda(chat: number, testo: string, chiediContatto = false, menu?: string[][], cancella = false) {
   const tastiera = cancella ? undefined : chiediContatto
     ? { keyboard: [[{ text: "Condividi il mio numero", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
-    : menu ? { keyboard: [menu.map((text) => ({ text }))], resize_keyboard: true, is_persistent: true }
+    : menu ? { keyboard: menu.map((riga) => riga.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true }
     : { remove_keyboard: true };
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text: testo, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: tastiera }),
-  });
-  if (!r.ok) { console.error("risposta non mandata:", r.status, await r.text()); return; }
-  // Ricordata per cancellarla dopo MINUTI minuti.
-  const id = (await r.json())?.result?.message_id;
-  if (cancella && typeof id === "number") await db.ricordaRisposta(chat, id);
+  for (const text of dividi(testo)) {   // una lista lunga di abbonati diventa più messaggi
+    const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: tastiera }),
+    });
+    if (!r.ok) { console.error("risposta non mandata:", r.status, await r.text()); return; }
+    // Ricordata per cancellarla dopo MINUTI minuti.
+    const id = (await r.json())?.result?.message_id;
+    if (cancella && typeof id === "number") await db.ricordaRisposta(chat, id);
+  }
 }
 
 Deno.serve(async (richiesta) => {
