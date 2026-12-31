@@ -231,8 +231,6 @@ for (const t of ["333 123 4567", "+39 333 123 4567", "0039 333.123.4567", "39333
   assert.equal(chiaveTelefono(t), phoneKey(t), `«${t}»: il bot e le pagine non lo leggono allo stesso modo`);
 }
 
-console.log("bot telegram: logica a posto");
-
 // Liste degli abbonati (dalla 3.45.0): «Abbonamento martedì», sabato, domenica o jolly, scritto o dal pulsante.
 for (const [t, giorno] of [["Abbonamento martedì", "MARTEDI"], ["abbonamento martedi", "MARTEDI"], ["ABBONAMENTI DEL MARTEDI'", "MARTEDI"],
   ["abbonamento, sabato", "SABATO"], ["Abbonamento domenica", "DOMENICA"], ["/abbonamento jolly", "JOLLY"]]) {
@@ -246,16 +244,21 @@ for (const [t, giorno] of [["Abbonamento martedì", "MARTEDI"], ["abbonamento ma
 // con gite disponibili si contano sotto la lista di un giorno.
 r = (await rispondi({ chat: 42, testo: "Abbonamento martedì" }, db)).testo;
 assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\nTessera │ gite fatte │ disponibili\n\n"
-  + "<code>21 │ 2 │ 3</code>  <b>ROSSI MARIO</b>\n<code> – │ 1 │ 1</code>  <b>VERDI &lt;b&gt;</b>\n\n"
-  + "Gite finite:\n<code>30 │ 5 │ 0</code>  <b>BIANCHI ANNA</b>\n\n"
+  + "<code>1. 21 │ 2 │ 3</code>  <b>ROSSI MARIO</b>\n<code>2.  – │ 1 │ 1</code>  <b>VERDI &lt;b&gt;</b>\n\n"
+  + "Gite finite:\n<code>3. 30 │ 5 │ 0</code>  <b>BIANCHI ANNA</b>\n\n"
   + "Più 1 jolly con gite disponibili, valido ogni giorno.");
 // La lista dei jolly non si conta da sola.
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, db)).testo;
-assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\nTessera │ gite fatte │ disponibili\n\n<code>40 │ 0 │ 5<\/code>  <b>NERI LUCA<\/b>\n/);
+assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\nTessera │ gite fatte │ disponibili\n\n<code>1. 40 │ 0 │ 5<\/code>  <b>NERI LUCA<\/b>\n/);
 // Le colonne restano allineate con numeri di lunghezza diversa.
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => [
   { card_number: "7", last_name: "A", first_name: "B", trips_used: 0, trips_left: 10 }, { card_number: "329", last_name: "C", first_name: "D", trips_used: 3, trips_left: 2 }] })).testo;
-assert.match(r, /<code>  7 │ 0 │ 10<\/code>  <b>A B<\/b>\n<code>329 │ 3 │  2<\/code>  <b>C D<\/b>$/);
+assert.match(r, /<code>1.   7 │ 0 │ 10<\/code>  <b>A B<\/b>\n<code>2. 329 │ 3 │  2<\/code>  <b>C D<\/b>$/);
+// Righe facili da distinguere: numerate di seguito, anche fra le gite finite, con una riga vuota ogni 5 soci.
+r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => Array.from({ length: 12 }, (_, i) => (
+  { card_number: "50", last_name: `S${i + 1}`, first_name: "", trips_used: 0, trips_left: i < 11 ? 5 : 0 })) })).testo;
+assert.equal(r.replace(/<[^>]+>/g, "").split("\n").slice(3).map((x) => x.split(" 50 ")[0]).join("|"),
+  " 1.| 2.| 3.| 4.| 5.|| 6.| 7.| 8.| 9.|10.||11.||Gite finite:|12.");
 
 assert.doesNotMatch(r, /Più/);
 // Nessun abbonato, e nessun jolly.
@@ -275,4 +278,6 @@ r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati:
 const parti = dividi(r);
 assert.ok(parti.length > 1 && parti.every((x) => x.length <= 4096), `parti di ${parti.map((x) => x.length)} caratteri`);
 assert.equal(parti.join("\n"), r, "dividendo la lista si perde qualcosa");
-assert.equal(dividi(r.split("\n").slice(0, 41).join("\n")).length, 1, "38 abbonati non stanno in un messaggio");
+assert.equal(dividi(r.split("\n").slice(0, 3 + 38 + 7).join("\n")).length, 1, "38 abbonati non stanno in un messaggio");
+
+console.log("bot telegram: logica a posto");

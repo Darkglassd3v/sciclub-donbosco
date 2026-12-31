@@ -20,7 +20,7 @@ chat ci sono sempre i pulsanti, **Tessere libere**, **Numero di telefono** (che 
   con la stessa regola di `phoneKey()` delle pagine Elenco soci e Cerca socio;
 - **Abbonamento martedì**, **sabato**, **domenica** o **jolly** (dalla 3.45.0; dal pulsante o scritto, anche senza accento o
   al plurale): chi ha quell'abbonamento, in ordine di cognome, una riga per socio
-  a colonne (tessera, gite fatte, disponibili, nome; dal 31/12/2026). Chi viene il
+  a colonne (numero progressivo, tessera, gite fatte, disponibili, nome; dal 31/12/2026), con una riga vuota ogni 5 soci. Chi viene il
   martedì ha il posto prenotato: chi ha finito le gite sta in fondo, sotto «Gite finite». I jolly valgono ogni giorno e
   hanno la loro lista; sotto le altre c'è solo quanti ne restano con gite disponibili. Stesse regole del pannello gite:
   iscritti e stagione aperta; due abbonamenti dello stesso giorno in una riga sola. La legge `telegram_passes()`. Oltre i

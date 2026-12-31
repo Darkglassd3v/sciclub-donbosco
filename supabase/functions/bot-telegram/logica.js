@@ -81,19 +81,21 @@ function giornoAbbonamento(testo) {
 
 /**
  * Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. Una riga per socio:
- * i numeri a larghezza fissa stanno in colonna, il nome per ultimo.
+ * i numeri a larghezza fissa stanno in colonna, il nome per ultimo. Righe numerate di seguito e una riga vuota ogni 5 soci,
+ * per non confonderle.
  */
 async function listaAbbonati(giorno, db) {
   const soci = await db.abbonati(giorno);
   const numeri = (s) => [s.card_number || "–", s.trips_used, s.trips_left].map(String);
   const larghezze = [0, 1, 2].map((i) => Math.max(...soci.map((s) => numeri(s)[i].length)));
-  const riga = (s) => `<code>${esc(numeri(s).map((n, i) => n.padStart(larghezze[i])).join(" │ "))}</code>  `
-    + `<b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b>`;
+  const riga = (s, posto) => `<code>${`${posto}.`.padStart(`${soci.length}.`.length)} `
+    + `${esc(numeri(s).map((n, i) => n.padStart(larghezze[i])).join(" │ "))}</code>  <b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b>`;
+  const righe = (lista, prima) => lista.map((s, i) => (i && i % 5 === 0 ? "\n" : "") + riga(s, prima + i + 1)).join("\n");
   const conGite = soci.filter((s) => s.trips_left > 0), finite = soci.filter((s) => s.trips_left <= 0);
   const jolly = giorno === "JOLLY" ? 0 : (await db.abbonati("JOLLY")).filter((s) => s.trips_left > 0).length;
   const quanti = soci.length === 0 ? "nessun abbonato" : soci.length === 1 ? "1 abbonato" : `${soci.length} abbonati`;
   return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}` + (soci.length ? "\nTessera │ gite fatte │ disponibili" : ""),
-    conGite.map(riga).join("\n"), finite.length ? `Gite finite:\n${finite.map(riga).join("\n")}` : "",
+    righe(conGite, 0), finite.length ? `Gite finite:\n${righe(finite, conGite.length)}` : "",
     jolly ? `Più ${jolly} jolly con gite disponibili, ${jolly === 1 ? "valido" : "validi"} ogni giorno.` : ""].filter(Boolean).join("\n\n");
 }
 
