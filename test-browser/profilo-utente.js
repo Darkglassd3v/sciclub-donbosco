@@ -1,4 +1,4 @@
-// «Il tuo profilo» (dalla 3.47.0): dal riquadro con l'email in alto a destra, chi è collegato scrive nome, cognome e sci
+// «Profilo personale» (dalla 3.47.0): dal riquadro con l'email in alto a destra, chi è collegato scrive nome, cognome e sci
 // club, che firmano i messaggi ai soci (il sollecito dei Pagamenti, pagamenti-solleciti.js).
 // - Il riquadro è un pulsante, che non cambia la barra (bar-steady.js); la finestra mostra quello che c'è già.
 // - Si salva con set_my_profile(), solo per sé. Se non riesce la finestra resta aperta, con i dati e il motivo.
@@ -23,7 +23,7 @@
       if (innerWidth <= 1000) document.querySelector(".apri-menu").click();
       await wait(100);
       const button = document.querySelector(`${box} .barra-utente button`);
-      test("pulsante", button && button.offsetHeight >= 44 && /^Il tuo profilo: prova@sciclub\.it, Superadmin$/.test(button.getAttribute("aria-label")),
+      test("pulsante", button && button.offsetHeight >= 44 && /^Profilo personale: prova@sciclub\.it, Superadmin$/.test(button.getAttribute("aria-label")),
         `${button?.offsetHeight}px «${button?.getAttribute("aria-label")}»`);
       button.focus();
       button.click();

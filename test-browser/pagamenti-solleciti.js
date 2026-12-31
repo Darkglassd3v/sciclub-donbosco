@@ -1,7 +1,7 @@
 // Pagamenti (admin.html): sotto ogni nucleo che deve ancora pagare, «Sollecito WhatsApp» apre WhatsApp
 // col messaggio già scritto per il cellulare di chi paga (richiesta del 29/10). Il messaggio dice per chi
 // (tutti i nomi del nucleo, scritti normali e non in maiuscolo) e quanto resta da versare.
-// - Dalla 3.47.0 comincia con chi scrive e il suo sci club («Il tuo profilo», profilo-utente.js) e chiede con cortesia se
+// - Dalla 3.47.0 comincia con chi scrive e il suo sci club («Profilo personale», profilo-utente.js) e chiede con cortesia se
 //   il bonifico o il Satispay è già partito. Senza nome nel profilo dice solo lo sci club. Cambiato il profilo, cambia subito.
 // - Il numero è phone_full, col prefisso del paese (dalla 3.42.0): cellulare italiano wa.me/39…, olandese wa.me/31….
 // - Fisso italiano, numero illeggibile o telefono vuoto: niente pulsante, la scritta lo dice.

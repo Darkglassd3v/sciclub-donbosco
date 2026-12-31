@@ -504,13 +504,13 @@ function markTheme() {
 
 /**
  * Chi è entrato, in alto a destra (e in fondo al menu sul telefono): email e ruolo con cui si guarda il sito. Dalla 3.47.0
- * è il pulsante che apre «Il tuo profilo».
+ * è il pulsante che apre «Profilo personale».
  */
 function writeUser(access) {
   document.querySelectorAll(".barra-utente").forEach((x) => {
     x.innerHTML = access
-      ? `<button type="button" aria-haspopup="dialog" title="Il tuo profilo" onclick="openMyProfile()"
-          aria-label="${esc(`Il tuo profilo: ${access.email || ""}, ${ROLE_NAMES[access.role] || access.role}`)}"><span class="chi">${
+      ? `<button type="button" aria-haspopup="dialog" title="Profilo personale" onclick="openMyProfile()"
+          aria-label="${esc(`Profilo personale: ${access.email || ""}, ${ROLE_NAMES[access.role] || access.role}`)}"><span class="chi">${
           esc(access.email || "")}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span></button>`
       : "";
   });
@@ -519,7 +519,7 @@ function writeUser(access) {
 /** Il nostro sci club nei messaggi ai soci e nel profilo; chi è di un club affiliato ha il suo. */
 const OUR_CLUB = "Sci Club Don Bosco Asti";
 
-/** Nome, cognome e sci club di chi è collegato (club null: il nostro); li scrive in «Il tuo profilo». */
+/** Nome, cognome e sci club di chi è collegato (club null: il nostro); li scrive in «Profilo personale». */
 async function myProfile() {
   const { data: { session } } = await sb.auth.getSession();
   const { data, error } = await sb.from("profiles").select("first_name, last_name, club:affiliated_clubs(id, name)")
@@ -529,7 +529,7 @@ async function myProfile() {
 }
 
 /**
- * «Il tuo profilo»: nome, cognome e sci club, che firmano i messaggi ai soci. Salvato, avvisa la pagina con l'evento
+ * «Profilo personale»: nome, cognome e sci club, che firmano i messaggi ai soci. Salvato, avvisa la pagina con l'evento
  * «profilo» (i Pagamenti riscrivono i solleciti). Un errore sta nella finestra: l'avviso della pagina le resterebbe sotto.
  */
 async function openMyProfile() {
@@ -550,7 +550,7 @@ async function openMyProfile() {
   dialog.id = "dlgProfilo";
   dialog.className = "finestra";
   dialog.setAttribute("aria-labelledby", "titoloProfilo");
-  dialog.innerHTML = `<form><h2 id="titoloProfilo">Il tuo profilo</h2>
+  dialog.innerHTML = `<form><h2 id="titoloProfilo">Profilo personale</h2>
     <p class="mb-4">Nome e sci club firmano i messaggi ai soci, come il sollecito WhatsApp.</p>
     <div class="field"><label class="label" for="profiloNome">Nome</label>
       <input class="input" id="profiloNome" autocomplete="given-name" maxlength="60" required value="${esc(me.first_name || "")}"></div>

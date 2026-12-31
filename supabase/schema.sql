@@ -1183,7 +1183,7 @@ comment on table public.affiliated_clubs is 'Sci club affiliati da cui può arri
 alter table public.affiliated_clubs enable row level security;
 drop policy if exists affiliated_clubs_select on public.affiliated_clubs;
 drop policy if exists affiliated_clubs_write  on public.affiliated_clubs;
--- Dalla 3.47.0 ogni permesso: chi è collegato sceglie il suo sci club in «Il tuo profilo».
+-- Dalla 3.47.0 ogni permesso: chi è collegato sceglie il suo sci club in «Profilo personale».
 create policy affiliated_clubs_select on public.affiliated_clubs
   for select to authenticated using ((select public.can('soci', 'elenco', 'pagamenti', 'riepilogo', 'storico', 'bilancio', 'cerca', 'gite',
     'stampe', 'polizze', 'social', 'gestione')));
@@ -1196,7 +1196,7 @@ alter table public.members add column if not exists club_id bigint references pu
 create index if not exists members_club_id_idx on public.members (club_id) where club_id is not null;
 comment on column public.members.club_id is 'Sci club affiliato da cui arriva il socio; vuoto per i soci del Don Bosco.';
 
--- Nome, cognome e sci club di chi usa il sito (dalla 3.47.0): li scrive lui in «Il tuo profilo» e firmano i messaggi ai
+-- Nome, cognome e sci club di chi usa il sito (dalla 3.47.0): li scrive lui in «Profilo personale» e firmano i messaggi ai
 -- soci, come il sollecito dei Pagamenti. Vuoto lo sci club: Don Bosco, come per i soci.
 alter table public.profiles add column if not exists first_name text
   constraint profiles_first_name_valid check (first_name = btrim(first_name) and length(first_name) between 1 and 60);
@@ -1222,7 +1222,7 @@ begin
      and (public.signed_in_with_oauth()
           or not exists (select 1 from public.pending_password_changes c where c.user_id = p.user_id));
   if not found then
-    raise exception 'Profilo non salvato: account senza accesso o con la password iniziale ancora da cambiare.';
+    raise exception 'Account senza accesso o con la password iniziale ancora da cambiare.';
   end if;
 end;
 $$;

@@ -2283,7 +2283,7 @@ drop function public.test_rifiuta(text, text);
 SQL
 
 # ---------------------------------------------------------------------------
-# Il tuo profilo (dalla 3.47.0): ognuno scrive nome, cognome e sci club della propria riga, con set_my_profile(), e
+# Profilo personale (dalla 3.47.0): ognuno scrive nome, cognome e sci club della propria riga, con set_my_profile(), e
 # nient'altro. Non chi non ha un accesso, né chi ha ancora la password iniziale, che è pubblica.
 # ---------------------------------------------------------------------------
 psql_ <<'SQL'
@@ -2316,7 +2316,7 @@ begin
       perform public.set_my_profile('Luca', 'Verdi', null);
       raise exception 'profilo scritto da %', prova;
     exception when raise_exception then
-      if sqlerrm not like 'Profilo non salvato%' then raise; end if;
+      if sqlerrm not like 'Account senza accesso%' then raise; end if;
     end;
   end loop;
   perform set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
