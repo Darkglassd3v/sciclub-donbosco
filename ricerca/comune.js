@@ -298,7 +298,7 @@ async function protectPage(alPronto) {
 
 let _accessCache = null;
 
-/** { email, role, real_role, permissions, change_password } di chi è collegato, o null. */
+/** { email, role, real_role, permissions, change_password, first_name, last_name } di chi è collegato, o null. */
 async function getAccess() {
   if (_accessCache) return _accessCache;
   const { data, error } = await sb.rpc("my_access");
@@ -349,7 +349,7 @@ function drawBar(access) {
   try {
     // Same shape as rememberAccess() in web/shared.js: those pages show email and role from here.
     localStorage.setItem("sciclub-ruolo", JSON.stringify({ role: access.role, permissions: access.permissions,
-      email: access.email || "", roleName: ROLE_NAMES[access.role] || access.role }));
+      email: userName(access), roleName: ROLE_NAMES[access.role] || access.role }));
   } catch (err) { /* storage negato: la barra si aggiorna lo stesso qui sotto */ }
   document.querySelectorAll(".barra-voci [data-permesso]").forEach((item) => {
     item.hidden = !access.permissions.includes(item.dataset.permesso);
@@ -441,11 +441,14 @@ function markTheme() {
   document.querySelectorAll(".voce-tema").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
 }
 
+/** Come in web/shared.js: nome e cognome, o l'email finché mancano nel profilo. */
+const userName = (access) => [access.first_name, access.last_name].filter(Boolean).join(" ") || access.email || "";
+
 /** Chi è entrato, in alto a destra (e in fondo al menu sul telefono). */
 function writeUser(access) {
   document.querySelectorAll(".barra-utente").forEach((x) => {
     x.innerHTML = access
-      ? `<span class="chi">${esc(access.email || "")}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span>`
+      ? `<span class="chi">${esc(userName(access))}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span>`
       : "";
   });
 }
