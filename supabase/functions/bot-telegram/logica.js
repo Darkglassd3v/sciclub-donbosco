@@ -79,16 +79,21 @@ function giornoAbbonamento(testo) {
   return Object.keys(GIORNI).find((g) => t.includes(g)) ?? "";
 }
 
-/** Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. */
+/**
+ * Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. Una riga per socio:
+ * i numeri a larghezza fissa stanno in colonna, il nome per ultimo.
+ */
 async function listaAbbonati(giorno, db) {
-  const riga = (s) => `${esc(s.card_number || "senza tessera")} · <b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b> · `
-    + `${s.trips_used} ${s.trips_used === 1 ? "fatta" : "fatte"}, ${s.trips_left} ${s.trips_left === 1 ? "disponibile" : "disponibili"}`;
   const soci = await db.abbonati(giorno);
+  const numeri = (s) => [s.card_number || "–", s.trips_used, s.trips_left].map(String);
+  const larghezze = [0, 1, 2].map((i) => Math.max(...soci.map((s) => numeri(s)[i].length)));
+  const riga = (s) => `<code>${esc(numeri(s).map((n, i) => n.padStart(larghezze[i])).join(" │ "))}</code>  `
+    + `<b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b>`;
   const conGite = soci.filter((s) => s.trips_left > 0), finite = soci.filter((s) => s.trips_left <= 0);
   const jolly = giorno === "JOLLY" ? 0 : (await db.abbonati("JOLLY")).filter((s) => s.trips_left > 0).length;
   const quanti = soci.length === 0 ? "nessun abbonato" : soci.length === 1 ? "1 abbonato" : `${soci.length} abbonati`;
-  return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}`, conGite.map(riga).join("\n"),
-    finite.length ? `Gite finite:\n${finite.map(riga).join("\n")}` : "",
+  return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}` + (soci.length ? "\nTessera │ gite fatte │ disponibili" : ""),
+    conGite.map(riga).join("\n"), finite.length ? `Gite finite:\n${finite.map(riga).join("\n")}` : "",
     jolly ? `Più ${jolly} jolly con gite disponibili, ${jolly === 1 ? "valido" : "validi"} ogni giorno.` : ""].filter(Boolean).join("\n\n");
 }
 
@@ -105,18 +110,16 @@ export function dividi(testo, limite = 4096) {
 /**
  * La risposta a un messaggio ({ chat, privata, testo, mittente, contatto: { telefono, utente } }). `db`: { abilitata(chat),
  * abilitaDaTelefono(chat, telefono), liberi(quanti), cerca(testo), abbonati(giorno), registra(chat, testo, abilitata) }.
- * Ritorna { testo } in HTML di Telegram, con `chiediContatto` quando va mostrato il pulsante del numero.
+ * Ritorna { testo } in HTML di Telegram, con `chiediContatto` quando va mostrato il pulsante del numero e `menu` col
+ * benvenuto. Dal 31/12/2026 ogni risposta si cancella dopo 10 minuti, tranne quella con `menu`: Telegram toglie i pulsanti
+ * insieme al messaggio che li ha mostrati (vedi manda() in index.ts).
  */
 export async function rispondi(messaggio, db) {
   // Solo chat private (dalla 3.16): in un gruppo ogni membro leggerebbe i telefoni dei soci.
   if (messaggio.privata === false) return { testo: "Il bot risponde solo in chat privata: scrivigli direttamente." };
-  const { testo, abilitata, cancella } = await testoRisposta(messaggio, db);
-  // Alla chat abilitata i pulsanti; a quella non abilitata il pulsante del numero (non dopo un numero già mandato).
-  // `cancella` (dalla 3.15.9): dopo 10 minuti si cancellano le risposte con i telefoni dei soci, coi numeri di tessera
-  // liberi, con gli abbonati e quelle che ripetono il nome o il numero cercato; le altre restano, e con loro i pulsanti
-  // (vedi manda() in index.ts).
-  return { testo, ...(cancella ? { cancella } : {}),
-    ...(abilitata ? { menu: MENU } : messaggio.contatto ? {} : { chiediContatto: true }) };
+  const { testo, abilitata, benvenuto } = await testoRisposta(messaggio, db);
+  // A una chat non abilitata il pulsante del numero, ma non dopo un numero già mandato.
+  return { testo, ...(benvenuto ? { menu: MENU } : {}), ...(abilitata || messaggio.contatto ? {} : { chiediContatto: true }) };
 }
 
 async function testoRisposta({ chat, testo, mittente, contatto }, db) {
@@ -132,7 +135,7 @@ async function testoRisposta({ chat, testo, mittente, contatto }, db) {
     } finally {
       await db.registra(chat, "(numero condiviso)", Boolean(chi));   // anche se il database non risponde
     }
-    return chi ? { testo: `Ciao ${esc(chi)}, ora puoi usare il bot.\n${AIUTO}`, abilitata: true }
+    return chi ? { testo: `Ciao ${esc(chi)}, ora puoi usare il bot.\n${AIUTO}`, abilitata: true, benvenuto: true }
       : { testo: `Il tuo numero non è fra quelli abilitati. Comunica all'amministratore dello Sci Club il numero della chat: ${chat}` };
   }
   const scritto = String(testo ?? "").trim();
@@ -142,8 +145,7 @@ async function testoRisposta({ chat, testo, mittente, contatto }, db) {
     return { testo: "Questa chat non è abilitata. Tocca «Condividi il mio numero» qui sotto: se il tuo numero è fra quelli "
       + `abilitati dallo Sci Club, il bot si attiva. Oppure comunica all'amministratore il numero della chat: ${chat}` };
   }
-  const r = await testoAbilitata(scritto, db);
-  return { ...(typeof r === "string" ? { testo: r } : r), abilitata: true };
+  return { testo: await testoAbilitata(scritto, db), abilitata: true, benvenuto: /^\/start\b/i.test(scritto) };
 }
 
 /** La risposta a una chat abilitata: i pulsanti valgono i comandi, un nome scritto è una ricerca. */
@@ -152,7 +154,7 @@ async function testoAbilitata(scritto, db) {
   if (scritto === MENU[0][0]) scritto = "/liberi";
   const giorno = giornoAbbonamento(scritto);
   if (giorno === "") return "Quale abbonamento? Scrivi martedì, sabato, domenica o jolly, per esempio: abbonamento martedì";
-  if (giorno) return { testo: await listaAbbonati(giorno, db), cancella: true };
+  if (giorno) return listaAbbonati(giorno, db);
 
   const [comando, ...resto] = scritto.split(/\s+/);
   const nome = comando.startsWith("/") ? resto.join(" ") : scritto;
@@ -160,9 +162,7 @@ async function testoAbilitata(scritto, db) {
   if (cmd === "/start" || cmd === "/aiuto" || cmd === "/help" || !scritto) return AIUTO;
   if (cmd === "/liberi") {
     const numeri = await db.liberi(3);
-    // Si cancella: dopo un po' quei numeri possono essere già assegnati.
-    return { testo: numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.",
-      cancella: true };
+    return numeri.length ? `Primi numeri di tessera liberi: <b>${numeri.join(", ")}</b>` : "Nessun numero di tessera libero.";
   }
   if (cmd.startsWith("/") && cmd !== "/telefono") return `Comando sconosciuto.\n${AIUTO}`;
   const chiave = chiaveTelefono(nome);
@@ -170,21 +170,21 @@ async function testoAbilitata(scritto, db) {
     const soci = await db.cerca(nome);
     // Un pezzo di numero (meno di 9 cifre) resta com'è: col +39 davanti sembrerebbe un numero intero, e sbagliato.
     const numero = `<b>${esc(chiave.length >= 9 ? telefonoDaChiamare(nome) : chiave)}</b>`;
-    if (!soci.length) return { testo: `Nessun socio ha il numero ${numero}.`, cancella: true };
-    return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n\n")
-      + (soci.length === 5 ? "\n\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
+    if (!soci.length) return `Nessun socio ha il numero ${numero}.`;
+    return `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n\n")
+      + (soci.length === 5 ? "\n\n(solo i primi 5: scrivi il numero intero per restringere)" : "");
   }
   if (nome.replace(/[^\p{L}]/gu, "").length < 2) return "Scrivi almeno 2 lettere del cognome, per esempio: /telefono rossi";
   const soci = await db.cerca(nome);
-  if (!soci.length) return { testo: `Nessun socio trovato per «${esc(nome)}».`, cancella: true };
-  return { testo: soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
-    cancella: true };
+  if (!soci.length) return `Nessun socio trovato per «${esc(nome)}».`;
+  return soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n\n(solo i primi 5: aggiungi il nome per restringere)" : "");
 }
 
 /**
- * Cancella su Telegram le risposte del bot più vecchie di `minuti` (dalla 3.15.3): quelle mandate con `cancella`.
+ * Cancella su Telegram i messaggi più vecchi di `minuti` (dalla 3.15.3), del bot e del volontario.
  * `db.risposteScadute(minuti)` le toglie dal database e le restituisce ({ chat_id, message_id }); `telegram.cancella`
- * le cancella una per una. Una che non si cancella (tolta a mano, più vecchia di 48 ore) non ferma le altre.
+ * le cancella una per una. Una che non si cancella non ferma le altre: se l'errore è `definitivo` (tolta a mano, più
+ * vecchia di 48 ore) si lascia perdere, altrimenti (Telegram fermo, troppe richieste) si riprova dopo altri `minuti`.
  */
 export async function pulisci(db, telegram, minuti = 10) {
   let cancellate = 0, errori = 0;
@@ -192,8 +192,9 @@ export async function pulisci(db, telegram, minuti = 10) {
     try {
       await telegram.cancella(r.chat_id, r.message_id);
       cancellate++;
-    } catch {
+    } catch (errore) {
       errori++;
+      if (!errore.definitivo) await db.ricordaRisposta(r.chat_id, r.message_id);
     }
   }
   return { cancellate, errori };

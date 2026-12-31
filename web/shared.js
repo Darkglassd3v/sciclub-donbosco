@@ -502,13 +502,83 @@ function markTheme() {
   document.querySelectorAll(".voce-tema").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
 }
 
-/** Chi è entrato, in alto a destra (e in fondo al menu sul telefono): email e ruolo con cui si guarda il sito. */
+/**
+ * Chi è entrato, in alto a destra (e in fondo al menu sul telefono): email e ruolo con cui si guarda il sito. Dalla 3.47.0
+ * è il pulsante che apre «Profilo personale».
+ */
 function writeUser(access) {
   document.querySelectorAll(".barra-utente").forEach((x) => {
     x.innerHTML = access
-      ? `<span class="chi">${esc(access.email || "")}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span>`
+      ? `<button type="button" aria-haspopup="dialog" title="Profilo personale" onclick="openMyProfile()"
+          aria-label="${esc(`Profilo personale: ${access.email || ""}, ${ROLE_NAMES[access.role] || access.role}`)}"><span class="chi">${
+          esc(access.email || "")}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span></button>`
       : "";
   });
+}
+
+/** Il nostro sci club nei messaggi ai soci e nel profilo; chi è di un club affiliato ha il suo. */
+const OUR_CLUB = "Sci Club Don Bosco Asti";
+
+/** Nome, cognome e sci club di chi è collegato (club null: il nostro); li scrive in «Profilo personale». */
+async function myProfile() {
+  const { data: { session } } = await sb.auth.getSession();
+  const { data, error } = await sb.from("profiles").select("first_name, last_name, club:affiliated_clubs(id, name)")
+    .eq("user_id", session.user.id).maybeSingle();
+  if (error) throw error;
+  return data || {};
+}
+
+/**
+ * «Profilo personale»: nome, cognome e sci club, che firmano i messaggi ai soci. Salvato, avvisa la pagina con l'evento
+ * «profilo» (i Pagamenti riscrivono i solleciti). Un errore sta nella finestra: l'avviso della pagina le resterebbe sotto.
+ */
+async function openMyProfile() {
+  openMenu(false);   // sul telefono il menu si chiude: alla fine il fuoco torna sul pulsante «Menu»
+  let me, clubs;
+  setLoading(true);
+  try {
+    const [profile, list] = await Promise.all([myProfile(), sb.from("affiliated_clubs").select("id, name").order("name")]);
+    if (list.error) throw list.error;
+    [me, clubs] = [profile, list.data];
+  } catch (error) {
+    showToast("Impossibile leggere il profilo: " + errorMessage(error), "is-danger");
+    return;
+  } finally {
+    setLoading(false);
+  }
+  const dialog = document.createElement("dialog");
+  dialog.id = "dlgProfilo";
+  dialog.className = "finestra";
+  dialog.setAttribute("aria-labelledby", "titoloProfilo");
+  dialog.innerHTML = `<form><h2 id="titoloProfilo">Profilo personale</h2>
+    <p class="mb-4">Nome e sci club firmano i messaggi ai soci, come il sollecito WhatsApp.</p>
+    <div class="field"><label class="label" for="profiloNome">Nome</label>
+      <input class="input" id="profiloNome" autocomplete="given-name" maxlength="60" required value="${esc(me.first_name || "")}"></div>
+    <div class="field"><label class="label" for="profiloCognome">Cognome</label>
+      <input class="input" id="profiloCognome" autocomplete="family-name" maxlength="60" required value="${esc(me.last_name || "")}"></div>
+    <div class="field"><label class="label" for="profiloClub">Sci club</label>
+      <div class="select is-fullwidth"><select id="profiloClub"><option value="">${OUR_CLUB}</option>${
+        clubs.map((c) => `<option value="${c.id}"${c.id === me.club?.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
+    <p class="has-text-danger has-text-weight-bold" role="alert"></p>
+    <div class="buttons"><button type="button" class="button is-medium" data-annulla>Annulla</button>
+      <button type="submit" class="button is-medium is-link">Salva</button></div></form>`;
+  dialog.querySelector("[data-annulla]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = dialog.querySelector('[type="submit"]');
+    submit.disabled = true;
+    const { error } = await sb.rpc("set_my_profile", { first_name: el("profiloNome").value.trim(), last_name: el("profiloCognome").value.trim(),
+      club_id: Number(el("profiloClub").value) || null });
+    submit.disabled = false;
+    dialog.querySelector('[role="alert"]').textContent = error ? "Profilo non salvato: " + errorMessage(error) : "";
+    if (error) return;
+    dialog.close();
+    showToast("Profilo salvato.");
+    window.dispatchEvent(new Event("profilo"));
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 /**

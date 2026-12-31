@@ -1183,8 +1183,10 @@ comment on table public.affiliated_clubs is 'Sci club affiliati da cui può arri
 alter table public.affiliated_clubs enable row level security;
 drop policy if exists affiliated_clubs_select on public.affiliated_clubs;
 drop policy if exists affiliated_clubs_write  on public.affiliated_clubs;
+-- Dalla 3.47.0 ogni permesso: chi è collegato sceglie il suo sci club in «Profilo personale».
 create policy affiliated_clubs_select on public.affiliated_clubs
-  for select to authenticated using ((select public.can('soci', 'elenco', 'pagamenti', 'riepilogo', 'cerca', 'gite', 'stampe', 'polizze')));
+  for select to authenticated using ((select public.can('soci', 'elenco', 'pagamenti', 'riepilogo', 'storico', 'bilancio', 'cerca', 'gite',
+    'stampe', 'polizze', 'social', 'gestione')));
 create policy affiliated_clubs_write on public.affiliated_clubs
   for all to authenticated using ((select public.can('gestione'))) with check ((select public.can('gestione')));
 
@@ -1193,6 +1195,46 @@ create policy affiliated_clubs_write on public.affiliated_clubs
 alter table public.members add column if not exists club_id bigint references public.affiliated_clubs (id) on delete restrict;
 create index if not exists members_club_id_idx on public.members (club_id) where club_id is not null;
 comment on column public.members.club_id is 'Sci club affiliato da cui arriva il socio; vuoto per i soci del Don Bosco.';
+
+-- Nome, cognome e sci club di chi usa il sito (dalla 3.47.0): li scrive lui in «Profilo personale» e firmano i messaggi ai
+-- soci, come il sollecito dei Pagamenti. Vuoto lo sci club: Don Bosco, come per i soci.
+alter table public.profiles add column if not exists first_name text
+  constraint profiles_first_name_valid check (first_name = btrim(first_name) and length(first_name) between 1 and 60);
+alter table public.profiles add column if not exists last_name text
+  constraint profiles_last_name_valid check (last_name = btrim(last_name) and length(last_name) between 1 and 60);
+alter table public.profiles add column if not exists club_id bigint references public.affiliated_clubs (id) on delete restrict;
+
+-- Definer: ognuno scrive solo questi tre campi della sua riga; una policy di update gli lascerebbe cambiare anche il ruolo.
+create or replace function public.set_my_profile(first_name text, last_name text, club_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if coalesce(btrim(set_my_profile.first_name), '') = '' or coalesce(btrim(set_my_profile.last_name), '') = '' then
+    raise exception 'Scrivere nome e cognome.';
+  end if;
+  -- Con la password iniziale, che è pubblica, non si scrive niente: come can().
+  update public.profiles p
+     set first_name = btrim(set_my_profile.first_name), last_name = btrim(set_my_profile.last_name), club_id = set_my_profile.club_id
+   where p.user_id = auth.uid()
+     and (public.signed_in_with_oauth()
+          or not exists (select 1 from public.pending_password_changes c where c.user_id = p.user_id));
+  if not found then
+    raise exception 'Account senza accesso o con la password iniziale ancora da cambiare.';
+  end if;
+end;
+$$;
+
+comment on function public.set_my_profile is 'Chi è collegato scrive il proprio nome, cognome e sci club (vuoto: Don Bosco).';
+revoke all on function public.set_my_profile(text, text, bigint) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function public.set_my_profile(text, text, bigint) from anon;
+  end if;
+end $$;
+grant execute on function public.set_my_profile(text, text, bigint) to authenticated;
 
 -- Il tipo di assicurazione di ogni tessera; vuoto = la tessera non assicura
 -- (SOLO TESSERA, SCONTATA - NO ASSICURAZIONE). La scontata dei nati prima del

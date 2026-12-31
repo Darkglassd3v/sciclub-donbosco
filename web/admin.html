@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pagamenti — Sci Club Don Bosco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" integrity="sha384-HmYpsz2Aa9Gh3JlkCoh8kUJ2mUKJKTnkyC2Lzt8aLzpPOpnDe8KpFE2xNiBpMDou" crossorigin="anonymous">
-  <link rel="stylesheet" href="brand.css?v=20261224fogli">
+  <link rel="stylesheet" href="brand.css?v=20261231profilo">
   <script>try{const r=JSON.parse(localStorage.getItem("sciclub-ruolo")),h=document.documentElement;if(r&&r.permissions){h.dataset.ruolo=r.role;h.dataset.permessi=r.permissions.join(" ");if(r.email){h.dataset.chi="";h.style.setProperty("--chi",JSON.stringify(r.email));h.style.setProperty("--ruolo",JSON.stringify(r.roleName||r.role))}}const t=localStorage.getItem("sciclub-testo");if(t>0)h.dataset.testo=t;if(localStorage.getItem("sciclub-tema")==="scuro")h.dataset.tema="scuro"}catch(e){}</script>
   <style>
     #loader { position: fixed; inset: 0; background: color-mix(in srgb, var(--superficie) 92%, transparent); z-index: 2000; display: none; align-items: center; justify-content: center; }
@@ -181,13 +181,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=20261016d"></script>
-<script src="shared.js?v=20261230letture"></script>
+<script src="shared.js?v=20261231profilo"></script>
 <script>
   const el = (id) => document.getElementById(id);
 
   // L'ultimo elenco caricato (nuclei, capofamiglia, familiari): la ricerca
   // lo filtra senza tornare al database.
   let lastOnes = [[], {}, []];
+  let sender = {}, senderRead;   // chi firma i solleciti (myProfile()), letto insieme ai nuclei
   const ORDER_KEY = "sciclub-pagamenti-ordine";
 
   /**
@@ -228,7 +229,11 @@
       try { localStorage.setItem(ORDER_KEY, el("ordinaNuclei").value); } catch (e) { /* vale solo per questa visita */ }
       render();
     });
+    // Chi firma i solleciti: se non si legge, il messaggio dice solo lo sci club.
+    const readSender = () => { senderRead = myProfile().catch(() => ({})); };
+    readSender();
     await loadData();
+    window.addEventListener("profilo", () => { readSender(); loadData({ silenzioso: true }); });
 
     // Aggiornamento in tempo reale: se un altro operatore incassa da un altro
     // computer, la pagina si aggiorna da sola.
@@ -266,6 +271,7 @@
         .sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "it"));
 
       lastOnes = [nuclei, await loadHouseholdHead(payerIds), familyMembers];
+      sender = await senderRead;
       render();
     } catch (error) {
       showToast("Errore: " + errorMessage(error), "is-danger");
@@ -496,14 +502,17 @@
 
   /**
    * Il sollecito per chi deve ancora pagare: WhatsApp aperto col messaggio già scritto, mandato dal
-   * telefono di chi lo usa. Null senza un cellulare leggibile di chi paga.
+   * telefono di chi lo usa. Null senza un cellulare leggibile di chi paga. Dalla 3.47.0 lo firma chi è collegato
+   * («Profilo personale») e chiede se il pagamento è già partito: un bonifico può non essere ancora stato registrato.
    */
   function reminderLink(payer, people, balance) {
     const number = whatsappNumber(payer.phone_full);
     if (!number) return null;
     const names = people.map((p) => properName(`${p.first_name} ${p.last_name}`)).join(", ");
-    const text = `Buongiorno, dallo Sci Club Don Bosco: per l'iscrizione di questa stagione (${names}) `
-      + `restano da versare ${fmt(balance)}. Grazie!`;
+    const club = sender.club ? properName(sender.club.name) : OUR_CLUB;
+    const text = `Buongiorno, ${sender.first_name ? `sono ${sender.first_name} ${sender.last_name} dello` : "la contatto dallo"} ${club}.\n\n`
+      + `Non abbiamo ancora ricevuto il saldo di ${fmt(balance)} per l'iscrizione di questa stagione (${names}). Per essere sicuri, `
+      + "le chiedo una conferma: ha per caso già inviato un bonifico o un pagamento con Satispay?\n\nGrazie mille e buona giornata!";
     return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   }
 

@@ -323,7 +323,7 @@ begin
     ('scrivi', 'update public.departures set place = place',                      'Sxxxxxx'),
     -- Gli sci club affiliati (dalla 3.12): l'elenco lo legge chi legge le assicurazioni, lo cambia solo Gestione;
     -- i conteggi per club del Riepilogo seguono i permessi dei soci.
-    ('leggi',  'select 1 from public.affiliated_clubs',                          'SSSSSxx'),
+    ('leggi',  'select 1 from public.affiliated_clubs',                          'SSSSSSx'),
     ('scrivi', 'insert into public.affiliated_clubs (name) values (''PROVA '' || gen_random_uuid())', 'Sxxxxxx'),
     ('leggi',  'select 1 from public.club_counts',                               'SSSxSxx'),
     ('leggi',  'select 1 from public.club_totals',                               'SSSxSxx'),
@@ -2280,6 +2280,54 @@ end $$;
 delete from public.members where id::text like 'dddddddd-%' or last_name = 'PROVA' and first_name = 'DOPPIA';
 delete from public.insurance_lists where id = 'eeeeeeee-0000-0000-0000-000000000001';
 drop function public.test_rifiuta(text, text);
+SQL
+
+# ---------------------------------------------------------------------------
+# Profilo personale (dalla 3.47.0): ognuno scrive nome, cognome e sci club della propria riga, con set_my_profile(), e
+# nient'altro. Non chi non ha un accesso, né chi ha ancora la password iniziale, che è pubblica.
+# ---------------------------------------------------------------------------
+psql_ <<'SQL'
+insert into auth.users (id, email) values ('78787878-7878-7878-7878-787878787878', 'iniziale@test');
+insert into public.profiles (user_id, email, role) values ('78787878-7878-7878-7878-787878787878', 'iniziale@test', 'gite');
+set role authenticated;
+do $$
+declare
+  prova text;
+begin
+  perform set_config('test.uid', '33333333-3333-3333-3333-333333333333', false);
+  perform public.set_my_profile('  Paola ', 'Neri', (select id from public.affiliated_clubs where name = 'PROVA SCI CLUB MONCALVO'));
+  assert (select (p.first_name, p.last_name, c.name, p.role) = ('Paola', 'Neri', 'PROVA SCI CLUB MONCALVO', 'tesoriere')
+            from public.profiles p join public.affiliated_clubs c on c.id = p.club_id where p.user_id = auth.uid()), 'profilo non salvato';
+  perform public.set_my_profile('Paola', 'Neri', null);
+  assert (select club_id is null from public.profiles where user_id = auth.uid()), 'il Don Bosco non si può riscegliere';
+  update public.profiles set role = 'superadmin', first_name = 'X' where user_id = auth.uid();
+  assert (select (role, first_name) = ('tesoriere', 'Paola') from public.profiles where user_id = auth.uid()), 'la propria riga si scrive senza la funzione';
+  foreach prova in array array['', '   ', repeat('A', 61)] loop
+    begin
+      perform public.set_my_profile(prova, 'Neri', null);
+      raise exception 'accettato il nome «%»', prova;
+    exception when raise_exception or check_violation then
+      if sqlerrm like 'accettato%' then raise; end if;
+    end;
+  end loop;
+  foreach prova in array array['78787878-7878-7878-7878-787878787878', '99999999-0000-0000-0000-000000000000'] loop
+    perform set_config('test.uid', prova, false);
+    begin
+      perform public.set_my_profile('Luca', 'Verdi', null);
+      raise exception 'profilo scritto da %', prova;
+    exception when raise_exception then
+      if sqlerrm not like 'Account senza accesso%' then raise; end if;
+    end;
+  end loop;
+  perform set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
+  assert (select count(*) from public.profiles where first_name is not null) = 1, 'scritto anche il profilo di altri';
+end $$;
+reset role;
+do $$ begin
+  assert not has_function_privilege('anon', 'public.set_my_profile(text, text, bigint)', 'execute'), 'anon può chiamare set_my_profile()';
+end $$;
+delete from auth.users where id = '78787878-7878-7878-7878-787878787878';
+update public.profiles set first_name = null, last_name = null;
 SQL
 
 # ---------------------------------------------------------------------------
