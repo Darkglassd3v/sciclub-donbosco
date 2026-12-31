@@ -4,6 +4,7 @@ Riepilogo sessioni lavoro (anche `/ecc:dev-team`). Task: `TODO.md`; workflow (ri
 
 - **Progetto**: gestionale soci+pagamenti Sci Club Don Bosco (soci, nucleo, riepilogo, bilancio, gite, assicurazione, social). Usato da volontari, spesso anziani con vista debole: leggibilità prima di tutto.
 - **Stack**: HTML statico + Bulma 0.9.4 + supabase-js 2.45.4 CDN, no build; Supabase Postgres con RLS e ruoli (`supabase/schema.sql`, idempotente); deploy GitHub Pages dal branch. Test node (`web/test-*.js`, `ricerca/test-ricerca.js`), prove in Chrome (`test-browser/esegui.sh`) e `supabase/test_ruoli.sh` docker.
+- **Release 3.45.0**: bot Telegram con le liste degli abbonati per giorno (`telegram_passes()`); «Nessun socio trovato» si cancella dopo 10 minuti. `docs/releases/3.45.0.md`.
 - **Release 3.44.0**: post, story e quadrati degli sponsor nei colori del club (`campaignSheet()` in `web/social-templates.js`), logo sempre blu; copertina invariata. `docs/releases/3.44.0.md`.
 - **Release 3.43.0**: letture insieme, Elenco soci dalla vista `season_members`, ricerca con `search_members()`, nessun privilegio ad `anon`. `docs/releases/3.43.0.md`.
 - **Release 3.42.0**: prefisso telefonico (`members.phone_prefix`, `phone_full` da leggere per chiamare, WhatsApp e ricerche), elenco dei comuni della pagina al posto del `<datalist>`, stati esteri senza provincia. `docs/releases/3.42.0.md`.
