@@ -427,6 +427,11 @@ create table if not exists public.profiles (
 -- risponde con questo, così policy, pagine e barra si comportano esattamente
 -- come per quel ruolo. Vale solo se il ruolo vero è superadmin.
 alter table public.profiles add column if not exists view_as text;
+-- Nome e cognome di chi usa il sito (dalla 3.47.0): vedi set_my_profile() più sotto. Qui perché my_access() li legge.
+alter table public.profiles add column if not exists first_name text
+  constraint profiles_first_name_valid check (first_name = btrim(first_name) and length(first_name) between 1 and 60);
+alter table public.profiles add column if not exists last_name text
+  constraint profiles_last_name_valid check (last_name = btrim(last_name) and length(last_name) between 1 and 60);
 alter table public.profiles alter column role drop default;
 
 -- Dalla scala della 2.4 ai ruoli della 2.5. Prima di rimettere il vincolo:
@@ -755,14 +760,14 @@ create trigger password_changed
   for each row when (old.encrypted_password is distinct from new.encrypted_password)
   execute function public.password_changed();
 
--- Quello che serve alle pagine per disegnare barra e contenuto: email, ruolo
+-- Quello che serve alle pagine per disegnare barra e contenuto: email, nome (dalla 3.47.1), ruolo
 -- con cui si sta guardando, ruolo vero, permessi e se la password è ancora
 -- da cambiare. Una chiamata sola. Il drop serve perché le colonne restituite
--- sono cambiate nella 2.7 (create or replace non lo permette); i permessi li
+-- sono cambiate nella 2.7 e nella 3.47.1 (create or replace non lo permette); i permessi li
 -- ridà il blocco "revoke/grant" più sotto.
 drop function if exists public.my_access();
 create function public.my_access()
-returns table (email text, role text, real_role text, permissions text[], change_password boolean)
+returns table (email text, role text, real_role text, permissions text[], change_password boolean, first_name text, last_name text)
 language sql
 stable
 security definer
@@ -770,12 +775,13 @@ set search_path = ''
 as $$
   select p.email, public.current_role(), p.role, public.role_permissions(public.current_role()),
          not public.signed_in_with_oauth()
-           and exists (select 1 from public.pending_password_changes c where c.user_id = p.user_id)
+           and exists (select 1 from public.pending_password_changes c where c.user_id = p.user_id),
+         p.first_name, p.last_name
     from public.profiles p
    where p.user_id = auth.uid();
 $$;
 
-comment on function public.my_access is 'Email, ruolo effettivo, ruolo vero, permessi di chi è collegato e se deve cambiare la password.';
+comment on function public.my_access is 'Email, nome, ruolo effettivo, ruolo vero, permessi di chi è collegato e se deve cambiare la password.';
 
 -- "Vedi come": solo il superadmin, controllato sul ruolo VERO. Così tornare
 -- sé stessi (null) funziona sempre, anche mentre si guarda come un ruolo che
@@ -1198,10 +1204,6 @@ comment on column public.members.club_id is 'Sci club affiliato da cui arriva il
 
 -- Nome, cognome e sci club di chi usa il sito (dalla 3.47.0): li scrive lui in «Profilo personale» e firmano i messaggi ai
 -- soci, come il sollecito dei Pagamenti. Vuoto lo sci club: Don Bosco, come per i soci.
-alter table public.profiles add column if not exists first_name text
-  constraint profiles_first_name_valid check (first_name = btrim(first_name) and length(first_name) between 1 and 60);
-alter table public.profiles add column if not exists last_name text
-  constraint profiles_last_name_valid check (last_name = btrim(last_name) and length(last_name) between 1 and 60);
 alter table public.profiles add column if not exists club_id bigint references public.affiliated_clubs (id) on delete restrict;
 
 -- Definer: ognuno scrive solo questi tre campi della sua riga; una policy di update gli lascerebbe cambiare anche il ruolo.

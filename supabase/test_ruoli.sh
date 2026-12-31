@@ -2298,6 +2298,7 @@ begin
   perform public.set_my_profile('  Paola ', 'Neri', (select id from public.affiliated_clubs where name = 'PROVA SCI CLUB MONCALVO'));
   assert (select (p.first_name, p.last_name, c.name, p.role) = ('Paola', 'Neri', 'PROVA SCI CLUB MONCALVO', 'tesoriere')
             from public.profiles p join public.affiliated_clubs c on c.id = p.club_id where p.user_id = auth.uid()), 'profilo non salvato';
+  assert (select (first_name, last_name) = ('Paola', 'Neri') from public.my_access()), 'my_access non dà il nome per la barra';
   perform public.set_my_profile('Paola', 'Neri', null);
   assert (select club_id is null from public.profiles where user_id = auth.uid()), 'il Don Bosco non si può riscegliere';
   update public.profiles set role = 'superadmin', first_name = 'X' where user_id = auth.uid();

@@ -455,27 +455,20 @@ body { margin: 0; }
 .barra-pagina, .apri-menu { display: none; }
 
 .barra-azioni { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-/* Chi è entrato: l'email e sotto il ruolo con cui guarda il sito. */
+/* Chi è entrato: il nome (o l'email) e sotto il ruolo con cui guarda il sito; accanto, la matita del suo profilo. */
 .barra-utente { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 0; min-height: 44px; padding: 0 8px; line-height: 1.25; }
 .barra-utente:empty { display: none; }
 /* Before my_access answers, who is logged in comes from the last visit: the head script
- * puts email and role in --chi and --ruolo, so the bar does not move when the answer comes. */
+ * puts name and role in --chi and --ruolo, so the bar does not move when the answer comes. */
 html[data-chi] .barra-utente:empty { display: flex; }
 html[data-chi] .barra-utente:empty::before { content: var(--chi); }
 html[data-chi] .barra-utente:empty::after { content: var(--ruolo); }
 .barra-utente .chi, .barra-utente:empty::before { font-weight: 600; color: #fff; }
 .barra-utente .ruolo, .barra-utente:empty::after { font-size: 14px; color: #D6E4F2; }
 
-/* Dalla 3.47.0 il riquadro apre «Profilo personale»: un pulsante grande quanto lui, che non sposta la barra. */
-.barra-utente button { display: flex; flex-direction: column; align-items: inherit; justify-content: center; min-height: 44px; margin: 0 -8px; padding: 0 8px;
-                       border: 0; border-radius: 4px; background: transparent; font: inherit; line-height: inherit; text-align: inherit; cursor: pointer; }
-.barra-utente button:hover { background: rgba(255, 255, 255, .14); }
-.barra-utente button:hover .chi { text-decoration: underline; }
-.barra-utente button:focus-visible { outline: 3px solid var(--giallo); outline-offset: 2px; }
-
-/* Tema, A+, Esci e Menu: pulsanti Material, rettangoli da 4px alti 44, bianchi
+/* Tema, A+, profilo, Esci e Menu: pulsanti Material, rettangoli da 4px alti 44, bianchi
  * sul blu della barra e del menu. */
-.voce-tema, .voce-testo, .voce-esci, .apri-menu {
+.voce-tema, .voce-testo, .voce-profilo, .voce-esci, .apri-menu {
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -493,9 +486,9 @@ html[data-chi] .barra-utente:empty::after { content: var(--ruolo); }
   letter-spacing: .04em;
   cursor: pointer;
 }
-.voce-tema, .voce-testo, .voce-esci { display: inline-flex; }
-.voce-tema:hover, .voce-testo:hover, .voce-esci:hover, .apri-menu:hover { background: rgba(255, 255, 255, .14); }
-.voce-tema:focus-visible, .voce-testo:focus-visible, .voce-esci:focus-visible, .apri-menu:focus-visible,
+.voce-tema, .voce-testo, .voce-profilo, .voce-esci { display: inline-flex; }
+.voce-tema:hover, .voce-testo:hover, .voce-profilo:hover, .voce-esci:hover, .apri-menu:hover { background: rgba(255, 255, 255, .14); }
+.voce-tema:focus-visible, .voce-testo:focus-visible, .voce-profilo:focus-visible, .voce-esci:focus-visible, .apri-menu:focus-visible,
 .barra-marchio:focus-visible { outline: 3px solid var(--giallo); outline-offset: 2px; }
 /* A+ diventa A− all'ultima grandezza: premendolo si torna al testo normale. */
 .voce-testo::before { content: "A+"; }
@@ -646,6 +639,8 @@ body:has(> .barra-voci) { padding: var(--barra-h) 0 0 var(--menu-l); }
   .menu-fondo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding: 14px 4px 4px;
                 border-top: 1px solid rgba(255, 255, 255, .3); }
   .menu-fondo .barra-utente { flex-basis: 100%; align-items: flex-start; padding: 0 4px 6px; }
+  /* Con la matita accanto (le pagine di ricerca/ non l'hanno) il nome le lascia il posto sulla sua riga. */
+  .menu-fondo .barra-utente:has(+ .voce-profilo) { flex: 1 0 calc(100% - 56px); padding-bottom: 0; }
   .menu-fondo .barra-utente .chi { color: #fff; }
   .menu-fondo .barra-utente .ruolo { color: #D6E4F2; }
   .menu-fondo .voce-esci { margin-left: auto; }

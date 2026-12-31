@@ -155,7 +155,7 @@ let _accessCache = null;
 let _accessReading = null;   // la lettura in corso: chi chiede nel frattempo aspetta quella
 
 /**
- * Chi è collegato: { email, role, real_role, permissions, change_password }.
+ * Chi è collegato: { email, role, real_role, permissions, change_password, first_name, last_name }.
  * `role` è il ruolo con cui si sta guardando il sito ("vedi come" del
  * superadmin), `real_role` quello vero; `change_password` è true finché la
  * password iniziale non è stata cambiata. null senza sessione o senza ruolo.
@@ -181,14 +181,14 @@ async function readAccess() {
  * li scrive su <html> prima del primo disegno (vedi brand.css), così le voci
  * non compaiono a scatti. Stanno in localStorage per valere anche in una
  * scheda nuova. null li dimentica (logout, niente sessione).
- * Email and role name too: the head script shows them in the user box (brand.css,
+ * Name (userName(), in `email`) and role name too: the head script shows them in the user box (brand.css,
  * --chi and --ruolo) before my_access answers.
  */
 function rememberAccess(access) {
   try {
     if (access) localStorage.setItem("sciclub-ruolo", JSON.stringify(
       { role: access.role, permissions: access.permissions,
-        email: access.email || "", roleName: ROLE_NAMES[access.role] || access.role }));
+        email: userName(access), roleName: ROLE_NAMES[access.role] || access.role }));
     else localStorage.removeItem("sciclub-ruolo");
   } catch (e) { /* storage negato: la barra si aggiorna come prima */ }
   const html = document.documentElement;
@@ -502,16 +502,14 @@ function markTheme() {
   document.querySelectorAll(".voce-tema").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
 }
 
-/**
- * Chi è entrato, in alto a destra (e in fondo al menu sul telefono): email e ruolo con cui si guarda il sito. Dalla 3.47.0
- * è il pulsante che apre «Profilo personale».
- */
+/** Chi è collegato, come lo mostra la barra: nome e cognome (dalla 3.47.1), o l'email finché mancano nel profilo. */
+const userName = (access) => [access.first_name, access.last_name].filter(Boolean).join(" ") || access.email || "";
+
+/** Chi è entrato, in alto a destra (e in fondo al menu sul telefono): nome e ruolo con cui si guarda il sito. */
 function writeUser(access) {
   document.querySelectorAll(".barra-utente").forEach((x) => {
     x.innerHTML = access
-      ? `<button type="button" aria-haspopup="dialog" title="Profilo personale" onclick="openMyProfile()"
-          aria-label="${esc(`Profilo personale: ${access.email || ""}, ${ROLE_NAMES[access.role] || access.role}`)}"><span class="chi">${
-          esc(access.email || "")}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span></button>`
+      ? `<span class="chi">${esc(userName(access))}</span><span class="ruolo">${esc(ROLE_NAMES[access.role] || access.role)}</span>`
       : "";
   });
 }
@@ -529,7 +527,7 @@ async function myProfile() {
 }
 
 /**
- * «Profilo personale»: nome, cognome e sci club, che firmano i messaggi ai soci. Salvato, avvisa la pagina con l'evento
+ * «Profilo personale», dalla matita accanto al nome: nome, cognome e sci club, che firmano i messaggi ai soci. Salvato, avvisa la pagina con l'evento
  * «profilo» (i Pagamenti riscrivono i solleciti). Un errore sta nella finestra: l'avviso della pagina le resterebbe sotto.
  */
 async function openMyProfile() {
@@ -568,13 +566,17 @@ async function openMyProfile() {
     e.preventDefault();
     const submit = dialog.querySelector('[type="submit"]');
     submit.disabled = true;
-    const { error } = await sb.rpc("set_my_profile", { first_name: el("profiloNome").value.trim(), last_name: el("profiloCognome").value.trim(),
-      club_id: Number(el("profiloClub").value) || null });
+    const name = { first_name: el("profiloNome").value.trim(), last_name: el("profiloCognome").value.trim() };
+    const { error } = await sb.rpc("set_my_profile", { ...name, club_id: Number(el("profiloClub").value) || null });
     submit.disabled = false;
     dialog.querySelector('[role="alert"]').textContent = error ? "Profilo non salvato: " + errorMessage(error) : "";
     if (error) return;
     dialog.close();
     showToast("Profilo salvato.");
+    if (_accessCache) {
+      rememberAccess(Object.assign(_accessCache, name));
+      writeUser(_accessCache);
+    }
     window.dispatchEvent(new Event("profilo"));
   });
   document.body.append(dialog);

@@ -7,6 +7,7 @@
 // there. The first load fills the browser memory like any page; the reload is measured.
 {
   FAKE.ritardo = () => 300;
+  Object.assign(FAKE.rpc.my_access[0], { first_name: "Paola", last_name: "Neri" });   // la barra mostra il nome, non l'email (3.47.1)
   // A menu name chosen in Gestione > Ruoli, as in production (stampe: "Fogli pullman").
   const answer = FAKE.risposta;
   FAKE.risposta = (table, request) => table === "nav_labels" ? [{ key: "stampe", label: "Fogli pullman" }] : answer(table, request);
