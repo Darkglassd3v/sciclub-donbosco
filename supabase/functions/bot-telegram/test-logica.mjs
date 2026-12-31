@@ -242,17 +242,21 @@ for (const [t, giorno] of [["Abbonamento martedì", "MARTEDI"], ["abbonamento ma
   assert.ok(!chiamate.some(([c]) => c === "cerca"), `«${t}» cercato come nome`);
   assert.ok(!p.menu, `«${t}»: la lista non si cancella`);
 }
-// Dal 31/12/2026 ogni abbonato è scritto come nella ricerca: nome, tessera e gite, una riga ciascuno, e una riga vuota
-// fra uno e l'altro. Chi ha finito le gite sta in fondo, in una parte sua; una gita sola al singolare; i nomi non diventano tag; i jolly
+// Dal 31/12/2026 una riga per socio, a colonne: tessera, gite fatte e disponibili a larghezza fissa, poi il nome. Chi ha finito le gite sta in fondo, in una parte sua; una gita sola al singolare; i nomi non diventano tag; i jolly
 // con gite disponibili si contano sotto la lista di un giorno.
 r = (await rispondi({ chat: 42, testo: "Abbonamento martedì" }, db)).testo;
-assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\n\n🟢 <b>ROSSI MARIO</b>\n🎫 Tessera <b>21</b>\n🚌 Gite: <b>2</b> fatte, <b>3</b> disponibili\n\n"
-  + "🟢 <b>VERDI &lt;b&gt;</b>\n🚌 Gite: <b>1</b> fatta, <b>1</b> disponibile\n\n"
-  + "<b>Gite finite:</b>\n🟢 <b>BIANCHI ANNA</b>\n🎫 Tessera <b>30</b>\n🚌 Gite: <b>5</b> fatte, <b>0</b> disponibili\n\n"
+assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\nTessera │ gite fatte │ disponibili\n\n"
+  + "<code>21 │ 2 │ 3</code>  <b>ROSSI MARIO</b>\n<code> – │ 1 │ 1</code>  <b>VERDI &lt;b&gt;</b>\n\n"
+  + "Gite finite:\n<code>30 │ 5 │ 0</code>  <b>BIANCHI ANNA</b>\n\n"
   + "Più 1 jolly con gite disponibili, valido ogni giorno.");
 // La lista dei jolly non si conta da sola.
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, db)).testo;
-assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\n\n🟢 <b>NERI LUCA<\/b>\n🎫 Tessera <b>40<\/b>\n/);
+assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\nTessera │ gite fatte │ disponibili\n\n<code>40 │ 0 │ 5<\/code>  <b>NERI LUCA<\/b>\n/);
+// Le colonne restano allineate con numeri di lunghezza diversa.
+r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => [
+  { card_number: "7", last_name: "A", first_name: "B", trips_used: 0, trips_left: 10 }, { card_number: "329", last_name: "C", first_name: "D", trips_used: 3, trips_left: 2 }] })).testo;
+assert.match(r, /<code>  7 │ 0 │ 10<\/code>  <b>A B<\/b>\n<code>329 │ 3 │  2<\/code>  <b>C D<\/b>$/);
+
 assert.doesNotMatch(r, /Più/);
 // Nessun abbonato, e nessun jolly.
 r = (await rispondi({ chat: 42, testo: "Abbonamento sabato" }, { ...db, abbonati: async () => [] })).testo;
@@ -264,11 +268,11 @@ assert.match((await rispondi({ chat: 7, testo: "Abbonamento martedì" }, db)).te
 assert.ok(!chiamate.some(([c]) => c === "abbonati"), "abbonati letti senza giorno o da una chat non abilitata");
 assert.match((await rispondi({ chat: 42, testo: "/aiuto" }, db)).testo, /Abbonamento martedì/, "l'aiuto non parla degli abbonati");
 
-// Telegram rifiuta i messaggi oltre 4096 caratteri: un testo lungo si divide fra un socio e l'altro, senza perdere niente.
+// Telegram rifiuta i messaggi oltre 4096 caratteri: un testo lungo si divide a fine riga, senza perdere righe.
 assert.deepEqual(dividi("una riga"), ["una riga"]);
 const tanti = Array.from({ length: 200 }, (_, i) => ({ card_number: String(i + 1), last_name: "COGNOME LUNGO", first_name: "NOME", trips_used: 2, trips_left: 3 }));
 r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => tanti })).testo;
 const parti = dividi(r);
 assert.ok(parti.length > 1 && parti.every((x) => x.length <= 4096), `parti di ${parti.map((x) => x.length)} caratteri`);
-assert.equal(parti.join("\n\n"), r, "dividendo la lista si perde qualcosa");
-assert.ok(parti.slice(1).every((x) => x.startsWith("🟢")), "un socio è diviso fra due messaggi");
+assert.equal(parti.join("\n"), r, "dividendo la lista si perde qualcosa");
+assert.equal(dividi(r.split("\n").slice(0, 41).join("\n")).length, 1, "38 abbonati non stanno in un messaggio");

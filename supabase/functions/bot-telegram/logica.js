@@ -62,16 +62,11 @@ function telefonoConWhatsApp(telefono) {
   return `\n📞 › <b>${esc(numero)}</b>${whatsapp}`;
 }
 
-/** Nome e tessera, uguali nella ricerca e nelle liste degli abbonati. */
-function intestazioneSocio(s) {
+function rigaSocio(s) {
   const nome = `${esc(s.last_name)} ${esc(s.first_name)}`.trim();
-  return s.enrolled
+  const intestazione = s.enrolled
     ? `🟢 <b>${nome}</b>` + (s.card_number ? `\n🎫 Tessera <b>${esc(s.card_number)}</b>` : "")
     : `🔴 <b>${nome}</b>\nNon iscritto quest'anno`;
-}
-
-function rigaSocio(s) {
-  const intestazione = intestazioneSocio(s);
   if (s.phone) return `${intestazione}${telefonoConWhatsApp(s.phone)}`;
   if (s.payer_phone) return `${intestazione}\nnessun telefono, paga ${esc(s.payer_name)}:${telefonoConWhatsApp(s.payer_phone)}`;
   return `${intestazione}\nnessun telefono`;
@@ -84,26 +79,30 @@ function giornoAbbonamento(testo) {
   return Object.keys(GIORNI).find((g) => t.includes(g)) ?? "";
 }
 
-/** Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. */
+/**
+ * Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. Una riga per socio:
+ * i numeri a larghezza fissa stanno in colonna, il nome per ultimo.
+ */
 async function listaAbbonati(giorno, db) {
-  // telegram_passes() dà solo gli iscritti di quest'anno.
-  const scheda = (s) => `${intestazioneSocio({ ...s, enrolled: true })}\n🚌 Gite: <b>${s.trips_used}</b> ${s.trips_used === 1 ? "fatta" : "fatte"}, `
-    + `<b>${s.trips_left}</b> ${s.trips_left === 1 ? "disponibile" : "disponibili"}`;
   const soci = await db.abbonati(giorno);
+  const numeri = (s) => [s.card_number || "–", s.trips_used, s.trips_left].map(String);
+  const larghezze = [0, 1, 2].map((i) => Math.max(...soci.map((s) => numeri(s)[i].length)));
+  const riga = (s) => `<code>${esc(numeri(s).map((n, i) => n.padStart(larghezze[i])).join(" │ "))}</code>  `
+    + `<b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b>`;
   const conGite = soci.filter((s) => s.trips_left > 0), finite = soci.filter((s) => s.trips_left <= 0);
   const jolly = giorno === "JOLLY" ? 0 : (await db.abbonati("JOLLY")).filter((s) => s.trips_left > 0).length;
   const quanti = soci.length === 0 ? "nessun abbonato" : soci.length === 1 ? "1 abbonato" : `${soci.length} abbonati`;
-  return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}`, conGite.map(scheda).join("\n\n"),
-    finite.length ? `<b>Gite finite:</b>\n${finite.map(scheda).join("\n\n")}` : "",
+  return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}` + (soci.length ? "\nTessera │ gite fatte │ disponibili" : ""),
+    conGite.map(riga).join("\n"), finite.length ? `Gite finite:\n${finite.map(riga).join("\n")}` : "",
     jolly ? `Più ${jolly} jolly con gite disponibili, ${jolly === 1 ? "valido" : "validi"} ogni giorno.` : ""].filter(Boolean).join("\n\n");
 }
 
-/** Divide alle righe vuote, cioè fra un socio e l'altro, un testo oltre il limite di Telegram. */
+/** Divide a fine riga un testo oltre il limite di Telegram. Nessun tag HTML del bot va a capo, quindi non si spezza. */
 export function dividi(testo, limite = 4096) {
   const parti = [];
-  for (const blocco of testo.split("\n\n")) {
-    if (parti.length && parti.at(-1).length + 2 + blocco.length <= limite) parti.push(`${parti.pop()}\n\n${blocco}`);
-    else parti.push(blocco);
+  for (const riga of testo.split("\n")) {
+    if (parti.length && parti.at(-1).length + 1 + riga.length <= limite) parti.push(`${parti.pop()}\n${riga}`);
+    else parti.push(riga);
   }
   return parti;
 }
