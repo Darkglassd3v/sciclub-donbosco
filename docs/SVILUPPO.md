@@ -573,6 +573,10 @@ le lancia il deploy.
   `#filtroPartenza`, coi luoghi che almeno un socio ha e «Senza partenza». `placesOf()` legge `sunday_departure` e
   `saturday_departure` (luoghi separati da virgole, «NO» vale vuoto), che `season_members` ha in fondo. Seguono il filtro le
   cifre in alto e «Scarica quello che vedi»; le due colonne sono anche nell'Excel completo.
+- Profilo personale (dalla 3.47.0): il riquadro con l'email è il pulsante di `openMyProfile()` (`web/shared.js`). Nome,
+  cognome e sci club stanno in `profiles` e si scrivono solo con `set_my_profile()`: una policy di update sulla propria riga
+  lascerebbe cambiare anche il ruolo. `myProfile()` li legge; salvati, la pagina riceve l'evento `profilo`. Firmano il
+  sollecito dei Pagamenti (`reminderLink()`). Prove: `test-browser/profilo-utente.js`, `pagamenti-solleciti.js`.
 - Elenco soci e «Indietro» (dalla 3.39): ricerca, sci club, partenza, pagina e punto della pagina stanno in `history.state`, non
   nell'indirizzo; dal menu si riparte dall'inizio. Prova: `test-browser/elenco-indietro.js`.
 - Corsi: ogni socio sceglie se fare il corso di sabato o di domenica (voce nuova nel database e nel
