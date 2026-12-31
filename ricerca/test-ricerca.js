@@ -11,11 +11,15 @@ const path = require("path");
 // comune.js definisce funzioni pure in cima e tocca il browser solo dentro
 // protectPage(): si può caricare qui senza finta finestra.
 const source = fs.readFileSync(path.join(__dirname, "comune.js"), "utf8");
-const { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+const { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text, userName,
         passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken } =
   (0, eval)(`(() => { ${source}
-    return { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text,
+    return { pieces, cardNumbers, pieceFilter, nameKey, phoneKey, phoneFilter, highlight, whatsappNumber, callNumber, contactsHtml, noteHtml, text, userName,
              passDay, dayLabel, errorMessage, retryable, fetchRetryingFutureToken }; })()`);
+
+// Nella barra nome e cognome, o l'email finché mancano (dalla 3.47.1).
+assert.strictEqual(userName({ email: "a@b.it", first_name: "Paola", last_name: "Neri" }), "Paola Neri");
+assert.strictEqual(userName({ email: "a@b.it", first_name: null, last_name: null }), "a@b.it");
 
 // --- Ricerca ---------------------------------------------------------------
 

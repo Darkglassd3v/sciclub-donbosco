@@ -1,6 +1,7 @@
-// «Profilo personale» (dalla 3.47.0): dal riquadro con l'email in alto a destra, chi è collegato scrive nome, cognome e sci
-// club, che firmano i messaggi ai soci (il sollecito dei Pagamenti, pagamenti-solleciti.js).
-// - Il riquadro è un pulsante, che non cambia la barra (bar-steady.js); la finestra mostra quello che c'è già.
+// «Profilo personale» (dalla 3.47.0): chi è collegato scrive nome, cognome e sci club, che firmano i messaggi ai soci (il
+// sollecito dei Pagamenti, pagamenti-solleciti.js).
+// - Si apre con la matita accanto al nome (dalla 3.47.1); la finestra mostra quello che c'è già.
+// - La barra mostra nome e cognome, o l'email finché mancano; salvato il profilo, cambia subito e resta per la pagina dopo.
 // - Si salva con set_my_profile(), solo per sé. Se non riesce la finestra resta aperta, con i dati e il motivo.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
@@ -22,9 +23,14 @@
       const box = innerWidth > 1000 ? ".barra-azioni" : ".menu-fondo";
       if (innerWidth <= 1000) document.querySelector(".apri-menu").click();
       await wait(100);
-      const button = document.querySelector(`${box} .barra-utente button`);
-      test("pulsante", button && button.offsetHeight >= 44 && /^Profilo personale: prova@sciclub\.it, Superadmin$/.test(button.getAttribute("aria-label")),
-        `${button?.offsetHeight}px «${button?.getAttribute("aria-label")}»`);
+      const user = document.querySelector(`${box} .barra-utente`), button = document.querySelector(`${box} .voce-profilo`);
+      const shown = () => [...document.querySelectorAll(".barra-utente")].map((x) => x.querySelector(".chi").textContent).join("|");
+      test("senzaNome", shown() === "prova@sciclub.it|prova@sciclub.it", shown());
+      const [u, b] = [user, button || user].map((x) => x.getBoundingClientRect());
+      test("matita", button?.querySelector("svg") && b.width >= 44 && b.height >= 44 && button.getAttribute("aria-label") === "Modifica il profilo personale",
+        `${b.width}x${b.height} «${button?.getAttribute("aria-label")}»`);
+      test("accanto", b.left >= u.right - 1 && b.left - u.right <= 12 && Math.abs((b.top + b.bottom) / 2 - (u.top + u.bottom) / 2) <= 6 && b.right <= innerWidth,
+        `nome ${Math.round(u.left)}-${Math.round(u.right)} alto ${Math.round(u.top)}, matita ${Math.round(b.left)} alta ${Math.round(b.top)}`);
       button.focus();
       button.click();
       await wait(300);
@@ -55,6 +61,8 @@
       test("chiusa", !document.querySelector("#dlgProfilo[open]") && saved === 1
         && document.activeElement === (innerWidth > 1000 ? button : document.querySelector(".apri-menu")),
         `aperta ${dialog.open}, eventi ${saved}, fuoco ${document.activeElement?.tagName}`);
+      test("nomeInBarra", shown() === "Luca D'Angelo|Luca D'Angelo", shown());
+      test("paginaDopo", localStorage.getItem("sciclub-ruolo").includes("Luca D'Angelo"), localStorage.getItem("sciclub-ruolo").slice(-80));
     } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
   }, 900));
