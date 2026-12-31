@@ -4416,7 +4416,9 @@ select
     when m.preski_insurance is not null then m.preski_type || ' + ' || i.name
     when k.name is not null then m.preski_type || ' - NO ASSICURAZIONE'
     else m.preski_type
-  end                                                      as preski_label
+  end                                                      as preski_label,
+  -- Dalla 3.46.0, in fondo: in produzione la vista si aggiorna con create or replace, senza toglierla.
+  m.sunday_departure, m.saturday_departure
 from public.members m
 -- La presciistica che comprende la tessera.
 left join public.prices k on k.category = 'PRESCIISTICA' and k.name = m.preski_type and not k.course_only

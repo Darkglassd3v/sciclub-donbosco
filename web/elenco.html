@@ -13,6 +13,7 @@
      * index.html con margini suoi. */
     .comandi { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
     .comandi .field { flex: 1 1 20rem; margin-bottom: 0; }
+    .comandi .field + .field { flex: 0 1 auto; max-width: 100%; }
     .comandi .scarica { display: flex; flex-wrap: wrap; gap: 12px; }
     /* Il file per la mailing list (dal 4/12/2026): viola, un colore che nessun altro pulsante usa, e con la busta,
      * per non confonderlo con gli Excel blu. Testo bianco: contrasto 8,7:1 sul chiaro (10,9:1 al passaggio del mouse), 5,6:1 nel tema scuro (4,6:1). */
@@ -26,6 +27,8 @@
     .custom-table { width: 100%; border-collapse: collapse; }
     .custom-table th { text-align: left; padding: 10px 28px; }
     .custom-table td { padding: 12px 28px; vertical-align: top; }
+    /* Colonne più vicine: con le due partenze la tabella sta ancora in uno schermo da 1280 px. */
+    @media screen and (min-width: 601px) { .custom-table :is(th, td) + :is(th, td) { padding-left: 4px; } }
     .row-dependent td:first-child { padding-left: 44px; }
     .a-carico { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--pillola);
                 background: var(--blu-light); color: var(--blu-dark); font-size: .9375rem; font-weight: 600; }
@@ -154,6 +157,11 @@
         <label class="label" for="filtroClub">Sci club</label>
         <div class="select"><select id="filtroClub"><option value="">Tutti</option><option value="DON BOSCO">DON BOSCO</option></select></div>
       </div>
+      <!-- Dalla 3.46.0: solo i soci di un pullman. I luoghi li mette loadMembers(), divisi per giorno. -->
+      <div class="field">
+        <label class="label" for="filtroPartenza">Partenza</label>
+        <div class="select"><select id="filtroPartenza"><option value="">Tutte</option><option value="NESSUNA">Senza partenza</option></select></div>
+      </div>
       <button type="button" class="button is-link is-outlined" id="btnColonne">Colonne</button>
       <!-- L'Excel con tutti i dati personali: solo per chi ha il permesso riepilogo (prima stava nel Riepilogo). -->
       <div class="scarica" id="zonaScarica" hidden>
@@ -197,7 +205,7 @@
   <p class="is-sr-only" id="annuncioColonne" aria-live="polite"></p>
   <div class="buttons">
     <button type="button" class="button is-medium" id="annullaColonne">Annulla</button>
-    <button type="button" class="button is-medium" id="predefiniteColonne">Colonne di partenza</button>
+    <button type="button" class="button is-medium" id="predefiniteColonne">Colonne iniziali</button>
     <button type="button" class="button is-medium is-link" id="applicaColonne">Applica</button>
   </div>
 </dialog>
@@ -229,12 +237,20 @@
   const courseOf = (s) => (s.course_type && s.course_day ? `${s.course_type} (${s.course_day})` : s.course_type);
   const fullName = (s) => (s ? `${s.last_name || ""} ${s.first_name || ""}`.trim() : "");
 
+  /** I luoghi di partenza di un giorno (sunday_departure, saturday_departure): una lista con le virgole, «NO» vale vuoto. */
+  const placesOf = (list) => String(list ?? "").split(",").map((p) => p.trim()).filter((p) => p && p.toUpperCase() !== "NO");
+  const sundayOf = (s) => placesOf(s.sunday_departure).join(", ");
+  const saturdayOf = (s) => placesOf(s.saturday_departure).join(", ");
+
   /* Le colonne dopo quella del socio (nome e tessera, sempre la prima): [chiave, intestazione, valore].
-   * Quelle di partenza sono in DEFAULT_COLUMNS. */
+   * Quelle mostrate a chi non ha ancora scelto sono in DEFAULT_COLUMNS. */
   const LIST_COLUMNS = [
     ["tipo", "Tipo tessera", (s) => s.card_type],
     ["abbonamento", "Abbonamento", (s) => s.passes.join(" + ")],
     ["corso", "Corso", courseOf],
+    // Dalla 3.46.0: da dove parte col pullman, per giorno; il filtro «Partenza» usa gli stessi luoghi.
+    ["partenzaDomenica", "Partenza domenica", sundayOf],
+    ["partenzaSabato", "Partenza sabato", saturdayOf],
     // Dalla 3.12: lo sci club affiliato da cui arriva il socio, vuoto per i nostri.
     ["club", "Sci club", (s) => s.club?.name],
     ["presciistica", "Presciistica", (s) => s.preski_label],
@@ -251,7 +267,7 @@
     // Dalla 3.25: la nota della scheda del socio (members.notes), per esempio un buono regalo da scalare.
     ["note", "Note", (s) => s.notes],
   ];
-  const DEFAULT_COLUMNS = ["tipo", "abbonamento", "corso", "club"];
+  const DEFAULT_COLUMNS = ["tipo", "abbonamento", "corso", "partenzaDomenica", "partenzaSabato", "club"];
 
   /* Colonne dell'Excel dei soci, a gruppi ognuno col suo colore (richieste del 29/10, spostato dal Riepilogo).
    * Un campo nuovo va letto anche in loadMembers(). */
@@ -271,7 +287,9 @@
     ["CORSI E ABBONAMENTI", "8A5300", [
       ["Corso", courseOf],
       ["Abbonamento", (s) => s.passes.join(" + ")],
-      ["Presciistica", (s) => s.preski_label]]],
+      ["Presciistica", (s) => s.preski_label],
+      ["Partenza domenica", sundayOf],
+      ["Partenza sabato", saturdayOf]]],
     ["RECAPITI", "4A5868", [
       ["Telefono", (s) => s.phone_full],
       ["Email", (s) => s.email],
@@ -316,7 +334,7 @@
     el("btnScaricaFiltrato").addEventListener("click", () => downloadMembers(true));
     el("btnVoxmail").addEventListener("click", downloadVoxmail);
     el("cercaSoci").addEventListener("input", () => { page = 0; applySearch(); });
-    el("filtroClub").addEventListener("change", () => { page = 0; applySearch(); });
+    for (const id of ["filtroClub", "filtroPartenza"]) el(id).addEventListener("change", () => { page = 0; applySearch(); });
     // In fondo all'elenco il cambio pagina riporta all'inizio: la pagina nuova si legge dall'alto.
     for (const [id, step, toTop] of [["pagPrecedente", -1, false], ["pagSuccessiva", 1, false],
       ["pagPrecedenteSotto", -1, true], ["pagSuccessivaSotto", 1, true]]) {
@@ -332,7 +350,7 @@
     el("annullaColonne").addEventListener("click", () => el("dlgColonne").close());
     el("predefiniteColonne").addEventListener("click", () => {
       fillColumns(DEFAULT_COLUMNS);
-      el("annuncioColonne").textContent = "Ripristinate le colonne di partenza.";
+      el("annuncioColonne").textContent = "Ripristinate le colonne iniziali.";
     });
     el("applicaColonne").addEventListener("click", applyColumns);
     // Il punto della pagina, prima di aprire una scheda o un'altra pagina: con «Indietro» si torna lì (restoreList()).
@@ -348,14 +366,16 @@
   })();
 
   /**
-   * Tornando indietro da una scheda (dalla 3.39) l'elenco si ritrova com'era: ricerca, sci club, pagina e punto della
-   * pagina, che draw() e il clic sul socio tengono nella voce della cronologia. Dal menu si riparte dall'inizio.
+   * Tornando indietro da una scheda (dalla 3.39) l'elenco si ritrova com'era: ricerca, sci club, partenza, pagina e punto
+   * della pagina, che draw() e il clic sul socio tengono nella voce della cronologia. Dal menu si riparte dall'inizio.
    */
   function restoreList(before) {
     // Ricerca o filtro cambiati mentre l'elenco si caricava: valgono quelli.
-    if (el("cercaSoci").value !== (before.q || "") || el("filtroClub").value) return;
-    el("filtroClub").value = before.club || "";
-    if (el("filtroClub").selectedIndex < 0) el("filtroClub").value = "";   // uno sci club tolto nel frattempo
+    if (el("cercaSoci").value !== (before.q || "") || el("filtroClub").value || el("filtroPartenza").value) return;
+    for (const [id, value] of [["filtroClub", before.club], ["filtroPartenza", before.departure]]) {
+      el(id).value = value || "";
+      if (el(id).selectedIndex < 0) el(id).value = "";   // uno sci club o una partenza tolti nel frattempo
+    }
     page = before.page || 0;
   }
 
@@ -374,6 +394,7 @@
           .from("season_members")
           .select("id, last_name, first_name, sex, birth_date, birth_place, birth_province, tax_code, name_key, payer_id, "
             + "phone_full, email, address, city, province, postal_code, card_type, card_number, course_type, course_day, preski_label, member_insurance, notes, "
+            + "sunday_departure, saturday_departure, "
             + "club:affiliated_clubs(name)")
           .is("card_holder", true)
           .order("id")),
@@ -388,6 +409,14 @@
       members = rows.map((s) => ({ ...s, card_type: ownCard(s) ? s.card_type : coveringCard(cards, s.member_insurance),
         passes: passesOf.get(s.id) || [] }))
         .sort((a, b) => cardOrder(a) - cardOrder(b) || byName(a, b));
+      // I luoghi che almeno un socio ha, anche quelli spenti in Impostazioni.
+      for (const [day, label, field] of [["DOMENICA", "Domenica", "sunday_departure"], ["SABATO", "Sabato", "saturday_departure"]]) {
+        const group = document.createElement("optgroup");
+        group.label = label;
+        group.append(...[...new Set(members.flatMap((s) => placesOf(s[field])))].sort((a, b) => a.localeCompare(b, "it"))
+          .map((place) => new Option(place, `${day}|${place}`)));
+        if (group.children.length) el("filtroPartenza").append(group);
+      }
       const listed = new Set(members.map((s) => s.id));
       const missing = [...new Set(members.map((s) => s.payer_id).filter((p) => p && !listed.has(p)))];
       // shortcut: un solo in() con tutti gli id (0 il 18/11/2026); con centinaia di capofamiglia fuori elenco l'indirizzo
@@ -489,22 +518,26 @@
       return words.every((w) => /^\d+$/.test(w) ? card(s.card_number) === card(w)
         : text.includes(w) || (nameKey(w) && key.includes(nameKey(w))));
     };
-    // Il filtro sci club tiene nel nucleo solo i suoi soci; le cifre in alto contano quelli.
+    // I filtri (sci club e partenza) tengono nel nucleo solo i loro soci; le cifre in alto contano quelli.
     const club = el("filtroClub").value;
     const inClub = (s) => !club || (club === "DON BOSCO" ? !s.club : s.club?.name === club);
-    const ofClub = !club ? households : households.map((h) => ({ ...h, people: h.people.filter(inClub) })).filter((h) => h.people.length);
-    const people = ofClub.flatMap((h) => h.people);
+    const [day, place] = el("filtroPartenza").value.split("|");
+    const leavesFrom = (s) => !day || (day === "NESSUNA" ? !sundayOf(s) && !saturdayOf(s)
+      : placesOf(day === "DOMENICA" ? s.sunday_departure : s.saturday_departure).includes(place));
+    const filtered = !club && !day ? households
+      : households.map((h) => ({ ...h, people: h.people.filter((s) => inClub(s) && leavesFrom(s)) })).filter((h) => h.people.length);
+    const people = filtered.flatMap((h) => h.people);
     el("numSoci").textContent = people.length;
     // Solo i nuclei veri, di almeno due persone: chi è tesserato da solo non è un nucleo familiare (27/11/2026).
-    el("numNuclei").textContent = ofClub.filter((h) => h.people.length >= 2).length;
+    el("numNuclei").textContent = filtered.filter((h) => h.people.length >= 2).length;
     el("numFamiliari").textContent = people.filter((s) => s.payer_id).length;
     found = new Set(searching ? people.filter(matches).map((s) => s.id) : []);
-    shownHouseholds = !searching ? ofClub
-      : ofClub.filter((h) => h.people.some((s) => found.has(s.id)) || (!h.headListed && h.head && matches(h.head)));
+    shownHouseholds = !searching ? filtered
+      : filtered.filter((h) => h.people.some((s) => found.has(s.id)) || (!h.headListed && h.head && matches(h.head)));
     const ids = new Set(shownHouseholds.flatMap((h) => h.people.map((s) => s.id)));
     shown = members.filter((s) => ids.has(s.id));
     draw();
-    // Un iscritto che il filtro sci club nasconde c'è: i soci passati no.
+    // Un iscritto che un filtro nasconde c'è: i soci passati no.
     updateArchive(searching && !shownHouseholds.length && !members.some(matches) ? { phone, words } : null);
   }
 
@@ -584,7 +617,7 @@
     const head = `<thead><tr><th scope="col">Socio</th>${columns.map(([, label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>`;
     el("elencoSoci").innerHTML = head + (pages[page].length ? householdBodies(pages[page], columns)
       : `<tbody><tr><td class="vuota" colspan="${columns.length + 1}">${el("cercaSoci").value.trim()
-        ? `Nessun iscritto ${esc(seasonLabel)}${el("filtroClub").value ? " dello sci club scelto" : ""} con questa ricerca.`
+        ? `Nessun iscritto ${esc(seasonLabel)}${el("filtroClub").value ? " dello sci club scelto" : ""} con ${el("filtroPartenza").value ? "la partenza scelta e " : ""}questa ricerca.`
         : "Nessun socio trovato."}</td></tr></tbody>`);
     const people = shown.length;
     const families = shownHouseholds.filter((h) => h.people.length >= 2).length;
@@ -594,7 +627,7 @@
     el("paginaSociSotto").textContent = label;
     for (const id of ["pagPrecedente", "pagPrecedenteSotto"]) el(id).disabled = page === 0;
     for (const id of ["pagSuccessiva", "pagSuccessivaSotto"]) el(id).disabled = page >= pages.length - 1;
-    history.replaceState({ q: el("cercaSoci").value, club: el("filtroClub").value, page }, "");
+    history.replaceState({ q: el("cercaSoci").value, club: el("filtroClub").value, departure: el("filtroPartenza").value, page }, "");
   }
 
   /** Un <tbody> per nucleo, con la sua fascia; i soci da soli uno dopo l'altro, a righe alterne. */
@@ -648,22 +681,24 @@
    * L'Excel dei soci (dal 26/11/2026):
    * - «Scarica tutti»: tutti i soci con tutte le colonne a gruppi colorati, più un foglio per ogni sci club affiliato
    *   con i suoi soci;
-   * - «Scarica quello che vedi»: i soci mostrati (ricerca e filtro sci club) con numero di tessera, cognome, nome e le
+   * - «Scarica quello che vedi»: i soci mostrati (ricerca, sci club e partenza) con numero di tessera, cognome, nome e le
    *   sole colonne scelte in «Colonne», nel loro ordine.
-   * La stagione, il filtro e la ricerca sono scritti nel titolo dentro il file: rinominato o copiato, dice ancora cosa è.
+   * La stagione, i filtri e la ricerca sono scritti nel titolo dentro il file: rinominato o copiato, dice ancora cosa è.
    */
   async function downloadMembers(onlyShown = false) {
     const query = onlyShown ? el("cercaSoci").value.trim() : "";
     const club = onlyShown ? el("filtroClub").value : "";
+    const [day, place] = onlyShown ? el("filtroPartenza").value.split("|") : [""];
+    const departure = !day ? "" : day === "NESSUNA" ? "senza partenza" : `partenza ${day.toLowerCase()} «${place}»`;
     const rows = onlyShown ? shown : members;
     const now = new Date();
     const when = ` · scaricato il ${now.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" })}`
       + ` alle ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
     const count = (n) => (n === 1 ? " · 1 socio" : ` · ${n} soci`);
     const titleOf = (clubName, people) => `Soci della stagione ${seasonLabel}` + (clubName ? ` · sci club «${clubName}»` : "")
-      + (query ? ` · ricerca «${query}»` : "") + when + count(people.length);
+      + (departure ? ` · ${departure}` : "") + (query ? ` · ricerca «${query}»` : "") + when + count(people.length);
     const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const file = `soci-stagione-${seasonLabel.replace("/", "-")}${club ? `-${slug(club)}` : ""}${query ? "-ricerca" : ""}`;
+    const file = `soci-stagione-${seasonLabel.replace("/", "-")}${club ? `-${slug(club)}` : ""}${departure ? `-${slug(departure)}` : ""}${query ? "-ricerca" : ""}`;
     const columns = onlyShown ? [["Numero tessera", (s) => s.card_number], ["Cognome", (s) => s.last_name], ["Nome", (s) => s.first_name],
       ...chosenKeys().map((key) => LIST_COLUMNS.find(([k]) => k === key)).map(([, label, value]) => [label, value])] : SUMMARY_COLUMNS;
     setLoading(true);
