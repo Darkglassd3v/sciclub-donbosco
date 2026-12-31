@@ -466,7 +466,7 @@ html[data-chi] .barra-utente:empty::after { content: var(--ruolo); }
 .barra-utente .chi, .barra-utente:empty::before { font-weight: 600; color: #fff; }
 .barra-utente .ruolo, .barra-utente:empty::after { font-size: 14px; color: #D6E4F2; }
 
-/* Dalla 3.47.0 il riquadro apre «Il tuo profilo»: un pulsante grande quanto lui, che non sposta la barra. */
+/* Dalla 3.47.0 il riquadro apre «Profilo personale»: un pulsante grande quanto lui, che non sposta la barra. */
 .barra-utente button { display: flex; flex-direction: column; align-items: inherit; justify-content: center; min-height: 44px; margin: 0 -8px; padding: 0 8px;
                        border: 0; border-radius: 4px; background: transparent; font: inherit; line-height: inherit; text-align: inherit; cursor: pointer; }
 .barra-utente button:hover { background: rgba(255, 255, 255, .14); }
