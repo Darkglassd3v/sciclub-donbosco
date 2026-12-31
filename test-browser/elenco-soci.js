@@ -16,6 +16,9 @@
 //   40), anche insieme al nome.
 // - «Colonne» apre una finestra: caselle per mostrarle e pulsanti «Su»/«Giù» per l'ordine (mai solo
 //   trascinare), con un annuncio per chi usa il lettore di schermo; la scelta e l'ordine restano nel browser.
+// - Dalla 3.46.0 la partenza del pullman: due colonne (domenica e sabato), visibili da subito, e un filtro coi luoghi che
+//   almeno un socio ha, più «Senza partenza». «NO» vale vuoto; chi ha più luoghi si trova con ognuno. Si somma alla
+//   ricerca, e le cifre in alto contano quei soci.
 // - Sul telefono (500 px) ogni socio è una scheda con le righe «etichetta … valore».
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
@@ -28,6 +31,10 @@
   Object.assign(socio(1), { last_name: "ROSSI", first_name: "MARIO", course_type: "CORSO SCI", course_day: "SABATO", tax_code: "RSSMRA80A01A479X",
     club: { name: "SCI CLUB MONCALVO" } });
   Object.assign(socio(2), { last_name: "D'ANGELO", first_name: "<i>ANNA</i>" });
+  Object.assign(socio(1), { sunday_departure: "CANELLI, ASTI", saturday_departure: "ASTI" });
+  Object.assign(socio(2), { sunday_departure: "NO", saturday_departure: "" });
+  Object.assign(socio(3), { sunday_departure: "CANELLI" });
+  Object.assign(socio(50), { saturday_departure: "NIZZA" });
   // Nucleo ROSSI: la tessera 40 è a carico della 1. Nucleo VERDI: il capofamiglia (900) quest'anno non è tesserato.
   Object.assign(socio(40), { last_name: "BIANCHI", first_name: "LUCIA", payer_id: id(1) });
   Object.assign(socio(7), { payer_id: id(900) });
@@ -67,11 +74,14 @@
     await wait(400);
     const table = el("elencoSoci");
     test("stile", table?.matches("table.custom-table.a-schede") && Boolean(document.querySelector(".cifre .kpi")), table?.className);
-    test("colonne", headers().join("|") === "Socio|Tipo tessera|Abbonamento|Corso|Sci club", headers().join("|"));
+    test("colonne", headers().join("|") === "Socio|Tipo tessera|Abbonamento|Corso|Partenza domenica|Partenza sabato|Sci club", headers().join("|"));
     // Lo sci club da cui arriva il socio (dalla 3.12), letto con la scheda: vuoto per chi non arriva da un club affiliato.
     const rossi = rows().find((tr) => /ROSSI MARIO/.test(nameOf(tr)));
-    test("sciClub", cell(rossi, 4) === "SCI CLUB MONCALVO" && cell(rows().find((tr) => !/ROSSI/.test(nameOf(tr))), 4) === ""
-      && REQ.some(([t, c]) => t === "season_members" && /club:affiliated_clubs\(name\)/.test(c)), `«${cell(rossi, 4)}»`);
+    test("sciClub", cell(rossi, 6) === "SCI CLUB MONCALVO" && cell(rows().find((tr) => !/ROSSI/.test(nameOf(tr))), 6) === ""
+      && REQ.some(([t, c]) => t === "season_members" && /club:affiliated_clubs\(name\)/.test(c)), `«${cell(rossi, 6)}»`);
+    const angelo = rows().find((tr) => /D'ANGELO/.test(nameOf(tr)));
+    test("partenze", cell(rossi, 4) === "CANELLI, ASTI" && cell(rossi, 5) === "ASTI" && cell(angelo, 4) === "" && cell(angelo, 5) === "",
+      `«${cell(rossi, 4)}» «${cell(rossi, 5)}» «${cell(angelo, 4)}» «${cell(angelo, 5)}»`);
     const kpi = (i) => text(document.querySelectorAll(".cifre .kpi-value")[i]);
     test("cifre", [0, 1, 2, 3].map(kpi).join("|") === "64|3|4|38", [0, 1, 2, 3].map(kpi).join("|"));
     test("liberi", /5, 12, 64–99/.test(text(el("tessereLibere"))), text(el("tessereLibere")));
@@ -143,6 +153,27 @@
     test("nessuno", !rows().length && /Nessun iscritto 2026\/27 con questa ricerca/.test(text(el("elencoSoci"))), text(el("elencoSoci")).slice(0, 80));
     await search("");
 
+    const choices = () => [...(el("filtroPartenza")?.options || [])].map((o) => [o.parentElement.label, text(o)].filter(Boolean).join(" "));
+    test("luoghi", choices().join("|") === "Tutte|Senza partenza|Domenica ASTI|Domenica CANELLI|Sabato ASTI|Sabato NIZZA", choices().join("|"));
+    const leaveFrom = async (choice) => { el("filtroPartenza").selectedIndex = choices().indexOf(choice);
+      el("filtroPartenza").dispatchEvent(new Event("change")); await wait(200); };
+    if (el("filtroPartenza")) {
+      await leaveFrom("Domenica CANELLI");
+      test("filtroPartenza", rows().map(cardOf).join(",") === "1,3" && kpi(0) === "2" && kpi(2) === "0", `${rows().map(cardOf).join(",")} soci ${kpi(0)}`);
+      await search("rossi");
+      test("filtroEricerca", rows().map(cardOf).join(",") === "1", rows().map(cardOf).join(","));
+      await search("nessunocosi");
+      test("filtroNessuno", /Nessun iscritto 2026\/27 con la partenza scelta e questa ricerca/.test(text(el("elencoSoci"))), text(el("elencoSoci")).slice(0, 100));
+      await search("");
+      await leaveFrom("Sabato ASTI");
+      test("filtroGiorno", rows().map(cardOf).join(",") === "1", rows().map(cardOf).join(","));
+      await leaveFrom("Senza partenza");
+      test("senzaPartenza", kpi(0) === "61" && !rows().some((x) => ["1", "3", "50"].includes(cardOf(x))) && cardOf(rows()[0]) === "40", `soci ${kpi(0)}`);
+      await leaveFrom("Tutte");
+      test("filtroTolto", kpi(0) === "64", `soci ${kpi(0)}`);
+    }
+    test("colonneIniziali", text(el("predefiniteColonne")) === "Colonne iniziali", text(el("predefiniteColonne")));
+
     el("btnColonne").click();
     await wait(200);
     test("finestra", el("dlgColonne")?.open === true, "la finestra delle colonne non si apre");
@@ -164,10 +195,10 @@
     test("inCima", itemKeys()[0] === "telefono" && document.activeElement === button("telefono", "giu"), `${itemKeys()[0]} ${document.activeElement?.outerHTML?.slice(0, 60)}`);
     el("applicaColonne").click();
     await wait(200);
-    test("applica", headers().join("|") === "Socio|Telefono|Abbonamento|Tipo tessera|Sci club" && !el("dlgColonne").open, headers().join("|"));
+    test("applica", headers().join("|") === "Socio|Telefono|Abbonamento|Tipo tessera|Partenza domenica|Partenza sabato|Sci club" && !el("dlgColonne").open, headers().join("|"));
     test("telefono", cell(rows()[0], 1) === "+393331", cell(rows()[0], 1));
     const saved = JSON.parse(localStorage.getItem("sciclub-elenco-colonne") || "[]");
-    test("ricordate", saved.join(",") === "telefono,abbonamento,tipo,club", JSON.stringify(saved));
+    test("ricordate", saved.join(",") === "telefono,abbonamento,tipo,partenzaDomenica,partenzaSabato,club", JSON.stringify(saved));
 
     el("btnColonne").click();
     await wait(100);
@@ -179,7 +210,7 @@
       && el("sceltaColonne").querySelector('input[value="corso"]').checked, itemKeys().slice(0, 4).join(","));
     el("annullaColonne").click();
     await wait(100);
-    test("annulla", headers().join("|") === "Socio|Telefono|Abbonamento|Tipo tessera|Sci club" && !el("dlgColonne").open, headers().join("|"));
+    test("annulla", headers().join("|") === "Socio|Telefono|Abbonamento|Tipo tessera|Partenza domenica|Partenza sabato|Sci club" && !el("dlgColonne").open, headers().join("|"));
 
     // Sul telefono: intestazioni nascoste, ogni socio una scheda, il nucleo una fascia sopra le sue schede.
     if (window.innerWidth <= 600) {

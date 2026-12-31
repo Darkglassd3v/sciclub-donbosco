@@ -234,7 +234,7 @@ Prove: `web/test-social.js` e `test-browser/social-calendario.js`, post e story,
   `ledger_entries`: i movimenti di cassa si vedono nel Bilancio. Tolto il riquadro «Elenchi e
   stagioni chiuse»: le stagioni chiuse si aprono da Stagione, l'Elenco soci dal menu (in Soci niente pulsante) (club vuoto = Don Bosco; stesse regole,
   nomi e prezzi di `card_counts`, `preski_counts`, `pass_counts`, `course_counts`: se cambia una, cambia anche lei;
-  `test_ruoli.sh` controlla che i gruppi sommati diano quelle viste e `season_totals`). Solo stagione in corso. Elenco soci: colonna `club` fra quelle di partenza e nell'Excel dopo il codice fiscale.
+  `test_ruoli.sh` controlla che i gruppi sommati diano quelle viste e `season_totals`). Solo stagione in corso. Elenco soci: colonna `club` fra quelle iniziali e nell'Excel dopo il codice fiscale.
   Prove: `sci-club.js`, `impostazioni-sciclub.js`, `riepilogo-sciclub.js`, `elenco-soci.js`, `elenco-excel.js`,
   `supabase/test_ruoli.sh`.
 - Elenco soci (`web/elenco.html`, dalla 3.7.0; dalla 3.8.0 permesso suo `elenco`, voce nel menu dopo Soci,
@@ -569,7 +569,11 @@ le lancia il deploy.
   nuova va in `SHEET_FIELDS` (`web/stampe.js`) e nel vincolo `print_sheets_valid`. Le note si leggono dal database solo
   se un foglio le mostra. Dalla 3.40 i gruppi sono livelli in ordine (`group_by`: partenza, corso, età): un livello nuovo
   va in `SHEET_GROUPS` e nello stesso vincolo. `by_course` serve solo alle pagine della 3.39 ancora aperte: da togliere. Prove: `web/test-stampe.js`, `test-browser/stampe-campi.js`, `test-browser/fogli.js`.
-- Elenco soci e «Indietro» (dalla 3.39): ricerca, sci club, pagina e punto della pagina stanno in `history.state`, non
+- Partenza del pullman nell'Elenco soci (dalla 3.46.0): colonne «Partenza domenica» e «Partenza sabato» e filtro
+  `#filtroPartenza`, coi luoghi che almeno un socio ha e «Senza partenza». `placesOf()` legge `sunday_departure` e
+  `saturday_departure` (luoghi separati da virgole, «NO» vale vuoto), che `season_members` ha in fondo. Seguono il filtro le
+  cifre in alto e «Scarica quello che vedi»; le due colonne sono anche nell'Excel completo.
+- Elenco soci e «Indietro» (dalla 3.39): ricerca, sci club, partenza, pagina e punto della pagina stanno in `history.state`, non
   nell'indirizzo; dal menu si riparte dall'inizio. Prova: `test-browser/elenco-indietro.js`.
 - Corsi: ogni socio sceglie se fare il corso di sabato o di domenica (voce nuova nel database e nel
   form Soci), indipendentemente dal tipo di corso.

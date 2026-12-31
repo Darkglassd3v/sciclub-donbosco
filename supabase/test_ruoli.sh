@@ -3450,6 +3450,7 @@ insert into public.members (id, last_name, first_name, enrolled_at, payer_id, ca
   ('cccccccc-0000-0000-0000-000000000012', 'VISTAFIGLIO', 'SENZA', now(), 'cccccccc-0000-0000-0000-000000000003', null, true),
   ('cccccccc-0000-0000-0000-000000000013', 'VISTAFIGLIO', 'CON TESSERA', now(), 'cccccccc-0000-0000-0000-000000000003', 'VISTA SOLA', false),
   ('cccccccc-0000-0000-0000-000000000014', 'VISTAFIGLIO', 'DI VECCHIO', now(), 'cccccccc-0000-0000-0000-000000000009', null, false);
+update public.members set sunday_departure = 'ASTI, CANELLI', saturday_departure = 'NIZZA' where id = 'cccccccc-0000-0000-0000-000000000002';
 -- Quello che chiedeva la pagina Soci: ogni parola in cognome, nome, codice fiscale o chiave del nome; una di sole cifre è
 -- la tessera esatta, senza gli zeri davanti.
 create function pg_temp.come_prima(parole text[]) returns setof uuid language plpgsql as $$
@@ -3480,6 +3481,9 @@ begin
   assert diversi is null, 'season_members diversa dalle funzioni per: ' || diversi;
   assert (select count(distinct (card_holder, member_insurance, preski_label)) from public.season_members where last_name like 'VISTA%') >= 5,
          'season_members: i casi di prova sono tutti uguali';
+  -- Le partenze del pullman (dalla 3.46.0), per le colonne e il filtro dell'Elenco soci.
+  assert (select (sunday_departure, saturday_departure) = ('ASTI, CANELLI', 'NIZZA') from public.season_members where last_name = 'VISTASOLA'),
+         'season_members: mancano le partenze';
   foreach parole in array casi loop
     assert (select coalesce(array_agg(id order by id), '{}') from public.search_members(string_to_array(parole, ' ')) )
          = (select coalesce(array_agg(x order by x), '{}') from pg_temp.come_prima(string_to_array(parole, ' ')) x),
