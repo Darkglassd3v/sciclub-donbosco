@@ -4,15 +4,20 @@
 //   /liberi          i primi 3 numeri di tessera liberi
 //   /telefono NOME   il telefono di un socio (cognome, o cognome e nome); scrivere solo il nome vale lo stesso
 //   /telefono NUMERO di chi è un numero di telefono (dalla 3.30.0); scrivere solo il numero vale lo stesso
+//   Abbonamento martedì (sabato, domenica, jolly)   gli abbonati, con le gite fatte e disponibili (dalla 3.45.0)
 // Una chat non abilitata riceve il pulsante «Condividi il mio numero» (dal 26/11/2026): se il numero condiviso è
 // di chi scrive ed è fra quelli abilitati (telegram_phones), la chat si abilita da sola. Altrimenti il bot dice solo
 // il numero della chat, da dare all'amministratore.
 
-// I pulsanti sempre visibili alla chat abilitata (dalla 3.15.8): toccarli manda al bot il loro testo.
-export const MENU = ["Tessere libere", "Numero di telefono"];
+// I pulsanti sempre visibili alla chat abilitata (dalla 3.15.8), una lista per riga: toccarli manda al bot il loro testo.
+export const MENU = [["Tessere libere", "Numero di telefono"], ["Abbonamento martedì", "Abbonamento sabato"],
+  ["Abbonamento domenica", "Abbonamento jolly"]];
+// I giorni degli abbonamenti: come nel listino (prices.day) e come si leggono.
+const GIORNI = { MARTEDI: "martedì", SABATO: "sabato", DOMENICA: "domenica", JOLLY: "jolly" };
 
 const AIUTO = "Tocca un pulsante qui sotto:\n• «Tessere libere»: i primi numeri di tessera liberi\n• «Numero di telefono»: "
   + "il telefono di un socio, scrivendo poi cognome e nome, oppure di chi è un numero, scrivendo il numero\n"
+  + "• «Abbonamento martedì», sabato, domenica o jolly: chi ce l'ha, con le gite fatte e disponibili\n"
   + "Oppure i comandi /liberi e /telefono COGNOME NOME (o /telefono NUMERO).";
 const CHIEDI_NOME = "Scrivi il cognome del socio (e il nome, se serve), per esempio: rossi mario\n"
   + "Oppure scrivi un numero di telefono per sapere di chi è, per esempio: 333 123 4567";
@@ -67,9 +72,39 @@ function rigaSocio(s) {
   return `${intestazione}\nnessun telefono`;
 }
 
+/** Il giorno di «Abbonamento martedì», anche senza accento o al plurale; "" se manca, null se non si parla di abbonamenti. */
+function giornoAbbonamento(testo) {
+  const t = testo.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
+  if (!/^\/?ABBONAMENT[OI]\b/.test(t)) return null;
+  return Object.keys(GIORNI).find((g) => t.includes(g)) ?? "";
+}
+
+/** Gli abbonati di un giorno: prima chi ha ancora gite, che ha il posto prenotato, poi chi le ha finite. */
+async function listaAbbonati(giorno, db) {
+  const riga = (s) => `${esc(s.card_number || "senza tessera")} · <b>${`${esc(s.last_name)} ${esc(s.first_name)}`.trim()}</b> · `
+    + `${s.trips_used} ${s.trips_used === 1 ? "fatta" : "fatte"}, ${s.trips_left} ${s.trips_left === 1 ? "disponibile" : "disponibili"}`;
+  const soci = await db.abbonati(giorno);
+  const conGite = soci.filter((s) => s.trips_left > 0), finite = soci.filter((s) => s.trips_left <= 0);
+  const jolly = giorno === "JOLLY" ? 0 : (await db.abbonati("JOLLY")).filter((s) => s.trips_left > 0).length;
+  const quanti = soci.length === 0 ? "nessun abbonato" : soci.length === 1 ? "1 abbonato" : `${soci.length} abbonati`;
+  return [`<b>Abbonamento ${GIORNI[giorno]}</b>: ${quanti}`, conGite.map(riga).join("\n"),
+    finite.length ? `Gite finite:\n${finite.map(riga).join("\n")}` : "",
+    jolly ? `Più ${jolly} jolly con gite disponibili, ${jolly === 1 ? "valido" : "validi"} ogni giorno.` : ""].filter(Boolean).join("\n\n");
+}
+
+/** Divide a fine riga un testo oltre il limite di Telegram. Nessun tag HTML del bot va a capo, quindi non si spezza. */
+export function dividi(testo, limite = 4096) {
+  const parti = [];
+  for (const riga of testo.split("\n")) {
+    if (parti.length && parti.at(-1).length + 1 + riga.length <= limite) parti.push(`${parti.pop()}\n${riga}`);
+    else parti.push(riga);
+  }
+  return parti;
+}
+
 /**
  * La risposta a un messaggio ({ chat, privata, testo, mittente, contatto: { telefono, utente } }). `db`: { abilitata(chat),
- * abilitaDaTelefono(chat, telefono), liberi(quanti), cerca(testo), registra(chat, testo, abilitata) }.
+ * abilitaDaTelefono(chat, telefono), liberi(quanti), cerca(testo), abbonati(giorno), registra(chat, testo, abilitata) }.
  * Ritorna { testo } in HTML di Telegram, con `chiediContatto` quando va mostrato il pulsante del numero.
  */
 export async function rispondi(messaggio, db) {
@@ -77,8 +112,9 @@ export async function rispondi(messaggio, db) {
   if (messaggio.privata === false) return { testo: "Il bot risponde solo in chat privata: scrivigli direttamente." };
   const { testo, abilitata, cancella } = await testoRisposta(messaggio, db);
   // Alla chat abilitata i pulsanti; a quella non abilitata il pulsante del numero (non dopo un numero già mandato).
-  // `cancella` (dalla 3.15.9): dopo 10 minuti si cancellano le risposte con i telefoni dei soci e, dal 29/12/2026, coi
-  // numeri di tessera liberi; le altre restano, e con loro i pulsanti (vedi manda() in index.ts).
+  // `cancella` (dalla 3.15.9): dopo 10 minuti si cancellano le risposte con i telefoni dei soci, coi numeri di tessera
+  // liberi, con gli abbonati e quelle che ripetono il nome o il numero cercato; le altre restano, e con loro i pulsanti
+  // (vedi manda() in index.ts).
   return { testo, ...(cancella ? { cancella } : {}),
     ...(abilitata ? { menu: MENU } : messaggio.contatto ? {} : { chiediContatto: true }) };
 }
@@ -112,8 +148,11 @@ async function testoRisposta({ chat, testo, mittente, contatto }, db) {
 
 /** La risposta a una chat abilitata: i pulsanti valgono i comandi, un nome scritto è una ricerca. */
 async function testoAbilitata(scritto, db) {
-  if (scritto === MENU[1]) return CHIEDI_NOME;
-  if (scritto === MENU[0]) scritto = "/liberi";
+  if (scritto === MENU[0][1]) return CHIEDI_NOME;
+  if (scritto === MENU[0][0]) scritto = "/liberi";
+  const giorno = giornoAbbonamento(scritto);
+  if (giorno === "") return "Quale abbonamento? Scrivi martedì, sabato, domenica o jolly, per esempio: abbonamento martedì";
+  if (giorno) return { testo: await listaAbbonati(giorno, db), cancella: true };
 
   const [comando, ...resto] = scritto.split(/\s+/);
   const nome = comando.startsWith("/") ? resto.join(" ") : scritto;
@@ -131,19 +170,19 @@ async function testoAbilitata(scritto, db) {
     const soci = await db.cerca(nome);
     // Un pezzo di numero (meno di 9 cifre) resta com'è: col +39 davanti sembrerebbe un numero intero, e sbagliato.
     const numero = `<b>${esc(chiave.length >= 9 ? telefonoDaChiamare(nome) : chiave)}</b>`;
-    if (!soci.length) return `Nessun socio ha il numero ${numero}.`;
+    if (!soci.length) return { testo: `Nessun socio ha il numero ${numero}.`, cancella: true };
     return { testo: `Il numero ${numero} è di:\n` + soci.map(rigaSocio).join("\n\n")
       + (soci.length === 5 ? "\n\n(solo i primi 5: scrivi il numero intero per restringere)" : ""), cancella: true };
   }
   if (nome.replace(/[^\p{L}]/gu, "").length < 2) return "Scrivi almeno 2 lettere del cognome, per esempio: /telefono rossi";
   const soci = await db.cerca(nome);
-  if (!soci.length) return `Nessun socio trovato per «${esc(nome)}».`;
+  if (!soci.length) return { testo: `Nessun socio trovato per «${esc(nome)}».`, cancella: true };
   return { testo: soci.map(rigaSocio).join("\n\n") + (soci.length === 5 ? "\n\n(solo i primi 5: aggiungi il nome per restringere)" : ""),
     cancella: true };
 }
 
 /**
- * Cancella su Telegram le risposte del bot più vecchie di `minuti` (dalla 3.15.3): telefoni dei soci e tessere libere.
+ * Cancella su Telegram le risposte del bot più vecchie di `minuti` (dalla 3.15.3): quelle mandate con `cancella`.
  * `db.risposteScadute(minuti)` le toglie dal database e le restituisce ({ chat_id, message_id }); `telegram.cancella`
  * le cancella una per una. Una che non si cancella (tolta a mano, più vecchia di 48 ore) non ferma le altre.
  */

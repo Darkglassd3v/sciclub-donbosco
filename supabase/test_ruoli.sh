@@ -3061,6 +3061,45 @@ do $$ begin
   end;
 end $$;
 reset role;
+-- Gli abbonati di un giorno (dalla 3.45.0): solo iscritti e stagione aperta, due abbonamenti dello stesso giorno in una riga
+-- sola, i jolly a parte, in ordine di cognome. Tutto annullato alla fine: le prove dopo contano gli abbonamenti.
+begin;
+delete from public.trip_uses;
+delete from public.member_passes;
+insert into public.prices (category, name, price) values
+  ('ABBONAMENTO', 'Bot 5 viaggi MARTEDÌ', 100), ('ABBONAMENTO', 'Bot 5 viaggi JOLLY', 120);
+insert into public.members (id, last_name, first_name, enrolled_at) values
+  ('cccccccc-0000-0000-0000-000000000904', 'TELEGRAM', 'NON ISCRITTO', null);
+insert into public.member_passes (id, member_id, pass_type, season) values
+  ('cccccccc-0000-0000-0001-000000000001', 'cccccccc-0000-0000-0000-000000000901', 'Bot 5 viaggi MARTEDÌ', public.current_season()),
+  ('cccccccc-0000-0000-0001-000000000002', 'cccccccc-0000-0000-0000-000000000901', 'Bot 5 viaggi MARTEDÌ', public.current_season()),
+  ('cccccccc-0000-0000-0001-000000000003', 'cccccccc-0000-0000-0000-000000000901', 'Bot 5 viaggi JOLLY', public.current_season()),
+  ('cccccccc-0000-0000-0001-000000000004', 'cccccccc-0000-0000-0000-000000000902', 'Bot 5 viaggi MARTEDÌ', public.current_season() - interval '1 year'),
+  ('cccccccc-0000-0000-0001-000000000005', 'cccccccc-0000-0000-0000-000000000903', 'Bot 5 viaggi MARTEDÌ', public.current_season()),
+  ('cccccccc-0000-0000-0001-000000000006', 'cccccccc-0000-0000-0000-000000000904', 'Bot 5 viaggi MARTEDÌ', public.current_season());
+insert into public.trip_uses (member_id, pass_id) values
+  ('cccccccc-0000-0000-0000-000000000901', 'cccccccc-0000-0000-0001-000000000001'),
+  ('cccccccc-0000-0000-0000-000000000901', 'cccccccc-0000-0000-0001-000000000002'),
+  ('cccccccc-0000-0000-0000-000000000901', 'cccccccc-0000-0000-0001-000000000003');
+do $$
+declare letto text;
+begin
+  select string_agg(concat_ws(' ', card_number, last_name, first_name, trips_used, trips_left), ' / ') into letto
+    from public.telegram_passes('MARTEDI');
+  assert letto = '24 D''ANGELO TELEGRAM 0 5 / 21 TELEGRAM PRIMO 2 8', format('telegram: abbonati del martedì sbagliati: %s', letto);
+  select string_agg(concat_ws(' ', card_number, last_name, first_name, trips_used, trips_left), ' / ') into letto
+    from public.telegram_passes('JOLLY');
+  assert letto = '21 TELEGRAM PRIMO 1 4', format('telegram: jolly sbagliati: %s', letto);
+  assert not exists (select 1 from public.telegram_passes('SABATO')), 'telegram: abbonati del sabato inventati';
+end $$;
+rollback;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    assert not has_function_privilege(r, 'public.telegram_passes(text)', 'execute'), format('telegram: %s legge gli abbonati del bot', r);
+  end loop;
+end $$;
 -- Abilitare per numero di telefono (26/11/2026): il superadmin mette i numeri in telegram_phones; chi condivide
 -- dal bot il suo numero ed è in lista viene abilitato da solo. Il numero si confronta senza spazi, + e prefisso 39.
 insert into public.telegram_phones (phone, name) values ('3331234567', 'VOLONTARIO DI PROVA') on conflict do nothing;

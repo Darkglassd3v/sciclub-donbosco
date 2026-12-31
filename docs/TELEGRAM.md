@@ -1,8 +1,8 @@
 # Bot Telegram dello Sci Club
 
 Dalla 3.15 (26/11/2026) i volontari abilitati chiedono a un bot Telegram. Dalla 3.15.8 non servono comandi: sotto la
-chat ci sono sempre due pulsanti, **Tessere libere** e **Numero di telefono** (che chiede poi cognome e nome); i comandi
-restano:
+chat ci sono sempre i pulsanti, **Tessere libere**, **Numero di telefono** (che chiede poi cognome e nome) e, dalla
+3.45.0, i quattro degli abbonamenti; i comandi restano:
 
 - `/liberi`: i primi 3 numeri di tessera liberi, compresi i buchi nella numerazione, contati dal numero delle
   Impostazioni (`card_gaps_from`) in su, come nella pagina Soci;
@@ -17,13 +17,20 @@ restano:
   di chi è un numero, per esempio dopo una chiamata da un numero sconosciuto. Il numero si scrive com'è («333 123
   4567», «+39 333 1234567», «0039…»; basta anche un pezzo di almeno 6 cifre) e la risposta è «Il numero … è di:» con
   gli stessi dati della ricerca per nome. Meno di 6 cifre non è un telefono. La ricerca è in `telegram_phone_search()`,
-  con la stessa regola di `phoneKey()` delle pagine Elenco soci e Cerca socio.
+  con la stessa regola di `phoneKey()` delle pagine Elenco soci e Cerca socio;
+- **Abbonamento martedì**, **sabato**, **domenica** o **jolly** (dalla 3.45.0; dal pulsante o scritto, anche senza accento o
+  al plurale): chi ha quell'abbonamento, in ordine di cognome, con tessera, nome, gite fatte e disponibili. Chi viene il
+  martedì ha il posto prenotato: chi ha finito le gite sta in fondo, sotto «Gite finite». I jolly valgono ogni giorno e
+  hanno la loro lista; sotto le altre c'è solo quanti ne restano con gite disponibili. Stesse regole del pannello gite:
+  iscritti e stagione aperta; due abbonamenti dello stesso giorno in una riga sola. La legge `telegram_passes()`. Oltre i
+  4096 caratteri di Telegram la lista arriva in più messaggi.
 
 Dopo **10 minuti** si cancellano da soli i messaggi del volontario (i cognomi cercati) e le risposte con i telefoni
 dei soci (dalla 3.15.3, i messaggi del volontario dalla 3.15.9): i telefoni non devono restare sui telefoni dei
-volontari. Dal 29/12/2026 anche quelle con le tessere libere, che dopo un po' possono essere già assegnate. Le altre
+volontari. Dal 29/12/2026 anche quelle con le tessere libere, che dopo un po' possono essere già assegnate; dalla 3.45.0
+anche le liste degli abbonati e «Nessun socio…», che ripete il nome o il numero cercato. Le altre
 risposte (benvenuto, «Scrivi il cognome…») restano, e solo loro mostrano i pulsanti: Telegram li toglie insieme al
-messaggio che li ha mostrati. Chi non vede i pulsanti scrive `/start` una volta.
+messaggio che li ha mostrati. Chi non vede i pulsanti, o ha ancora quelli di prima, scrive `/start` una volta.
 
 Chi non è abilitato riceve il pulsante «Condividi il mio numero»: se il suo numero è fra quelli della lista
 (`telegram_phones`), il bot si attiva da solo; altrimenti gli dice il numero della sua chat, da comunicare all'amministratore.
@@ -40,7 +47,7 @@ pg_cron, ogni minuto → Edge Function bot-telegram (X-Pulizia-Bot) → deleteMe
   `node supabase/functions/bot-telegram/test-logica.mjs` (anche nella CI).
 - Database (`schema.sql`, in fondo): `telegram_users` (le chat abilitate), `telegram_queries` (il registro di
   tutte le domande), `telegram_replies` (le risposte da cancellare), `telegram_free_cards()`,
-  `telegram_phone_search()` e `telegram_take_due_replies()`. Le funzioni e le risposte da cancellare le usa
+  `telegram_phone_search()`, `telegram_passes()` e `telegram_take_due_replies()`. Le funzioni e le risposte da cancellare le usa
   solo la funzione del bot. Dalla 3.16 numeri e chat abilitati, e il registro in sola lettura, li vede anche il
   superadmin dalla pagina «Bot Telegram»; gli altri utenti del sito non vedono nessuna riga
   (`supabase/test_ruoli.sh`).
@@ -117,6 +124,6 @@ quando). Il registro completo resta in `telegram_queries`.
 
 ## Privacy
 
-Il bot manda i telefoni dei soci su Telegram, cioè sui server di Telegram e sui telefoni dei volontari: si
+Il bot manda i telefoni dei soci e i nomi degli abbonati, anche minori, su Telegram, cioè sui server di Telegram e sui telefoni dei volontari: si
 abilitano solo le chat di chi ne ha bisogno, si tolgono quando non serve più, e il bot non dà mai codice fiscale,
 indirizzo o email.

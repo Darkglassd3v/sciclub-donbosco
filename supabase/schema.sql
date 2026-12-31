@@ -5184,6 +5184,23 @@ as $$
    limit 5;
 $$;
 
+-- Gli abbonati di un giorno (dalla 3.45.0): SABATO, DOMENICA, MARTEDI o JOLLY, come prices.day. Le stesse regole del
+-- pannello gite (trip_passes): iscritti e stagione aperta. Più abbonamenti dello stesso giorno in una riga sola.
+create or replace function public.telegram_passes(day text)
+returns table (card_number text, last_name text, first_name text, trips_used int, trips_left int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.card_number, m.last_name, m.first_name, sum(s.trips_used)::int, sum(s.trips_left)::int
+    from public.pass_status s
+    join public.members m on m.id = s.member_id
+   where s.day = telegram_passes.day and m.enrolled_at is not null
+   group by m.id
+   order by m.last_name, m.first_name;
+$$;
+
 -- Le risposte mandate dal bot (dalla 3.15.3), da cancellare su Telegram dopo 10 minuti: contengono i telefoni
 -- dei soci e non devono restare sui telefoni dei volontari. La funzione del bot scrive ogni risposta; ogni minuto
 -- un'attività pianificata (pg_cron, docs/TELEGRAM.md) la chiama perché cancelli quelle scadute, prese con
@@ -5218,7 +5235,7 @@ as $$
 $$;
 
 revoke all on public.telegram_users, public.telegram_queries, public.telegram_phones, public.telegram_replies from public;
-revoke execute on function public.telegram_free_cards(int), public.telegram_phone_search(text),
+revoke execute on function public.telegram_free_cards(int), public.telegram_phone_search(text), public.telegram_passes(text),
   public.telegram_enable_by_phone(bigint, text), public.telegram_take_due_replies(int) from public;
 do $$
 declare r text;
@@ -5227,7 +5244,7 @@ begin
     if exists (select 1 from pg_roles where rolname = r) then
       execute format('revoke all on public.telegram_users, public.telegram_queries, public.telegram_phones, '
         || 'public.telegram_replies from %I', r);
-      execute format('revoke execute on function public.telegram_free_cards(int), public.telegram_phone_search(text), '
+      execute format('revoke execute on function public.telegram_free_cards(int), public.telegram_phone_search(text), public.telegram_passes(text), '
         || 'public.telegram_enable_by_phone(bigint, text), public.telegram_take_due_replies(int) from %I', r);
     end if;
   end loop;
@@ -5235,7 +5252,7 @@ begin
     grant select on public.telegram_users to service_role;
     grant insert on public.telegram_queries to service_role;
     grant insert on public.telegram_replies to service_role;
-    grant execute on function public.telegram_free_cards(int), public.telegram_phone_search(text),
+    grant execute on function public.telegram_free_cards(int), public.telegram_phone_search(text), public.telegram_passes(text),
       public.telegram_enable_by_phone(bigint, text), public.telegram_take_due_replies(int) to service_role;
   end if;
   -- La pagina «Bot Telegram» (dalla 3.16): le policy qui sotto lasciano le righe al solo superadmin.

@@ -2,8 +2,17 @@
 // abilitate, testi delle risposte. Il database e Telegram non ci sono: li sostituisce `db` finto.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rispondi, pulisci, telefonoDaChiamare, chiaveTelefono } from "./logica.js";
+import { rispondi, pulisci, dividi, telefonoDaChiamare, chiaveTelefono } from "./logica.js";
 
+const PULSANTI = [["Tessere libere", "Numero di telefono"], ["Abbonamento martedì", "Abbonamento sabato"],
+  ["Abbonamento domenica", "Abbonamento jolly"]];
+const ABBONATI = {
+  MARTEDI: [{ card_number: "30", last_name: "BIANCHI", first_name: "ANNA", trips_used: 5, trips_left: 0 },
+    { card_number: "21", last_name: "ROSSI", first_name: "MARIO", trips_used: 2, trips_left: 3 },
+    { card_number: null, last_name: "VERDI", first_name: "<b>", trips_used: 1, trips_left: 1 }],
+  JOLLY: [{ card_number: "40", last_name: "NERI", first_name: "LUCA", trips_used: 0, trips_left: 5 },
+    { card_number: "41", last_name: "NERI", first_name: "SARA", trips_used: 5, trips_left: 0 }],
+};
 const chiamate = [];
 const db = {
   abilitata: async (chat) => chat === 42,
@@ -14,6 +23,7 @@ const db = {
     return [{ card_number: "21", last_name: "ROSSI", first_name: "MARIO", phone: "333 1111111", payer_name: null, payer_phone: null, enrolled: true },
       { card_number: null, last_name: "ROSSI", first_name: "LUCA", phone: null, payer_name: "ROSSI MARIO", payer_phone: "333 1111111", enrolled: false }];
   },
+  abbonati: async (giorno) => { chiamate.push(["abbonati", giorno]); return ABBONATI[giorno] ?? []; },
   registra: async (chat, testo, ok) => chiamate.push(["registra", chat, testo, ok]),
 };
 
@@ -100,7 +110,7 @@ assert.equal(telefonoDaChiamare("12"), "12");
 // nome e il messaggio dopo (un nome scritto senza comando) fa la ricerca. I comandi con «/» restano.
 chiamate.length = 0;
 let p = await rispondi({ chat: 42, testo: "/start" }, db);
-assert.deepEqual(p.menu, ["Tessere libere", "Numero di telefono"], "a /start mancano i pulsanti");
+assert.deepEqual(p.menu, PULSANTI, "a /start mancano i pulsanti");
 p = await rispondi({ chat: 42, testo: "Tessere libere" }, db);
 assert.match(p.testo, /22, 25, 26/);
 assert.deepEqual(chiamate.find(([c]) => c === "liberi"), ["liberi", 3]);
@@ -116,15 +126,17 @@ p = await rispondi({ chat: 7, testo: "/start" }, db);
 assert.ok(!p.menu && p.chiediContatto);
 // Abilitata col numero: subito i pulsanti.
 p = await rispondi({ chat: 7, mittente: 70, contatto: { telefono: "393331234567", utente: 70 } }, db);
-assert.deepEqual(p.menu, ["Tessere libere", "Numero di telefono"], "appena abilitata mancano i pulsanti");
+assert.deepEqual(p.menu, PULSANTI, "appena abilitata mancano i pulsanti");
 
 // Cosa si cancella dopo 10 minuti (dalla 3.15.9): le risposte con i telefoni dei soci, dal 29/12/2026 anche i numeri di
 // tessera liberi, che nel frattempo possono essere stati assegnati (e, in index.ts, tutti i messaggi del volontario).
-for (const t of ["rossi", "Tessere libere", "/liberi"]) {
+// Dal 31/12/2026 anche «Nessun socio…», che ripete il cognome o il numero cercato, e le liste degli abbonati.
+for (const t of ["rossi", "Tessere libere", "/liberi", "nessuno", "Abbonamento martedì", "Abbonamento sabato"]) {
   assert.equal((await rispondi({ chat: 42, testo: t }, db)).cancella, true, `«${t}»: la risposta non si cancella`);
 }
 assert.equal((await rispondi({ chat: 42, testo: "/liberi" }, { ...db, liberi: async () => [] })).cancella, true, "«nessun numero libero» non si cancella");
-for (const t of ["/start", "Numero di telefono", "nessuno", "/telefono a"]) {
+assert.equal((await rispondi({ chat: 42, testo: "0141 123456" }, { ...db, cerca: async () => [] })).cancella, true, "«nessun socio ha il numero» non si cancella");
+for (const t of ["/start", "Numero di telefono", "/telefono a", "Abbonamento"]) {
   assert.ok(!(await rispondi({ chat: 42, testo: t }, db)).cancella, `«${t}»: si cancellerebbe anche una risposta che non scade`);
 }
 assert.ok(!(await rispondi({ chat: 7, testo: "/start" }, db)).cancella);
@@ -217,3 +229,40 @@ for (const t of ["333 123 4567", "+39 333 123 4567", "0039 333.123.4567", "39333
 }
 
 console.log("bot telegram: logica a posto");
+
+// Liste degli abbonati (dalla 3.45.0): «Abbonamento martedì», sabato, domenica o jolly, scritto o dal pulsante.
+for (const [t, giorno] of [["Abbonamento martedì", "MARTEDI"], ["abbonamento martedi", "MARTEDI"], ["ABBONAMENTI DEL MARTEDI'", "MARTEDI"],
+  ["abbonamento, sabato", "SABATO"], ["Abbonamento domenica", "DOMENICA"], ["/abbonamento jolly", "JOLLY"]]) {
+  chiamate.length = 0;
+  p = await rispondi({ chat: 42, testo: t }, db);
+  assert.deepEqual(chiamate.find(([c]) => c === "abbonati"), ["abbonati", giorno], `«${t}»: lista sbagliata`);
+  assert.ok(!chiamate.some(([c]) => c === "cerca"), `«${t}» cercato come nome`);
+  assert.ok(p.menu, `«${t}»: i pulsanti spariscono`);
+}
+// Chi ha finito le gite sta in fondo, in una parte sua; una gita sola al singolare; i nomi non diventano tag; i jolly
+// con gite disponibili si contano sotto la lista di un giorno.
+r = (await rispondi({ chat: 42, testo: "Abbonamento martedì" }, db)).testo;
+assert.equal(r, "<b>Abbonamento martedì</b>: 3 abbonati\n\n21 · <b>ROSSI MARIO</b> · 2 fatte, 3 disponibili\n"
+  + "senza tessera · <b>VERDI &lt;b&gt;</b> · 1 fatta, 1 disponibile\n\nGite finite:\n30 · <b>BIANCHI ANNA</b> · 5 fatte, 0 disponibili\n\n"
+  + "Più 1 jolly con gite disponibili, valido ogni giorno.");
+// La lista dei jolly non si conta da sola.
+r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, db)).testo;
+assert.match(r, /^<b>Abbonamento jolly<\/b>: 2 abbonati\n\n40 · /);
+assert.doesNotMatch(r, /Più/);
+// Nessun abbonato, e nessun jolly.
+r = (await rispondi({ chat: 42, testo: "Abbonamento sabato" }, { ...db, abbonati: async () => [] })).testo;
+assert.equal(r, "<b>Abbonamento sabato</b>: nessun abbonato");
+// Senza il giorno lo chiede; una chat non abilitata non legge niente.
+chiamate.length = 0;
+assert.match((await rispondi({ chat: 42, testo: "abbonamento" }, db)).testo, /martedì, sabato, domenica o jolly/);
+assert.match((await rispondi({ chat: 7, testo: "Abbonamento martedì" }, db)).testo, /non è abilitata/);
+assert.ok(!chiamate.some(([c]) => c === "abbonati"), "abbonati letti senza giorno o da una chat non abilitata");
+assert.match((await rispondi({ chat: 42, testo: "/aiuto" }, db)).testo, /Abbonamento martedì/, "l'aiuto non parla degli abbonati");
+
+// Telegram rifiuta i messaggi oltre 4096 caratteri: un testo lungo si divide a fine riga, senza perdere righe.
+assert.deepEqual(dividi("una riga"), ["una riga"]);
+const tanti = Array.from({ length: 200 }, (_, i) => ({ card_number: String(i + 1), last_name: "COGNOME LUNGO", first_name: "NOME", trips_used: 2, trips_left: 3 }));
+r = (await rispondi({ chat: 42, testo: "Abbonamento jolly" }, { ...db, abbonati: async () => tanti })).testo;
+const parti = dividi(r);
+assert.ok(parti.length > 1 && parti.every((x) => x.length <= 4096), `parti di ${parti.map((x) => x.length)} caratteri`);
+assert.equal(parti.join("\n"), r, "dividendo la lista si perde qualcosa");
