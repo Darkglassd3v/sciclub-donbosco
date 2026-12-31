@@ -52,7 +52,8 @@
       FAKE.risposta = ((before) => (t, q) => (t === "rpc:set_my_profile" ? (calls.push([t, q.filtri, q.parametri]), null) : before(t, q)))(FAKE.risposta);
       await save();
       test("salvato", JSON.stringify(sent().at(-1)) === JSON.stringify({ first_name: "Luca", last_name: "D'Angelo", club_id: null }), JSON.stringify(sent().at(-1)));
-      test("chiusa", !document.querySelector("#dlgProfilo[open]") && saved === 1 && document.activeElement === button,
+      test("chiusa", !document.querySelector("#dlgProfilo[open]") && saved === 1
+        && document.activeElement === (innerWidth > 1000 ? button : document.querySelector(".apri-menu")),
         `aperta ${dialog.open}, eventi ${saved}, fuoco ${document.activeElement?.tagName}`);
     } catch (e) { r.push(`eccezione=NO(${String(e?.message || e).slice(0, 120)})`); }
     document.title = "RISULTATO " + r.join(" ");
