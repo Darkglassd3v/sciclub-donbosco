@@ -573,7 +573,8 @@ le lancia il deploy.
   `#filtroPartenza`, coi luoghi che almeno un socio ha e «Senza partenza». `placesOf()` legge `sunday_departure` e
   `saturday_departure` (luoghi separati da virgole, «NO» vale vuoto), che `season_members` ha in fondo. Seguono il filtro le
   cifre in alto e «Scarica quello che vedi»; le due colonne sono anche nell'Excel completo.
-- Profilo personale (dalla 3.47.0): il riquadro con l'email è il pulsante di `openMyProfile()` (`web/shared.js`). Nome,
+- Profilo personale (dalla 3.47.0): la matita accanto al nome (`.voce-profilo`, dalla 3.47.1) chiama `openMyProfile()`
+  (`web/shared.js`); la barra mostra `userName()`, nome e cognome da `my_access()` o l'email. Nome,
   cognome e sci club stanno in `profiles` e si scrivono solo con `set_my_profile()`: una policy di update sulla propria riga
   lascerebbe cambiare anche il ruolo. `myProfile()` li legge; salvati, la pagina riceve l'evento `profilo`. Firmano il
   sollecito dei Pagamenti (`reminderLink()`). Prove: `test-browser/profilo-utente.js`, `pagamenti-solleciti.js`.
