@@ -4,6 +4,7 @@ Riepilogo sessioni lavoro (anche `/ecc:dev-team`). Task: `TODO.md`; workflow (ri
 
 - **Progetto**: gestionale soci+pagamenti Sci Club Don Bosco (soci, nucleo, riepilogo, bilancio, gite, assicurazione, social). Usato da volontari, spesso anziani con vista debole: leggibilità prima di tutto.
 - **Stack**: HTML statico + Bulma 0.9.4 + supabase-js 2.45.4 CDN, no build; Supabase Postgres con RLS e ruoli (`supabase/schema.sql`, idempotente); deploy GitHub Pages dal branch. Test node (`web/test-*.js`, `ricerca/test-ricerca.js`), prove in Chrome (`test-browser/esegui.sh`) e `supabase/test_ruoli.sh` docker.
+- **Release 3.48.0**: Registra soci con una sola domanda, «Come si tessera?» (da solo, capofamiglia, familiare di…), e «Registra un familiare»; residuo della famiglia su ogni scheda; Pagamenti con «Incassa una parte». `docs/releases/3.48.0.md`.
 - **Release 3.47.1**: barra con nome e cognome (l'email finché mancano) e matita per «Profilo personale». `docs/releases/3.47.1.md`.
 - **Release 3.47.0**: «Profilo personale» dal riquadro con l'email (nome, cognome, sci club) e sollecito WhatsApp firmato, che chiede del bonifico o Satispay; bot con liste a colonne. `docs/releases/3.47.0.md`.
 - **Release 3.46.0**: Elenco soci con la partenza del pullman, due colonne (domenica, sabato) e un filtro. `docs/releases/3.46.0.md`.

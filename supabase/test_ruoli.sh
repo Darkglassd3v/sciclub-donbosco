@@ -2697,6 +2697,90 @@ delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000b1';
 SQL
 
 # ---------------------------------------------------------------------------
+# 2/1/2027 (3.48.0): «Incassa una parte». Uno del nucleo versa una parte del saldo: la cifra sta sulla sua scheda, il
+# conto resta uno solo. Non si incassa più del residuo, né una cifra confermata su un saldo intanto cambiato. Riepilogo
+# e Pagamenti contano gli stessi euro prima, dopo una parte e dopo il saldo; il dovuto non cambia mai.
+# ---------------------------------------------------------------------------
+psql_ <<'SQL'
+insert into public.members (id, last_name, first_name, enrolled_at, total, paid) values
+  ('aaaaaaaa-0000-0000-0000-0000000000d1', 'PARTE', 'PADRE', now(), 110, 20),
+  ('aaaaaaaa-0000-0000-0000-0000000000d3', 'PARTE', 'ESTRANEO', now(), 40, 0);
+insert into public.members (id, last_name, first_name, enrolled_at, total, paid, payer_id) values
+  ('aaaaaaaa-0000-0000-0000-0000000000d2', 'PARTE', 'FIGLIO', now(), 0, 0, 'aaaaaaaa-0000-0000-0000-0000000000d1');
+-- Lo schema riapplicato ricrea la vista: su Supabase il permesso torna da solo (privilegi predefiniti), qui no.
+grant select on public.households to authenticated;
+set role authenticated;
+do $$
+declare
+  padre constant uuid := 'aaaaaaaa-0000-0000-0000-0000000000d1';
+  figlio constant uuid := 'aaaaaaaa-0000-0000-0000-0000000000d2';
+  estraneo constant uuid := 'aaaaaaaa-0000-0000-0000-0000000000d3';
+  prima record;
+  dopo record;
+  caso record;
+  errore text;
+  resto numeric;
+begin
+  assert not has_function_privilege('anon', 'public.collect_part(uuid, uuid, numeric, numeric, text)', 'execute'), 'anon può incassare una parte';
+  perform set_config('test.uid', '11111111-1111-1111-1111-111111111111', false);  -- gite: senza pagamenti
+  begin
+    perform public.collect_part(padre, figlio, 30, 90, 'contanti');
+  exception when others then errore := sqlerrm;
+  end;
+  assert errore like 'Non hai il permesso%', 'chi non ha pagamenti incassa una parte: ' || coalesce(errore, 'riuscito');
+
+  perform set_config('test.uid', '33333333-3333-3333-3333-333333333333', false);  -- tesoriere
+  select * into prima from public.season_totals;
+  for caso in select * from (values
+    ('importo nullo',       figlio,   null::numeric, 90::numeric, 'contanti', 'L''importo%'),
+    ('importo zero',        figlio,   0,             90,          'contanti', 'L''importo%'),
+    ('importo negativo',    figlio,   -5,            90,          'contanti', 'L''importo%'),
+    ('importo NaN',         figlio,   'NaN',         90,          'contanti', 'L''importo%'),
+    ('millesimi',           figlio,   0.004,         90,          'contanti', 'L''importo%'),
+    ('oltre il residuo',    figlio,   90.50,         90,          'contanti', '%supera%'),
+    ('saldo cambiato',      figlio,   30,            110,         'contanti', 'Il saldo del nucleo è cambiato%'),
+    ('saldo non detto',     figlio,   30,            null,        'contanti', 'Il saldo del nucleo è cambiato%'),
+    ('metodo sconosciuto',  figlio,   30,            90,          'assegno',  'Metodo di pagamento non valido%'),
+    ('metodo mancante',     figlio,   30,            90,          null,       'Metodo di pagamento non valido%'),
+    ('fuori dal nucleo',    estraneo, 30,            90,          'contanti', '%non fa parte%')
+  ) as v (nome, chi, importo, atteso, metodo, messaggio) loop
+    errore := null;
+    begin
+      perform public.collect_part(padre, caso.chi, caso.importo, caso.atteso, caso.metodo);
+    exception when others then errore := sqlerrm;
+    end;
+    assert errore like caso.messaggio, caso.nome || ': ' || coalesce(errore, 'riuscito');
+  end loop;
+  select * into dopo from public.season_totals;
+  assert prima = dopo, 'un incasso rifiutato ha cambiato il Riepilogo';
+
+  resto := public.collect_part(padre, figlio, 30, 90, 'satispay');
+  assert resto = 60, 'residuo atteso 60, ' || resto;
+  assert (select (paid, payment_method, total) = (30, 'satispay', 0) from public.members where id = figlio), 'la parte non è sulla scheda di chi versa';
+  assert (select (paid, payment_method is null, total) = (20, true, 110) from public.members where id = padre), 'è cambiato anche il capofamiglia';
+  assert (select (household_total, household_paid, household_balance) = (110, 50, 60) from public.households where head_id = padre), 'Pagamenti non conta la parte';
+  select * into dopo from public.season_totals;
+  assert dopo.total_due = prima.total_due and dopo.total_members = prima.total_members
+    and dopo.total_collected = prima.total_collected + 30 and dopo.outstanding = prima.outstanding - 30, 'il Riepilogo non torna dopo una parte';
+  assert (select sum(total_collected) from public.club_totals) = dopo.total_collected, 'i totali per sci club non tornano';
+  assert (select h.reason from public.amount_history(figlio) h limit 1) = 'Incasso di una parte dalla pagina Pagamenti', 'parte senza motivo nello storico';
+
+  -- Il resto tutto insieme: come «Incassa», nessuno resta a debito o a credito.
+  resto := public.collect_part(padre, figlio, 60, 60, 'contanti');
+  assert resto = 0, 'residuo atteso 0, ' || resto;
+  assert not exists (select 1 from public.members where (id = padre or payer_id = padre) and balance <> 0), 'nucleo saldato con debiti e crediti fra i suoi soci';
+  select * into dopo from public.season_totals;
+  assert dopo.total_due = prima.total_due and dopo.total_collected = prima.total_collected + 90
+    and dopo.outstanding = prima.outstanding - 90, 'il Riepilogo non torna dopo il saldo';
+  assert current_setting('sciclub.motivo', true) = '', 'il motivo resta per le modifiche dopo';
+  perform set_config('test.uid', '', false);
+end $$;
+reset role;
+delete from public.members where id = 'aaaaaaaa-0000-0000-0000-0000000000d2';
+delete from public.members where id in ('aaaaaaaa-0000-0000-0000-0000000000d1', 'aaaaaaaa-0000-0000-0000-0000000000d3');
+SQL
+
+# ---------------------------------------------------------------------------
 # 22/10/2026: una partenza rinominata in Impostazioni (es. un errore di
 # battitura) cambia nome anche nei soci che l'hanno scelta, solo nel suo giorno
 # e solo dove c'è quel luogo intero. Prima restava il vecchio, «non più fra le

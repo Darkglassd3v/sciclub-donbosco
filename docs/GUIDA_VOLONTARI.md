@@ -65,15 +65,18 @@ Il modulo ha quattro parti colorate, con il nome scritto nella striscia in
 alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
 **Pagamento** (arancio).
 
-- **Tessera**: scegli quella giusta (il prezzo è scritto accanto). Non serve
-  se il socio è già coperto: con la presciistica (che la comprende), con
-  un'agevolazione famiglia, o se paga per lui un capofamiglia che ha
-  l'agevolazione. Una nota sotto l'agevolazione dice da cosa è coperto.
-- **Agevolazione famiglia**: la sceglie solo il capofamiglia, **al posto
-  della tessera**, e copre lui e i familiari a carico (3, 4 o 5 persone, con
-  o senza assicurazione). Il prezzo comprende l'assicurazione di ognuno. La
-  nota dice quante persone ci sono nel nucleo: se un familiare in più non ci
-  sta, gli serve la sua tessera.
+- **Come si tessera?** È la prima domanda della parte Tessera:
+  - **Da solo**: scegli la tessera giusta (il prezzo è scritto accanto). Non serve con la presciistica, che la
+    comprende.
+  - **Capofamiglia**: scegli l'**agevolazione famiglia** (3, 4 o 5 persone, con o senza assicurazione). Vale al
+    posto della tessera per lui e per i familiari, e comprende l'assicurazione di ognuno.
+  - **Familiare di…**: cerca il cognome del capofamiglia e sceglilo dall'elenco. Non c'è nessuna tessera da scegliere.
+    Compare solo chi è iscritto quest'anno e ha un'agevolazione con posti liberi. Se la famiglia è già al completo, al
+    familiare serve la sua tessera, oppure passa prima il capofamiglia a un'agevolazione per più persone.
+- **Una famiglia intera**: registra e salva prima il capofamiglia. In cima compare **Famiglia di …: 1 di 3 registrati**:
+  premi **Registra un familiare** e si apre una scheda già collegata, con cognome, indirizzo, telefono ed email già
+  scritti (correggili se sono diversi). Scrivi nome e data di nascita, salva, e avanti col prossimo. Se ti fermi prima,
+  lo stesso pulsante è nella scheda del capofamiglia, nella parte Pagamento.
 - **Senza assicurazione nel nucleo**: se una persona coperta da un'agevolazione «con assicurazione» (il
   capofamiglia o un familiare) non va assicurata, spunta **Senza assicurazione** sotto l'agevolazione. Non
   entra nelle liste dell'assicurazione. Il totale scende da solo del prezzo dell'assicurazione: sul
@@ -95,15 +98,12 @@ alto: **Anagrafica** (blu), **Tessera** (verde), **Gite e corsi** (viola),
   tesseriamo noi e incassiamo noi. Serve solo a sapere quanti e chi arrivano da quel club.
 - **Partenze**: spunta da dove parte il sabato e la domenica.
 - **Numero tessera** (nella parte Tessera): è già proposto, cambialo solo se serve.
-- **Acconto** (nella parte Pagamento): quanto ha già dato. Accanto, in **Pagato con**, scegli come ha pagato:
+- **Versato da …** (nella parte Pagamento): quanto ha già dato questa persona. In una famiglia di solito paga il
+  capofamiglia, ma ognuno può versare una parte: si scrive sulla scheda di chi la dà, e il conto resta uno solo. Accanto, in **Pagato con**, scegli come ha pagato:
   **Contanti**, **Bonifico**, **POS** o **Satispay**. Va scelto a ogni nuovo versamento, altrimenti la scheda non si salva; i
   pagamenti registrati prima dell'11/12/2026 restano senza.
-- **Chi paga**: se paga un familiare, scegli **"A carico di un familiare"** e
-  cerca il suo cognome. Compare solo chi è iscritto quest'anno e ha un'**agevolazione famiglia con posti
-  liberi**: quindi registra e salva prima chi paga, poi i familiari. Se il nucleo è pieno, passa prima il
-  capofamiglia a un'agevolazione per più persone.
 
-In fondo allo schermo vedi **Totale** e **Residuo**. Premi il pulsante
+In fondo allo schermo vedi **Totale** e **Residuo**; in una famiglia sono quelli di tutta la famiglia. Premi il pulsante
 giallo **Salva**: compare una finestra con, in cima, il **numero di tessera** e il **tipo di
 tessera** (o da cosa è coperto il socio: presciistica o agevolazione famiglia), poi nome, codice
 fiscale e data di nascita. Se sono giusti premi **Sì, salva** e aspetta il messaggio verde;
@@ -229,6 +229,9 @@ Pagina **Pagamenti**: cerca la famiglia (per cognome, nome o numero di tessera d
 la scelta l'incasso non parte. Sotto «Già versato» compare poi «con Satispay», «con POS», «con bonifico» o «in contanti»; i pagamenti
 registrati prima dell'11/12/2026 restano senza. Un rimborso o uno sconto: **Modifica importi**,
 scrivendo il motivo.
+
+Se non versano tutto subito premi **Incassa una parte**: scrivi l'importo, scegli chi della famiglia lo versa e come ha
+pagato, poi **Registra l'incasso**. Il resto rimane da incassare dalla stessa famiglia.
 
 Le famiglie sono in ordine di **numero di tessera**, dal più basso: in cima chi è iscritto da più tempo, con il
 numero più basso della famiglia. Chi non ha ancora un numero è in fondo. Con **Ordina per** si sceglie un altro

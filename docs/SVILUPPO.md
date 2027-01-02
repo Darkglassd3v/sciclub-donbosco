@@ -509,6 +509,16 @@ le lancia il deploy.
   obbligatoria solo per chi non è coperto; il nucleo si conta e un familiare oltre le persone
   dell'agevolazione deve avere la tessera; chi è coperto dall'agevolazione ha la presciistica
   «solo corso» (CORSO PRESCIISTICA - FAMIGLIA, 50 €, `prices.course_only`).
+- Famiglia in Registra soci (dalla 3.48.0, 2/1/2027): la risposta a «Come si tessera?» (radio `chiPaga`: vuoto, `capo`,
+  `familiare`) non si salva, si ricava da `family_discount` e `payer_id`. `updateCover()` mostra il gruppo che serve e
+  sempre quello in cui il socio ha già una scelta: nascosto resterebbe nel totale. `registerDependant()` apre la scheda di
+  un familiare con `COPIED_FIELDS` del capofamiglia; `openDuplicate()` tiene il collegamento con chi si rinnova
+  dall'archivio; `familyProgress()` conta i registrati. Barra e conferma sommano `relatives()`, il nucleo anche visto da un
+  figlio (`householdHead.altri`). Prova: `test-browser/registra-famiglia.js`.
+- «Incassa una parte» (dalla 3.48.0): `collect_part(head_id, member_id, amount, expected, method)` somma la cifra al versato di
+  chi paga e non tocca mai il totale; stessi blocchi di `settle_household()` e cifra non oltre il residuo del nucleo. Versato
+  tutto, le quote si pareggiano. Un saldo negativo di un solo socio non è un credito: conta quello del nucleo
+  (`households`). Prove: `test_ruoli.sh` (nucleo PARTE, con i numeri del Riepilogo), `test-browser/pagamenti-parte.js`.
 - Ricerca di chi paga (dalla 3.38, 23/12/2026): `searchHeads()` in `web/index.html` propone solo gli iscritti
   della stagione con un'agevolazione famiglia che ha ancora posti (persone meno capofamiglia e familiari a
   carico senza tessera loro, senza contare il socio aperto). La ricerca in alto resta su tutto l'archivio. Il

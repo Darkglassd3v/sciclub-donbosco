@@ -58,7 +58,7 @@ Cosa controllano (`supabase/scripts/controlli.sql`):
 | Abbonamento o corso senza tessera (non conta chi è coperto da agevolazione famiglia o presciistica) | Scegliere la tessera in Soci |
 | Corso senza giorno | Scegliere sabato o domenica in Soci |
 | Pagato più del dovuto | Controllare in Pagamenti > Storico; correggere con Modifica importi |
-| Pagato da un familiare non iscritto | Iscrivere il familiare, o togliere "A carico di un familiare" |
+| Pagato da un familiare non iscritto | Iscrivere il familiare, o scegliere «Da solo» in «Come si tessera?» |
 
 **Se qualcosa non va**: il volontario lo dice a chi segue il sito (nome del
 socio, pagina, cosa ha premuto, cosa è comparso). Si passa a Claude con il

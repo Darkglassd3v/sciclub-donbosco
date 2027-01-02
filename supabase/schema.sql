@@ -3124,6 +3124,68 @@ $$;
 
 comment on function public.settle_household is 'Incassa il saldo del nucleo (capofamiglia e familiari a carico, crediti compresi) e lo porta a zero; con expected rifiuta se il saldo non è più quello confermato; method (contanti, bonifico, pos, satispay) si salva sui soci che pagano.';
 
+-- «Incassa una parte» (dalla 3.48.0): uno del nucleo versa una parte del saldo. La cifra va su chi versa, il conto
+-- resta quello del nucleo: chi ha una quota più bassa di quanto versa copre quella degli altri, come in
+-- settle_household(). Il totale non si tocca mai. Restituisce quanto manca ancora.
+create or replace function public.collect_part(head_id uuid, member_id uuid, amount numeric, expected numeric, method text)
+returns numeric
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  residual numeric(10, 2);
+begin
+  if not public.can('pagamenti') then
+    raise exception 'Non hai il permesso di registrare gli incassi.';
+  end if;
+  if collect_part.method is null or collect_part.method not in ('contanti', 'bonifico', 'pos', 'satispay') then
+    raise exception 'Metodo di pagamento non valido (%): scegliere contanti, bonifico, POS o Satispay.', collect_part.method;
+  end if;
+  -- NaN per Postgres è più grande di ogni cifra, e numeric(10, 2) arrotonda da solo: si rifiutano qui.
+  if collect_part.amount is null or collect_part.amount <= 0 or collect_part.amount = 'NaN'
+     or collect_part.amount <> round(collect_part.amount, 2) then
+    raise exception 'L''importo da incassare deve essere una cifra maggiore di zero.';
+  end if;
+
+  -- Righe bloccate e cifra confermata: gli stessi controlli di settle_household().
+  perform 1 from public.members m where m.id = collect_part.head_id or m.payer_id = collect_part.head_id for update;
+  select coalesce(sum(m.balance), 0) into residual
+    from public.members m
+   where m.id = collect_part.head_id or m.payer_id = collect_part.head_id;
+  if residual is distinct from collect_part.expected then
+    raise exception 'Il saldo del nucleo è cambiato (ora % €): ricarica la pagina e ricontrolla prima di incassare.', residual;
+  end if;
+  if collect_part.amount > residual then
+    raise exception 'L''importo supera il saldo del nucleo (% €).', residual;
+  end if;
+
+  perform set_config('sciclub.motivo', 'Incasso di una parte dalla pagina Pagamenti', true);
+  update public.members m
+     set paid = m.paid + collect_part.amount,
+         payment_method = collect_part.method
+   where m.id = collect_part.member_id
+     and (m.id = collect_part.head_id or m.payer_id = collect_part.head_id)
+     and m.enrolled_at is not null;
+  if not found then
+    raise exception 'Chi versa non fa parte del nucleo: ricarica la pagina.';
+  end if;
+
+  -- Versato tutto: le quote del nucleo si pareggiano, così nessuno resta a debito o a credito.
+  if collect_part.amount = residual then
+    perform set_config('sciclub.motivo', 'Nucleo saldato: versamenti riportati sulle quote', true);
+    update public.members m
+       set paid = m.total
+     where (m.id = collect_part.head_id or m.payer_id = collect_part.head_id)
+       and m.balance <> 0;
+  end if;
+  perform set_config('sciclub.motivo', '', true);
+  return residual - collect_part.amount;
+end;
+$$;
+
+comment on function public.collect_part is 'Registra su un socio del nucleo (member_id) una parte del saldo, non più del residuo; expected rifiuta se il saldo non è più quello confermato. Restituisce il residuo. Permesso pagamenti.';
+
 -- ---------------------------------------------------------------------------
 -- Importi scritti a mano, rimborsi e storico
 --
@@ -3258,7 +3320,8 @@ comment on function public.amount_history is 'Storico dei cambi di totale e paga
 do $$
 declare f text;
 begin
-  foreach f in array array['public.set_amounts(uuid, numeric, numeric, text)', 'public.amount_history(uuid)'] loop
+  foreach f in array array['public.set_amounts(uuid, numeric, numeric, text)', 'public.amount_history(uuid)',
+                            'public.collect_part(uuid, uuid, numeric, numeric, text)'] loop
     execute format('revoke all on function %s from public', f);
     if exists (select 1 from pg_roles where rolname = 'anon') then
       execute format('revoke all on function %s from anon', f);

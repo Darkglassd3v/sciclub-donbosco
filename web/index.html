@@ -72,6 +72,9 @@
     .scelta.aggiungi .nome { flex: 1 1 100%; }
     .scelta.aggiungi .prezzo { margin-left: 0; }
     .label { margin-bottom: .3rem; }
+    /* «Famiglia di …: 1 di 3 registrati», col pulsante per il prossimo. */
+    .famiglia-avanti { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; font-size: 1.1rem; }
+    .famiglia-avanti[hidden] { display: none; }
     .totale-mano { display: flex; align-items: center; gap: 8px; min-height: 1.5rem; margin-bottom: .3rem; font-weight: 600; }
     .totale-mano input { width: 20px; height: 20px; margin: 0; }
     /* Sotto il nome di un risultato: nascita, residenza, codice fiscale (memberHint()). */
@@ -250,6 +253,9 @@
     <div id="searchResults" style="max-height:220px;overflow-y:auto" class="mt-2"></div>
   </div>
 
+  <!-- Salvato uno della famiglia, quanti ne mancano e la scheda del prossimo (familyProgress()). -->
+  <div id="famigliaInCorso" class="riquadro famiglia-avanti" role="status" hidden></div>
+
   <!-- Chi c'è nel modulo (updateBand()). Niente "Nuovo socio": dopo il
        salvataggio il modulo si svuota da solo, e "Chiudi scheda" lascia un
        socio aperto senza salvarlo. -->
@@ -347,9 +353,33 @@
     <section class="riquadro sezione tessera" id="sez-tessera">
     <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 3v2h16V8H4Zm0 6v2h7v-2H4Z"/></svg>Tessera <span class="cosa">Tipo di tessera e famiglia</span></h2>
     <div class="corpo">
+      <!-- Una domanda sola (dalla 3.48.0): prima l'agevolazione si sceglieva qui e chi paga in fondo, nel Pagamento, e
+           chi registrava una famiglia si perdeva. La risposta dice cosa compare sotto (updateCover()). -->
+      <fieldset class="scelte">
+        <legend class="label">Come si tessera?</legend>
+        <div class="scelte-opzioni">
+          <label class="scelta"><input type="radio" name="chiPaga" value="" checked><span>Da solo</span></label>
+          <label class="scelta"><input type="radio" name="chiPaga" value="capo"><span>Capofamiglia</span></label>
+          <label class="scelta"><input type="radio" name="chiPaga" value="familiare" id="pagaFamiliare"><span>Familiare di…</span></label>
+        </div>
+      </fieldset>
+      <div id="payerSection" class="mb-5" hidden>
+        <label class="label" for="f_payerDisplay">Capofamiglia</label>
+        <div class="field has-addons mb-0">
+          <div class="control is-expanded">
+            <input class="input" id="f_payerDisplay" placeholder="Cognome del capofamiglia…" autocomplete="off">
+          </div>
+          <div class="control">
+            <button type="button" class="button is-light" onclick="removePayer()" title="Rimuovi capofamiglia" aria-label="Rimuovi capofamiglia">✕</button>
+          </div>
+        </div>
+        <input type="hidden" id="f_payer_id">
+        <div id="payerResults" style="max-height:240px;overflow-y:auto"></div>
+        <p id="payerConfirm" class="help" style="display:none;color:var(--ok)"></p>
+      </div>
       <fieldset class="scelte" id="f_tipologia_tessera"><legend class="label">Tipologia tessera<span class="obbligo">*</span></legend><div class="scelte-opzioni"></div></fieldset>
       <p id="notaPresciistica" class="help" hidden>La tessera è compresa nella presciistica e non va selezionata, anche senza assicurazione.</p>
-      <fieldset class="scelte" id="f_agevolazioni_famiglia"><legend class="label">Agevolazione famiglia</legend><div class="scelte-opzioni"></div></fieldset>
+      <fieldset class="scelte" id="f_agevolazioni_famiglia"><legend class="label">Agevolazione famiglia<span class="obbligo">*</span></legend><div class="scelte-opzioni"></div></fieldset>
       <p id="notaFamiglia" class="help" hidden></p>
       <!-- Dalla 3.13: chi è coperto da un'agevolazione «con assicurazione» (sua o del capofamiglia) può non essere
            assicurato: non entra nelle liste dell'assicurazione e il capofamiglia non la paga. -->
@@ -409,10 +439,10 @@
     </section>
 
     <section class="riquadro sezione pagamento" id="sez-pagamento">
-    <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6h20v12H2V6Zm10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 9v6h2V9H5Zm12 0v6h2V9h-2Z"/></svg>Pagamento <span class="cosa">Acconto, totale, chi paga</span></h2>
+    <h2 class="striscia"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 6h20v12H2V6Zm10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 9v6h2V9H5Zm12 0v6h2V9h-2Z"/></svg>Pagamento <span class="cosa">Acconto e totale</span></h2>
     <div class="corpo">
     <div class="columns mt-1">
-      <div class="column is-4"><label class="label" for="f_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
+      <div class="column is-4"><label class="label" for="f_acconto" id="l_acconto">Acconto versato (€)</label><input class="input" type="number" step="0.5" min="0" id="f_acconto" value="0"></div>
       <div class="column is-4"><label class="label" for="f_metodo_pagamento">Pagato con</label>
         <div class="select"><select id="f_metodo_pagamento" aria-describedby="aiutoMetodo"><option value="">Scegliere</option>
           <option value="contanti">Contanti</option><option value="bonifico">Bonifico</option><option value="pos">POS</option>
@@ -427,37 +457,9 @@
       </div>
     </div>
 
-    <!-- Una scelta al posto del campo spento con "Aggiungi pagante" di lato:
-         il familiare si cerca solo dopo aver detto che paga lui. -->
-    <fieldset class="scelte">
-      <legend class="label">Pagamento della quota</legend>
-      <div class="scelte-opzioni">
-        <label class="scelta"><input type="radio" name="chiPaga" value="" checked><span>A carico del socio</span></label>
-        <label class="scelta"><input type="radio" name="chiPaga" value="familiare" id="pagaFamiliare"><span>A carico di un familiare</span></label>
-      </div>
-    </fieldset>
-
-    <div id="payerSection" hidden>
-      <div class="columns mt-1">
-        <div class="column is-8">
-          <label class="label" for="f_payerDisplay">Pagato da</label>
-          <div class="field has-addons mb-0">
-            <div class="control is-expanded">
-              <input class="input" id="f_payerDisplay" placeholder="Cognome del familiare pagante…" autocomplete="off">
-            </div>
-            <div class="control">
-              <button type="button" class="button is-light" onclick="removePayer()" title="Rimuovi pagante" aria-label="Rimuovi pagante">✕</button>
-            </div>
-          </div>
-          <input type="hidden" id="f_payer_id">
-          <div id="payerResults" style="max-height:240px;overflow-y:auto"></div>
-          <p id="payerConfirm" class="help is-success" style="display:none"></p>
-        </div>
-      </div>
-    </div>
-
     <div id="familyPanel" style="display:none">
       <div class="family-title">👨‍👩‍👧 Familiari a carico di questo socio</div>
+      <div id="familyProgress" class="famiglia-avanti mt-2"></div>
       <div id="familyList" class="mt-2"></div>
     </div>
 
@@ -525,7 +527,7 @@
 <div class="total-box">
   <div class="container">
     <div class="columns is-mobile is-vcentered">
-      <div class="column has-text-centered"><span class="val-label">Totale</span><span class="val-amount" id="v_totale">0€</span></div>
+      <div class="column has-text-centered"><span class="val-label" id="l_totale">Totale</span><span class="val-amount" id="v_totale">0€</span></div>
       <div class="column has-text-centered"><span class="val-label" id="l_saldo">Residuo</span><span class="val-amount" id="v_saldo" style="color:var(--giallo)">0€</span></div>
       <div class="column is-5" id="zonaSalva"><button onclick="save()" class="button is-warning is-large is-fullwidth has-text-weight-bold" id="btnSalva" style="white-space:normal;height:auto">Salva socio</button></div>
     </div>
@@ -548,9 +550,11 @@
   let PRICES = {};
   let dependants = [];
   // Il capofamiglia che paga per il socio aperto, se ha l'agevolazione famiglia:
-  // { nome, agevolazione, coperti } (coperti = lui e i familiari a carico senza
-  // tessera, il socio aperto escluso). Vedi loadHouseholdHead().
+  // { id, nome, agevolazione, coperti, altri } (coperti = lui e i familiari a carico senza
+  // tessera, altri = lui e tutti i familiari a carico con totale e versato; il socio aperto escluso).
+  // Vedi loadHouseholdHead().
   let householdHead = null;
+  let headReading = null; // la lettura del capofamiglia in corso: save() la aspetta
   let access = null; // chi è collegato (getProfile), per tessere riservate e Togli
   // Senza «Registra soci» (permesso soci) si arriva qui solo dall'Elenco soci, e la scheda si guarda soltanto:
   // il database non accetterebbe comunque le modifiche (policy members_update).
@@ -687,10 +691,18 @@
       // Il nome sul pulsante Salva e nella testata segue quello che si scrive.
       el("f_cognome").addEventListener("input", updateBand);
       el("f_nome").addEventListener("input", updateBand);
+      // Cambiata risposta, quello che non vale più si toglie: se no resterebbe nel totale senza vedersi.
       document.querySelectorAll("input[name=chiPaga]").forEach((r) => r.addEventListener("change", () => {
-        if (!r.value) { disablePayerSection(); return; }
+        if (r.value) el("f_tipologia_tessera").querySelectorAll("input").forEach((c) => { c.checked = false; });
+        if (r.value !== "capo") selectByName("f_agevolazioni_famiglia", null);
+        if (r.value !== "familiare") { disablePayerSection(r.value); return; }
         enablePayerSection();
+        recompute();
         el("f_payerDisplay").focus();
+      }));
+      ["famigliaInCorso", "familyProgress"].forEach((id) => el(id).addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-capo]");
+        if (button) registerDependant(button.dataset.capo);
       }));
       window.addEventListener("beforeunload", (e) => { if (modified()) { e.preventDefault(); e.returnValue = ""; } });
       el("f_numero_tessera").addEventListener("input", () => (el("notaTessera").hidden = true));
@@ -702,7 +714,7 @@
         const chosen = event.target.closest("button[data-id]");
         if (!chosen) return;
         el("dlgDoppioni").close();
-        loadMember(chosen.dataset.id);
+        openDuplicate(chosen.dataset.id);
       });
       el("btnAltraPersona").addEventListener("click", () => {
         el("dlgDoppioniElenco").querySelectorAll("button[data-id]").forEach((b) => discardedDuplicates.add(b.dataset.id));
@@ -1242,7 +1254,15 @@
     const c = cover();
     // Con la presciistica la tessera non si sceglie, nemmeno senza assicurazione: la comprende.
     const withPreski = preskiWithCard();
-    el("f_tipologia_tessera").querySelectorAll("input").forEach((r) => { r.required = !c; r.disabled = withPreski || r.dataset.fisso === "1"; });
+    // Si vede quello che chiede la risposta a «Come si tessera?», più quello che il socio ha già scelto: nascosto
+    // resterebbe nel totale. A un familiare la tessera serve solo se il capofamiglia non lo copre.
+    const way = document.querySelector("input[name=chiPaga]:checked").value;
+    const cardNeeded = way === "familiare" ? Boolean(el("f_payer_id").value) && !c?.famiglia : !way;
+    el("f_tipologia_tessera").hidden = !cardNeeded && !selectedName("f_tipologia_tessera");
+    el("f_agevolazioni_famiglia").hidden = way !== "capo" && !selectedName("f_agevolazioni_famiglia");
+    const noDiscount = el("f_agevolazioni_famiglia").querySelector('input[data-nome=""]');
+    if (noDiscount) noDiscount.closest("label").hidden = way === "capo";
+    el("f_tipologia_tessera").querySelectorAll("input").forEach((r) => { r.required = !c && cardNeeded; r.disabled = withPreski || r.dataset.fisso === "1"; });
     el("f_tipologia_tessera").querySelector(".obbligo").hidden = Boolean(c);
     const note = el("notaFamiglia");
     let text = "", notice = false;
@@ -1276,11 +1296,15 @@
     });
   }
 
+  /** Gli altri del nucleo del socio aperto: i suoi familiari a carico, o il capofamiglia con gli altri a suo carico. */
+  const relatives = () => [...dependants, ...(householdHead?.altri || [])];
+
   function recompute() {
     updateCover();
     el("notaPresciistica").hidden = !preskiWithCard();
     const currentMember = { total: individualTotal(), paid: el("f_acconto").value };
-    const { totale: totalAmount, saldo: balance } = householdTotals(currentMember, dependants);
+    const { totale: totalAmount, saldo: balance } = householdTotals(currentMember, relatives());
+    el("l_totale").textContent = relatives().length ? "Totale famiglia" : "Totale";
     el("v_totale").textContent = fmt(totalAmount);
     // Nella barra la cifra resta da sola (su un telefono non ci sta altro): a credito lo dice l'etichetta.
     el("l_saldo").textContent = balance < 0 ? "A credito" : "Residuo";
@@ -1299,7 +1323,7 @@
    * finestra di conferma del salvataggio: chi salva vede subito se il socio ha saldato.
    */
   function paymentBand() {
-    const { totale: totalAmount, saldo: balance } = householdTotals({ total: individualTotal(), paid: el("f_acconto").value }, dependants);
+    const { totale: totalAmount, saldo: balance } = householdTotals({ total: individualTotal(), paid: el("f_acconto").value }, relatives());
     const band = document.createElement("div");
     band.className = "pagamento-conferma";
     const item = (key, label, amount, color = "") => {
@@ -1309,8 +1333,8 @@
       if (color) div.querySelector(".val-amount").style.color = color;
       return div;
     };
-    // Con familiari a carico i numeri sono del nucleo (come nella barra), non del solo socio.
-    const household = dependants.length > 0;
+    // In una famiglia i numeri sono del nucleo (come nella barra), non del solo socio.
+    const household = relatives().length > 0;
     band.append(item("totale", household ? "Totale del nucleo" : "Totale", totalAmount),
       item("acconto", household ? "Versato dal nucleo" : "Acconto versato", totalAmount - balance),
       // Sempre «Residuo» (a € 0,00 in verde quando è saldato), come la barra; sotto zero è un credito.
@@ -1350,6 +1374,9 @@
       : "Se la persona è già registrata, cercarla qui sopra per aprirne la scheda.";
     el("btnChiudiScheda").hidden = !s;
     el("btnSalva").textContent = nome ? `Salva ${nome}` : s ? `Salva ${before}` : "Salva il nuovo socio";
+    // In una famiglia ciascuno può versare una parte: il campo dice di chi è la cifra.
+    const first = el("f_nome").value.trim().toUpperCase();
+    el("l_acconto").textContent = first ? `Versato da ${first} (€)` : "Acconto versato (€)";
     // Si elimina solo una scheda salvata, aperta.
     el("btnElimina").hidden = !s || readOnly;
   }
@@ -1804,6 +1831,7 @@
   async function loadMember(id) {
     const turn = ++cardTurn;
     const oldOne = () => turn !== cardTurn;
+    el("famigliaInCorso").hidden = true;
     setLoading(true);
     try {
       // Partono insieme alla scheda (then() le avvia); si scrivono nella pagina dopo, nell'ordine di sempre.
@@ -1859,10 +1887,10 @@
         await choosePayer(member.payer_id, `${member.payer.last_name} ${member.payer.first_name}`);
         if (oldOne()) return;
       } else {
-        disablePayerSection();
+        disablePayerSection(member.family_discount ? "capo" : "");
       }
 
-      await loadFamily(member.id, family);
+      await loadFamily(member, family);
       if (oldOne()) return;
       await loadPasses(member.id, passes);
       if (oldOne()) return;
@@ -1932,15 +1960,15 @@
   // Capofamiglia
   // -------------------------------------------------------------------------
 
-  /** "La paga un familiare": compare la ricerca del capofamiglia. */
+  /** «Familiare di…»: compare la ricerca del capofamiglia. */
   function enablePayerSection() {
     el("pagaFamiliare").checked = true;
     el("payerSection").hidden = false;
   }
 
-  /** "Paga da sé": nessun pagante. */
-  function disablePayerSection() {
-    document.querySelector("input[name=chiPaga][value='']").checked = true;
+  /** Nessun capofamiglia: way è la risposta a «Come si tessera?», "" da solo o "capo". */
+  function disablePayerSection(way = "") {
+    document.querySelector(`input[name=chiPaga][value="${way}"]`).checked = true;
     el("payerSection").hidden = true;
     el("f_payerDisplay").value = "";
     el("f_payer_id").value = "";
@@ -1967,7 +1995,7 @@
     box.style.display = "block";
     if (!results.length) {
       box.innerHTML = '<p class="help p-2">Nessun socio iscritto quest\'anno con un\'agevolazione famiglia e posti liberi. '
-        + "Registrare prima chi paga, o cambiare la sua agevolazione.</p>";
+        + "Registrare prima il capofamiglia, o cambiare la sua agevolazione.</p>";
       return;
     }
     box.innerHTML = results.map((s) => `
@@ -1989,32 +2017,72 @@
     el("f_payerDisplay").value = nome;
     el("payerResults").style.display = "none";
     confirmPayer(nome);
-    await loadHouseholdHead(id);
+    await (headReading = loadHouseholdHead(id));
+  }
+
+  // Quello che una famiglia ha di solito in comune; si corregge se per uno è diverso.
+  const COPIED_FIELDS = ["cognome", "indirizzo", "citta", "provincia", "cap", "prefisso", "telefono", "email"];
+
+  /** «Registra un familiare»: una scheda nuova già collegata al capofamiglia, con i suoi recapiti. */
+  const registerDependant = (headId) => keepChanges(async () => {
+    resetForm();
+    const turn = cardTurn;
+    setLoading(true);
+    const { data: head, error } = await sb.from("members")
+      .select(["first_name", ...COPIED_FIELDS.map((field) => TEXT_FIELDS[field])].join(", ")).eq("id", headId).single();
+    setLoading(false);
+    if (turn !== cardTurn) return;
+    if (error) { showToast(errorMessage(error), "is-danger"); return; }
+    COPIED_FIELDS.forEach((field) => { el("f_" + field).value = head[TEXT_FIELDS[field]] ?? ""; });
+    await choosePayer(headId, `${head.last_name} ${head.first_name}`);
+    if (turn !== cardTurn) return;
+    updateBand();
+    savedOne = signature();
+    el("f_nome").focus();
+  });
+
+  /** La scheda trovata dal controllo dei doppioni: chi rinnova dall'archivio resta nella famiglia già scelta. */
+  async function openDuplicate(id) {
+    const head = el("f_payer_id").value, nome = el("f_payerDisplay").value;
+    await loadMember(id);
+    if (head && openedMember?.id === id && !openedMember.enrolled_at) await choosePayer(head, nome);
+  }
+
+  /** «Famiglia di ROSSI MARIO: 1 di 3 registrati», col pulsante finché manca qualcuno. Avvisa e basta: si può finire dopo. */
+  function familyProgress({ id, nome, agevolazione, coperti }) {
+    const missing = ((PRICES.FAMIGLIA || []).find((p) => p.name === agevolazione)?.people || 1) - coperti;
+    return `<span><strong>Famiglia di ${esc(nome)}: ${coperti} di ${coperti + missing} registrati.</strong>${
+      missing > 0 ? ` ${missing === 1 ? "Manca 1 familiare" : `Mancano ${missing} familiari`}.` : ""}</span>`
+      + (missing > 0 ? `<button type="button" class="button is-link" data-capo="${esc(id)}">Registra un familiare</button>` : "");
   }
 
   async function loadHouseholdHead(id) {
     householdHead = null;
     const turn = cardTurn;
     const [head, household] = await Promise.all([
-      sb.from("members").select("id, last_name, first_name, family_discount").eq("id", id).single(),
-      sb.from("members").select("id, card_type").eq("payer_id", id),
+      sb.from("members").select("id, last_name, first_name, family_discount, total, paid").eq("id", id).single(),
+      sb.from("members").select("id, card_type, total, paid").eq("payer_id", id),
     ]);
     if (turn !== cardTurn || el("f_payer_id").value !== id) return;
     const err = head.error || household.error;
-    if (err) { showToast(errorMessage(err), "is-danger"); return; }
-    if (head.data?.family_discount) {
+    if (err) showToast(errorMessage(err), "is-danger");
+    else {
+      const others = household.data.filter((f) => f.id !== el("f_id").value);
       householdHead = {
+        id,
         nome: `${head.data.last_name} ${head.data.first_name}`,
         agevolazione: head.data.family_discount,
-        coperti: 1 + household.data.filter((f) => !f.card_type && f.id !== el("f_id").value).length,
+        coperti: 1 + others.filter((f) => !f.card_type).length,
+        altri: [head.data, ...others],
       };
     }
+    // Anche dopo un errore: senza il capofamiglia letto la tessera torna obbligatoria.
     recompute();
   }
 
   function confirmPayer(nome) {
     const p = el("payerConfirm");
-    p.textContent = "✔ Pagante selezionato: " + nome;
+    p.textContent = "✔ Capofamiglia: " + nome;
     p.style.display = "block";
   }
 
@@ -2035,21 +2103,29 @@
 
   const readFamily = (memberId) => sb.from("members").select("*").eq("payer_id", memberId).order("last_name");
 
-  async function loadFamily(memberId, reading) {
+  async function loadFamily(head, reading) {
     const panel = el("familyPanel");
     dependants = [];
-
-    if (!memberId) { panel.style.display = "none"; return; }
+    // Se la lettura fallisce non resta la famiglia della scheda di prima.
+    panel.style.display = "none";
 
     const turn = cardTurn;
-    const { data, error } = await (reading || readFamily(memberId));
+    const { data, error } = await reading;
     if (turn !== cardTurn) return;  // nel frattempo si è aperta un'altra scheda
     if (error) { showToast(errorMessage(error), "is-danger"); return; }
 
     dependants = data;
-    if (!data.length) { panel.style.display = "none"; recompute(); return; }
+    const withDiscount = Boolean(head.enrolled_at && head.family_discount);
+    el("familyProgress").innerHTML = withDiscount ? familyProgress({ id: head.id, nome: `${head.last_name} ${head.first_name}`,
+      agevolazione: head.family_discount, coperti: 1 + data.filter((f) => !f.card_type).length }) : "";
+    panel.style.display = data.length || withDiscount ? "block" : "none";
+    el("familyList").innerHTML = "";
+    if (!data.length) { recompute(); return; }
 
     const totals = householdTotals({ total: 0, paid: 0 }, data);
+    // Chi versa più della sua quota copre gli altri: è un credito solo se tutto il nucleo è a credito.
+    const inCredit = householdTotals(head, data).saldo < 0;
+    const shownBalance = (balance) => (balance < 0 && !inCredit ? `${fmt(-balance)} per il nucleo` : balanceText(balance));
     el("familyList").innerHTML = `
       <div class="tabella-scorrevole">
       <table class="table is-fullwidth is-hoverable custom-table mt-2">
@@ -2063,14 +2139,14 @@
               <td><strong>${esc(s.last_name)} ${esc(s.first_name)}</strong></td>
               <td>${esc(s.card_number || "—")}</td>
               <td style="text-align:right">${fmt(s.total)}</td>
-              <td style="text-align:right;font-weight:bold;color:${balanceColor(num(s.balance))}">${balanceText(num(s.balance))}</td>
+              <td style="text-align:right;font-weight:bold;color:${balanceColor(num(s.balance))}">${shownBalance(num(s.balance))}</td>
               <td><button type="button" class="button is-small is-link is-light" data-id="${s.id}">Modifica</button></td>
             </tr>`).join("")}
         </tbody>
         <tfoot><tr style="background:#d4edda;font-weight:bold">
           <td colspan="2">TOTALE NUCLEO (${data.length} familiari)</td>
           <td style="text-align:right">${fmt(totals.totale)}</td>
-          <td style="text-align:right;color:${balanceColor(totals.saldo)}">${balanceText(totals.saldo)}</td>
+          <td style="text-align:right;color:${balanceColor(totals.saldo)}">${shownBalance(totals.saldo)}</td>
           <td></td>
         </tr></tfoot>
       </table>
@@ -2080,7 +2156,6 @@
       b.addEventListener("click", () => openMember(b.dataset.id));
     });
 
-    panel.style.display = "block";
     recompute();
   }
 
@@ -2106,6 +2181,11 @@
     const form = el("memberForm");
     // La provincia dalla città prima di ogni controllo: si salva quella giusta anche se dalla città non si è usciti.
     await settleProvinces();
+    await headReading;
+    if (document.querySelector("input[name=chiPaga]:checked").value === "capo" && !selectedName("f_agevolazioni_famiglia")) {
+      markError(el("f_agevolazioni_famiglia"), "Scegliere l'agevolazione della famiglia, oppure indicare «Da solo».");
+      return;
+    }
     if (el("pagaFamiliare").checked && selectedName("f_agevolazioni_famiglia")) {
       markError(el("f_agevolazioni_famiglia"), "L'agevolazione famiglia si assegna al capofamiglia: i familiari a carico ne sono già coperti.");
       return;
@@ -2125,10 +2205,10 @@
       markError(el("f_metodo_pagamento"), MESSAGGIO_METODO_OBBLIGATORIO);
       return;
     }
-    // Senza questo controllo "La paga un familiare" senza nome si salvava
-    // come "paga da sé", senza dire niente.
+    // Senza questo controllo «Familiare di…» senza nome si salvava
+    // come «Da solo», senza dire niente.
     if (el("pagaFamiliare").checked && !el("f_payer_id").value) {
-      markError(el("f_payerDisplay"), "Selezionare dall'elenco il familiare pagante, oppure indicare «A carico del socio».");
+      markError(el("f_payerDisplay"), "Selezionare dall'elenco il capofamiglia, oppure indicare «Da solo».");
       return;
     }
 
@@ -2329,7 +2409,15 @@
       }
 
       showToast(`${member.last_name} ${member.first_name}: socio salvato.`);
+      const family = member.family_discount
+        ? { id, nome: `${member.last_name} ${member.first_name}`, agevolazione: member.family_discount,
+            coperti: 1 + dependants.filter((f) => !f.card_type).length }
+        : householdHead?.agevolazione && { ...householdHead, coperti: householdHead.coperti + (member.card_type ? 0 : 1) };
       resetForm();
+      if (family) {
+        el("famigliaInCorso").innerHTML = familyProgress(family);
+        el("famigliaInCorso").hidden = false;
+      }
     } catch (error) {
       if (error.code === "23505" && /members_card_number_key/.test(error.message || "")) {
         await cardNumberAlreadyUsed();
@@ -2358,6 +2446,7 @@
     updateManualTotal();
     el("f_id").value = "";
     dependants = [];
+    el("famigliaInCorso").hidden = true;
     el("familyPanel").style.display = "none";
     el("searchInput").value = "";
     el("searchResults").innerHTML = "";
@@ -2463,7 +2552,7 @@
       ["Pagamento", [["Totale", fmt(totalAmount) + (manualTotal() ? " (scritto a mano)" : "")],
         ["Acconto versato", fmt(deposit)],
         ["Pagato con", PAYMENT_METHODS[el("f_metodo_pagamento").value]],
-        totalAmount - deposit < 0 ? ["A credito", fmt(deposit - totalAmount)] : ["Da pagare", fmt(totalAmount - deposit)],
+        totalAmount - deposit < 0 ? [payer ? "Versato per il nucleo" : "A credito", fmt(deposit - totalAmount)] : ["Da pagare", fmt(totalAmount - deposit)],
         ["Pagato da", payer],
         ["Familiari a carico", dependants.map((f) => `${f.last_name} ${f.first_name}`).join(", ")]]],
     ];
