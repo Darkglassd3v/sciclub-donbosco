@@ -120,7 +120,8 @@
       // 5. La scheda del capofamiglia: lo stesso conteggio e lo stesso pulsante.
       await loadMember(headId);
       test("spariscePrimaScheda", !shown(el("famigliaInCorso")), "il riquadro resta aprendo un'altra scheda");
-      test("schedaCapo", way("Capofamiglia").checked && shown(el("familyPanel")) && /2 di 3 registrati/.test(text(el("familyPanel"))) && Boolean(next()), text(el("familyPanel")).slice(0, 120));
+      test("schedaCapo", way("Capofamiglia").checked && shown(el("familyPanel")) && /2 di 3 registrati/.test(text(el("familyPanel"))) && Boolean(next())
+        && /30,00 per il nucleo/.test(text(el("familyPanel"))) && !/a credito/.test(text(el("familyPanel"))), text(el("familyPanel")).slice(0, 200));
       test("barraCapo", space(bar()) === space(`Totale famiglia ${fmt(110)} Residuo ${fmt(20)}`), bar());
 
       // 6. Il familiare già in archivio resta collegato alla famiglia.
