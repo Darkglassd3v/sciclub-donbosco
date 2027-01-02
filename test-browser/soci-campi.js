@@ -1,7 +1,8 @@
 // Soci (index.html): campi che lasciavano salvare valori sbagliati.
 // - Totale a mano spuntato e campo vuoto: non si salva 0, il campo è bordato.
 // - Acconto negativo: non si salva, il campo è bordato.
-// - Tolto il pagante (capofamiglia con l'agevolazione), la tessera torna obbligatoria.
+// - Tolto il capofamiglia con l'agevolazione non si salva: o se ne sceglie un altro (dalla 3.48.0 il campo è bordato),
+//   o «Da solo», e la tessera torna obbligatoria.
 // In un blocco: gli script della pagina e della prova hanno gli stessi nomi globali.
 {
   const PRICE_LIST = [
@@ -44,7 +45,12 @@
     await wait(300);
     const covered = !requiredCard();
     removePayer();
-    test("toltoPagante", covered && requiredCard(), `coperto ${covered}, poi obbligatoria ${requiredCard()}`);
+    el("f_cognome").value = "Prova"; el("f_nome").value = "Uno";
+    await save();
+    await wait(300);
+    test("toltoPagante", covered && red("f_payerDisplay") && !question(), `coperto ${covered}, bordato ${red("f_payerDisplay")}`);
+    document.querySelector("input[name=chiPaga][value='']").click();
+    test("daSoloObbligatoria", requiredCard(), "con «Da solo» la tessera non è obbligatoria");
 
     document.title = "RISULTATO " + r.join(" ");
   }, 500));
