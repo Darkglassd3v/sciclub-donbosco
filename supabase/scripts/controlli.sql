@@ -61,8 +61,9 @@ anomalie (controllo, chi) as (
   select 'Corso senza giorno (sabato o domenica)', last_name || ' ' || first_name
     from iscritti where corso is not null and course_day is null
   union all
-  select 'Pagato più del dovuto', last_name || ' ' || first_name || ': pagato ' || paid || ', totale ' || total
-    from iscritti where coalesce(paid, 0) > coalesce(total, 0)
+  -- Del nucleo, come in Pagamenti (dalla 3.48.0): uno può versare anche la quota degli altri.
+  select 'Pagato più del dovuto', last_name || ' ' || first_name || ': pagato ' || household_paid || ', totale ' || household_total
+    from public.households where enrolled_at is not null and household_balance < 0
   union all
   select 'Importi negativi', last_name || ' ' || first_name
     from iscritti where coalesce(paid, 0) < 0 or coalesce(total, 0) < 0
@@ -83,7 +84,7 @@ select (select count(*) from public.members where enrolled_at is not null)      
        (select count(*) from public.members where enrolled_at > now() - interval '1 hour')     as iscritti_ultima_ora,
        (select count(*) from public.member_amount_changes where changed_at > now() - interval '1 hour') as cambi_importi_ultima_ora,
        (select coalesce(sum(paid), 0) from public.members where enrolled_at is not null)         as incassato,
-       (select coalesce(sum(balance), 0) from public.members where enrolled_at is not null and balance > 0) as da_incassare;
+       (select coalesce(sum(household_balance), 0) from public.households where enrolled_at is not null and household_balance > 0) as da_incassare;
 
 -- Quello che un estraneo potrebbe fare con la chiave pubblica del sito (ruolo anon), dalla 3.43. Legge solo il catalogo
 -- del database, nessun dato dei soci. Nessuna riga = niente di aperto. Il repository e la chiave anon sono pubblici.

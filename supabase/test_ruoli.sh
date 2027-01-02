@@ -2707,6 +2707,8 @@ insert into public.members (id, last_name, first_name, enrolled_at, total, paid)
   ('aaaaaaaa-0000-0000-0000-0000000000d3', 'PARTE', 'ESTRANEO', now(), 40, 0);
 insert into public.members (id, last_name, first_name, enrolled_at, total, paid, payer_id) values
   ('aaaaaaaa-0000-0000-0000-0000000000d2', 'PARTE', 'FIGLIO', now(), 0, 0, 'aaaaaaaa-0000-0000-0000-0000000000d1');
+-- Lo schema riapplicato ricrea la vista: su Supabase il permesso torna da solo (privilegi predefiniti), qui no.
+grant select on public.households to authenticated;
 set role authenticated;
 do $$
 declare
